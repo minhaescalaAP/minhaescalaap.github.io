@@ -436,19 +436,20 @@ function zap(tipoMsg){
 // O telefone e a chave ficam só no aparelho de quem edita (não vão para o código do site).
 let fotos={};
 function configZap(){ try{ return JSON.parse(localStorage.getItem("escalaAP_zap"))||{}; }catch(e){ return {}; } }
-function salvarZap(){ const t=document.getElementById("zapTel").value.replace(/[^0-9+]/g,""), k=document.getElementById("zapChave").value.trim(); localStorage.setItem("escalaAP_zap",JSON.stringify({tel:t,chave:k})); document.getElementById("zapStatus").textContent=(t&&k)?"Salvo. Os avisos vão para "+t+".":"Preencha o telefone e a chave."; }
+function salvarZap(){ const t=document.getElementById("zapTel").value.replace(/[^0-9+]/g,""), k=document.getElementById("zapChave").value.trim(); localStorage.setItem("escalaAP_zap",JSON.stringify({tel:t,chave:k})); document.getElementById("zapStatus").textContent=t?"Salvo. Os avisos vão para "+t+(k?" (envio automático).":" (o WhatsApp abre com a mensagem pronta)."):"Preencha o telefone."; }
 function painelZap(){
   const c=configZap(), el=document.getElementById("zapPainel"); if(!el) return;
   el.classList.toggle("oculto",!editando);
   if(!editando) return;
-  el.innerHTML='<h3>Aviso automático no WhatsApp (teste)</h3><div style="font-size:13px;color:var(--cinza);margin-bottom:8px">Quando você tocar em Concluir, o site manda no WhatsApp o que mudou na escala.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="zapTel" style="max-width:220px" placeholder="Telefone com DDD, ex.: +5591999999999" value="'+esc(c.tel)+'"><input id="zapChave" style="max-width:160px" placeholder="Chave (apikey)" value="'+esc(c.chave)+'"><button class="btn cheio" onclick="salvarZap()">Salvar</button><button class="btn linha" onclick="testarZap()">Enviar teste</button></div><div id="zapStatus" style="font-size:13px;margin-top:6px;color:var(--azul)"></div>';
+  el.innerHTML='<h3>Aviso automático no WhatsApp (teste)</h3><div style="font-size:13px;color:var(--cinza);margin-bottom:8px">Quando você tocar em Concluir, o WhatsApp abre com a lista do que mudou na escala, já pronta. É só tocar em enviar. A chave é opcional: com ela, o aviso vai sozinho.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="zapTel" style="max-width:220px" placeholder="Telefone com DDD, ex.: +5591999999999" value="'+esc(c.tel)+'"><input id="zapChave" style="max-width:160px" placeholder="Chave (opcional)" value="'+esc(c.chave)+'"><button class="btn cheio" onclick="salvarZap()">Salvar</button><button class="btn linha" onclick="testarZap()">Enviar teste</button></div><div id="zapStatus" style="font-size:13px;margin-top:6px;color:var(--azul)"></div>';
 }
 function enviarZap(texto){
   const c=configZap(); if(!c.tel||!c.chave) return false;
   fetch("https://api.callmebot.com/whatsapp.php?phone="+encodeURIComponent(c.tel)+"&text="+encodeURIComponent(texto)+"&apikey="+encodeURIComponent(c.chave),{mode:"no-cors"}).catch(()=>{});
   return true;
 }
-function testarZap(){ salvarZap(); const ok=enviarZap("Teste: avisos da Escala dos Nutricionistas AP ligados. "+location.href.split("#")[0]); document.getElementById("zapStatus").textContent=ok?"Teste enviado. Confira o WhatsApp em alguns segundos.":"Preencha o telefone e a chave."; }
+function abrirZap(texto){ const c=configZap(); window.open("https://wa.me/"+(c.tel||"").replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(texto),"_blank"); }
+function testarZap(){ salvarZap(); const m="Teste: avisos da Escala dos Nutricionistas AP ligados. "+location.href.split("#")[0]; if(enviarZap(m)) document.getElementById("zapStatus").textContent="Teste enviado. Confira o WhatsApp em alguns segundos."; else abrirZap(m); }
 function resumoMudancas(){
   const L=String.fromCharCode(10); let linhas=[];
   Object.keys(fotos).forEach(k=>{
@@ -470,7 +471,7 @@ function alterarFechado(i,v){ mexer(s=>{ s.fechado[i]=v.trim().toUpperCase(); })
 function alterarTexto(k,v){ k=k?"obs":"eventos"; mexer(s=>{ s[k]=v; }); }
 function mudarSemana(n){ inicio=new Date(inicio.getTime()+n*864e5); desenhar(); }
 function alternarEdicao(){
-  if(editando){ const t=resumoMudancas(); if(t&&enviarZap(t)){ editando=false; desenhar(); const a=document.getElementById("avisoModo"); a.textContent="Alterações salvas e aviso enviado no WhatsApp."; return; } }
+  if(editando){ const t=resumoMudancas(); if(t){ const auto=enviarZap(t); if(!auto) abrirZap(t); editando=false; desenhar(); document.getElementById("avisoModo").textContent=auto?"Alterações salvas e aviso enviado no WhatsApp.":"Alterações salvas. Envie a mensagem que abriu no WhatsApp."; return; } }
   else fotos={};
   editando=!editando; desenhar(); }
 
