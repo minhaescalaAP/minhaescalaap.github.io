@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Escala da Nutrição | Assembleia Paraense</title>
+<meta name="theme-color" content="#24418f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Escala AP">
+<link rel="apple-touch-icon" href="https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png">
+<link rel="manifest" id="manifesto">
+<title>Escala dos Nutricionistas | Assembleia Paraense</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --azul:#24418f;      /* "A" do logo */
-    --vermelho:#ba272d;  /* "P" do logo */
-    --rosa:#e47c7c;      /* títulos de seção do site */
-    --verde:#22a03a;     /* botão Esportes */
-    --laranja:#e8a32e;   /* botão Convites */
-    --fundo-topo:#f7f4f4;
-    --texto:#303030;
-    --cinza:#818181;
-    --linha:#e6e1e1;
-    --manha:#e8eefb; --tarde:#fdeceb; --evento:#fdf3df; --folga:#f4f4f4;
+    --azul:#24418f; --vermelho:#ba272d; --rosa:#e47c7c; --verde:#22a03a;
+    --fundo-topo:#f7f4f4; --texto:#303030; --cinza:#818181; --linha:#e6e1e1;
+    --manha:#e8eefb; --tarde:#fdeceb; --evento:#fdf3df;
+    --dsr:#e9e9e9; --feriado:#9a9a9a; --fechado:#3a3a3a;
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:Raleway,sans-serif;color:var(--texto);background:#fff;font-size:16px}
@@ -31,33 +31,43 @@
   .btn:hover{color:var(--vermelho)}
   .btn.cheio{background:var(--azul);color:#fff}
   .btn.cheio:hover{background:#1b3270;color:#fff}
-  .btn.vermelho{color:var(--vermelho)}
+  .btn.linha{border:1px solid var(--linha);background:#fff}
   main{max-width:1180px;margin:auto;padding:18px}
-  h2{font-family:"Open Sans",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--rosa);text-align:center;font-size:26px;margin:18px 0 6px}
-  .risco{width:110px;height:3px;background:#ddd;margin:0 auto 18px}
+  h2{font-family:"Open Sans",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--rosa);text-align:center;font-size:26px;margin:14px 0 6px}
+  .risco{width:110px;height:3px;background:#ddd;margin:0 auto 16px}
   .semana{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px}
-  .semana b{font-family:"Open Sans",sans-serif;font-size:17px;min-width:250px;text-align:center}
+  .semana b{font-family:"Open Sans",sans-serif;font-size:16px;min-width:260px;text-align:center;text-transform:uppercase;letter-spacing:.5px}
   .seta{width:42px;height:42px;border-radius:50%;border:1px solid var(--linha);background:#fff;font-size:18px;cursor:pointer}
   .seta:hover{border-color:var(--azul);color:var(--azul)}
   .aviso-modo{text-align:center;font-size:13px;color:var(--cinza);margin-bottom:12px}
-  /* tabela */
+  /* quadro: dias nas linhas, pessoas nas colunas (igual à folha atual) */
   .quadro{overflow-x:auto;border:1px solid var(--linha);border-radius:14px}
-  table{border-collapse:collapse;width:100%;min-width:860px}
-  th,td{border-bottom:1px solid var(--linha);padding:8px 6px;text-align:center;font-size:14px}
-  th{font-family:"Open Sans",sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#fff;background:var(--azul)}
-  th small{display:block;font-weight:400;opacity:.85;text-transform:none;letter-spacing:0}
-  td.nome{text-align:left;font-weight:700;white-space:nowrap;position:sticky;left:0;background:#fff;padding-left:14px}
-  td.nome small{display:block;font-weight:500;color:var(--cinza);font-size:11px}
-  .cel{border-radius:10px;padding:6px 4px;min-height:48px;display:flex;flex-direction:column;justify-content:center}
-  .cel.manha{background:var(--manha)} .cel.tarde{background:var(--tarde)} .cel.evento{background:var(--evento)} .cel.folga{background:var(--folga);color:var(--cinza)}
-  .cel .ent{font-weight:700;font-size:15px}
-  .cel .sai{font-size:12px;color:var(--cinza)}
+  table{border-collapse:collapse;width:100%;min-width:900px}
+  th,td{border-bottom:1px solid var(--linha);padding:6px;text-align:center;font-size:14px;vertical-align:middle}
+  th{font-family:"Open Sans",sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#fff;background:var(--azul);padding:10px 6px}
+  th small{display:block;font-weight:400;opacity:.85;letter-spacing:0}
+  td.dia{text-align:left;font-weight:700;white-space:nowrap;padding-left:14px;width:120px}
+  td.dia small{display:block;font-weight:500;color:var(--cinza);font-size:12px;text-transform:uppercase}
+  .cel{border-radius:10px;padding:6px 4px;min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .cel.manha{background:var(--manha)} .cel.tarde{background:var(--tarde)} .cel.evento{background:var(--evento)}
+  .cel.dsr{background:var(--dsr);color:#555} .cel.feriado{background:var(--feriado);color:#fff} .cel.vazio{border:1px dashed var(--linha);color:var(--cinza)}
+  .cel .hor{font-weight:700;font-size:14px;white-space:nowrap}
+  .cel .set{font-family:"Open Sans",sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
   .cel.erro{outline:2px solid var(--vermelho)}
-  select{font-family:Raleway,sans-serif;font-size:14px;font-weight:600;border:1px solid var(--linha);border-radius:8px;padding:4px;background:#fff;width:100%}
+  td.fechado{background:var(--fechado);color:#fff;font-family:"Open Sans",sans-serif;font-weight:700;letter-spacing:3px;text-transform:uppercase}
+  select,input{font-family:Raleway,sans-serif;font-size:13px;font-weight:600;border:1px solid var(--linha);border-radius:8px;padding:4px;background:#fff;width:100%}
+  .cel input{font-size:11px;text-transform:uppercase;margin-top:3px}
+  .dia-ed{margin-top:4px;font-size:11px;font-weight:500;color:var(--cinza)}
+  .dia-ed input{margin-top:2px;font-size:11px}
   tr.total td{font-size:12px;color:var(--cinza);background:#fafafa}
-  /* legenda */
   .legenda{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:12px 0;font-size:13px;color:var(--cinza)}
   .legenda span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+  /* eventos e observação */
+  .bloco{margin-top:18px;border:1px solid var(--linha);border-radius:14px;padding:14px 18px}
+  .bloco h3{margin:0 0 8px;font-family:"Open Sans",sans-serif;font-size:15px;text-transform:uppercase;letter-spacing:1px;color:var(--azul)}
+  .bloco ol{margin:0;padding-left:22px} .bloco li{margin:4px 0}
+  .bloco textarea{width:100%;min-height:80px;font-family:Raleway,sans-serif;font-size:14px;border:1px solid var(--linha);border-radius:8px;padding:8px}
+  .obs{margin-top:10px;font-size:14px}
   /* alertas */
   .alertas{margin-top:18px;border-radius:14px;padding:14px 18px;border:1px solid var(--linha)}
   .alertas.ok{border-color:var(--verde);background:#effaf1}
@@ -65,31 +75,66 @@
   .alertas h3{margin:0 0 8px;font-family:"Open Sans",sans-serif;font-size:15px;text-transform:uppercase;letter-spacing:1px}
   .alertas.ok h3{color:var(--verde)} .alertas.ruim h3{color:var(--vermelho)}
   .alertas ul{margin:0;padding-left:20px} .alertas li{margin:5px 0;font-size:15px}
-  /* celular: cards por dia */
-  .dias{display:none}
-  .dia{border:1px solid var(--linha);border-radius:14px;margin-bottom:12px;overflow:hidden}
-  .dia .tit{background:var(--azul);color:#fff;font-family:"Open Sans",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:13px;padding:10px 14px}
-  .dia .lin{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--linha);gap:10px}
-  .dia .lin b{min-width:70px}
-  .dia .lin .cel{flex:1;flex-direction:row;gap:8px;align-items:baseline;justify-content:flex-end;min-height:auto;padding:6px 10px}
-  .dia .lin select{max-width:170px}
+  /* celular: um cartão por dia */
+  .cards{display:none}
+  .card{border:1px solid var(--linha);border-radius:14px;margin-bottom:12px;overflow:hidden}
+  .card .tit{background:var(--azul);color:#fff;font-family:"Open Sans",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:13px;padding:10px 14px}
+  .card .tit.fechado{background:var(--fechado)}
+  .card .lin{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--linha);gap:10px}
+  .card .lin b{min-width:72px}
+  .card .lin .cel{flex:1;align-items:flex-end;min-height:auto;padding:6px 10px}
+  .card .lin select,.card .lin input{max-width:190px}
   @media (max-width:760px){
-    .quadro{display:none} .dias{display:block}
+    .quadro{display:none} .cards{display:block}
+    .topo nav .btn:not(.cheio){display:none}
     .topo .marca small{display:none}
-    .semana b{min-width:0;font-size:15px}
-    h2{font-size:21px}
+    .semana b{min-width:0;font-size:14px}
+    h2{font-size:20px}
   }
+  /* faixa de atalhos no estilo do site (Esportes / Restaurantes / Convites) */
+  .faixa{background:#cfcfcf;display:flex;justify-content:center;gap:0;padding-top:14px;overflow:hidden}
+  .aba{flex:0 1 260px;border:0;cursor:pointer;color:#fff;font-family:Raleway,sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase;padding:14px 10px 12px;border-radius:60px 60px 0 0;margin:0 -14px;position:relative;opacity:.82;transition:.2s}
+  .aba span{display:inline-flex;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.25);align-items:center;justify-content:center;margin-right:8px;font-size:14px}
+  .aba.a1{background:var(--verde);z-index:3} .aba.a2{background:var(--vermelho);z-index:2} .aba.a3{background:var(--laranja);z-index:1}
+  .aba.ativa{opacity:1;transform:translateY(-4px);z-index:4}
+  :root{--laranja:#e8a32e}
+  .oculto{display:none!important}
+  /* hoje */
+  .hoje-box{border-radius:18px;background:linear-gradient(135deg,#24418f,#1b3270);color:#fff;padding:20px 22px;margin-bottom:16px}
+  .hoje-box .data{font-family:"Open Sans",sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.85}
+  .hoje-box .grande{font-family:"Open Sans",sans-serif;font-size:28px;font-weight:700;margin:4px 0 2px}
+  .hoje-box .relogio{font-size:14px;opacity:.85}
+  .pessoas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .pessoa{border:1px solid var(--linha);border-radius:14px;padding:14px;position:relative}
+  .pessoa .n{font-weight:700;font-size:17px} .pessoa .n small{color:var(--cinza);font-weight:500;font-size:12px;margin-left:4px}
+  .pessoa .h{font-size:15px;margin-top:6px;font-weight:600} .pessoa .s{font-family:"Open Sans",sans-serif;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--azul);text-transform:uppercase;margin-top:3px}
+  .pessoa.folga{background:#f6f6f6;color:var(--cinza)}
+  .selo{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;border-radius:20px;padding:3px 9px;text-transform:uppercase;letter-spacing:.5px}
+  .selo.agora{background:#e6f6ea;color:var(--verde)} .selo.depois{background:#eef2fb;color:var(--azul)} .selo.saiu{background:#f1f1f1;color:var(--cinza)}
+  .sub{font-family:"Open Sans",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:13px;color:var(--cinza);margin:18px 0 8px}
+  /* dia de hoje na tabela */
+  tr.hoje td{background:#fffbea} tr.hoje td.dia{box-shadow:inset 5px 0 0 var(--laranja)}
+  .tag-hoje{display:inline-block;background:var(--laranja);color:#fff;font-size:10px;border-radius:20px;padding:2px 7px;margin-left:6px;letter-spacing:.5px;vertical-align:2px}
+  .card.hoje{border:2px solid var(--laranja)}
+  /* minha escala */
+  .minha-topo{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+  .minha-topo select{width:auto;font-size:16px;padding:8px 12px}
+  .lista-minha .item{display:flex;align-items:center;gap:14px;border:1px solid var(--linha);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .lista-minha .item .d{width:80px;font-weight:700} .lista-minha .item .d small{display:block;color:var(--cinza);font-weight:500}
+  .lista-minha .item .cel{flex:1;align-items:flex-start;padding:8px 12px;min-height:auto}
+  .lista-minha .item.hoje{border:2px solid var(--laranja)}
+  .acoes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  .btn.zap{background:#25d366;color:#fff} .btn.zap:hover{background:#1da851;color:#fff}
+  @media (max-width:760px){ .aba{font-size:11px;padding:12px 6px 10px;margin:0 -10px} .aba span{display:none} .hoje-box .grande{font-size:22px} }
   footer{text-align:center;color:var(--cinza);font-size:12px;padding:26px 10px}
-  /* impressão / PDF */
   @media print{
-    @page{size:A4 landscape;margin:10mm}
-    header nav,.seta,.aviso-modo,.nao-imprime{display:none!important}
+    @page{size:A4 landscape;margin:8mm}
+    header nav,.seta,.aviso-modo,.alertas,.legenda,footer,.so-tela,.faixa,.acoes,#vHoje,#vMinha{display:none!important} #vSemana{display:block!important} tr.hoje td{background:none} .tag-hoje{display:none}
     header{position:static}
-    .quadro{display:block!important;border:0} .dias{display:none!important}
+    .quadro{display:block!important;border:0} .cards{display:none!important}
     table{min-width:0}
-    th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .cel{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    select{appearance:none;border:0;text-align:center}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h2{margin-top:0}
   }
 </style>
 </head>
@@ -97,7 +142,7 @@
 <header>
   <div class="topo">
     <img src="https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png" alt="AP">
-    <div class="marca">Escala da Nutrição<small>Assembleia Paraense</small></div>
+    <div class="marca">Escala dos Nutricionistas<small>Assembleia Paraense · 5x2</small></div>
     <nav>
       <button class="btn" onclick="window.print()">Imprimir / PDF</button>
       <button class="btn cheio" id="btnEditar" onclick="alternarEdicao()">Editar</button>
@@ -105,8 +150,26 @@
   </div>
 </header>
 
+<div class="faixa so-tela">
+  <button class="aba a1" data-v="hoje" onclick="verAba('hoje')"><span>☀</span>Hoje</button>
+  <button class="aba a2" data-v="semana" onclick="verAba('semana')"><span>▦</span>Semana</button>
+  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><span>☺</span>Minha escala</button>
+</div>
 <main>
-  <h2>Escala semanal</h2>
+<section id="vHoje">
+  <div class="hoje-box"><div class="data">Hoje</div><div class="grande" id="hojeData"></div><div class="relogio" id="hojeRelogio"></div></div>
+  <div id="hojeConteudo"></div>
+  <div class="acoes"><button class="btn zap" onclick="zap('hoje')">Enviar hoje no WhatsApp</button><button class="btn linha" onclick="verAba('semana')">Ver semana inteira</button></div>
+</section>
+<section id="vMinha">
+  <h2>Minha escala</h2><div class="risco"></div>
+  <div class="minha-topo"><span>Quem é você?</span><select id="quem" onchange="escolherPessoa(this.value)"></select></div>
+  <div class="semana"><button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button><b id="titSemana2"></b><button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button></div>
+  <div class="lista-minha" id="listaMinha"></div>
+  <div class="acoes"><button class="btn zap" onclick="zap('minha')">Enviar no WhatsApp</button></div>
+</section>
+<section id="vSemana">
+  <h2>Escala dos Nutricionistas – 5x2</h2>
   <div class="risco"></div>
 
   <div class="semana">
@@ -117,138 +180,273 @@
   <div class="aviso-modo" id="avisoModo"></div>
 
   <div class="quadro"><table id="tabela"></table></div>
-  <div class="dias" id="dias"></div>
+  <div class="cards" id="cards"></div>
 
   <div class="legenda">
     <span style="--c:var(--manha)">Manhã</span>
     <span style="--c:var(--tarde)">Tarde</span>
-    <span style="--c:var(--evento)">Evento</span>
-    <span style="--c:var(--folga)">Folga</span>
+    <span style="--c:var(--evento)">Evento (17h)</span>
+    <span style="--c:var(--dsr)">DSR (folga semanal)</span>
+    <span style="--c:var(--feriado)">Folga feriado</span>
+    <span style="--c:var(--fechado)">Clube fechado</span>
   </div>
 
   <div class="alertas" id="alertas"></div>
+
+  <div class="bloco" id="eventos"></div>
+  <div class="acoes"><button class="btn zap" onclick="zap('semana')">Enviar semana no WhatsApp</button><button class="btn linha" onclick="window.print()">Imprimir / PDF</button></div>
+</section>
 </main>
-<footer>Jornada: 8h24 trabalhadas + 1h de intervalo (escala 5x2). A saída é calculada automaticamente.</footer>
+<footer>Horário: entrada – intervalo (1h) – saída. Jornada de 8h24 trabalhadas + 1h de intervalo; a saída é calculada automaticamente.</footer>
 
 <script>
-// ===== Configuração =====
+// ===== Equipe e regras =====
 const EQUIPE = [
-  {nome:"Emily"},
-  {nome:"Raíssa"},
-  {nome:"Daiane", obs:"Refeitório · entra às 8h", fixo:"08:00"},
-  {nome:"Luiz"},
-  {nome:"Danilo"},
+  {nome:"Hemilly", mat:"6946"},
+  {nome:"Rayssa",  mat:"7200"},
+  {nome:"Dayane",  mat:"7036", fixo:"08:00", setor:"REFEITÓRIO"},
+  {nome:"Luiz",    mat:"7360"},
+  {nome:"Danilo",  mat:"7510"},
 ];
 const HORARIOS = [
   {v:"08:00",t:"manha"},{v:"09:00",t:"manha"},{v:"10:00",t:"manha"},{v:"11:00",t:"manha"},
   {v:"15:00",t:"tarde"},{v:"16:00",t:"tarde"},{v:"17:00",t:"evento"},
 ];
-const JORNADA = 9*60+24;          // 8h24 + 1h intervalo
-const INTERJORNADA = 11*60;       // descanso mínimo
+const SETORES = ["PDV/CENT","PDV/CENT/DEV.","PDV/CENT/DIREX","REFEITÓRIO","MAJESTIC","BUFF/PDV/CENT"];
+const JORNADA = 9*60+24;     // 8h24 + 1h de intervalo
+const INTERVALO_APOS = 3*60; // manhã: intervalo 3h depois da entrada; tarde: 4h depois (igual à folha atual)
+const INTERJORNADA = 11*60;
 const DIAS = ["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
+const SIG = ["SEG","TER","QUA","QUI","SEX","SAB","DOM"];
 
 // ===== Utilidades =====
-const min = h => { const [a,b]=h.split(":").map(Number); return a*60+b; };
-const fmt = m => { m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+"h"+String(m%60).padStart(2,"0"); };
-const ent = h => h.slice(0,2)+"h";
-const tipo = h => (HORARIOS.find(x=>x.v===h)||{t:"folga"}).t;
-const iso = d => d.toISOString().slice(0,10);
-function segunda(d){ d=new Date(d); d.setHours(12,0,0,0); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return d; }
+const min = h => { const p=h.split(":").map(Number); return p[0]*60+p[1]; };
+const hm = m => { m=((m%1440)+1440)%1440; const h=Math.floor(m/60), r=m%60; return h+(r?":"+String(r).padStart(2,"0"):""); };
+const hm2 = m => { m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
+const ent = h => Number(h.slice(0,2))+"h";
+const tipo = h => { const x=HORARIOS.find(x=>x.v===h); if(x) return x.t; return min(h)>=14*60?"tarde":"manha"; };
+const linhaHorario = h => { const e=min(h), iv=e+(e>=14*60?4*60:INTERVALO_APOS); return hm(e)+" – "+hm(iv)+"/"+hm(iv+60)+" – "+hm2(e+JORNADA); };
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function segunda(d){ d=new Date(d); d.setHours(12,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d; }
+const esc = s => String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-// ===== Dados (por enquanto ficam só neste aparelho; depois vão para o banco online) =====
+// ===== Dados =====
+// Por enquanto ficam só neste aparelho. Na próxima etapa vão para um banco online (com login).
+// Cada célula: "" (sem definir) | "DSR" | "FERIADO" | {h:"08:00", s:"PDV/CENT"}
 let inicio = segunda(new Date());
 let editando = false;
-const chave = d => "escalaAP_"+iso(d);
-function carregar(d){ try{ return JSON.parse(localStorage.getItem(chave(d)))||{}; }catch(e){ return {}; } }
-function salvar(d,dados){ localStorage.setItem(chave(d),JSON.stringify(dados)); }
-function semanaVazia(){ const s={}; EQUIPE.forEach(p=>s[p.nome]=Array(7).fill("")); return s; }
-function dadosSemana(d){ const s=Object.assign(semanaVazia(),carregar(d)); return s; }
+const chave = d => "escalaAP2_"+iso(d);
+function vazia(){ const s={pessoas:{},fechado:Array(7).fill(""),eventos:"",obs:"Escala sujeita a alterações."}; EQUIPE.forEach(p=>s.pessoas[p.nome]=Array(7).fill("")); return s; }
+function carregar(d){
+  const s=vazia(); let g=null; try{ g=JSON.parse(localStorage.getItem(chave(d))); }catch(e){}
+  if(g){ Object.assign(s,g); s.pessoas=Object.assign(vazia().pessoas,g.pessoas||{}); }
+  return s;
+}
+function salvar(d,s){ localStorage.setItem(chave(d),JSON.stringify(s)); }
+const trabalha = c => c && typeof c==="object";
 
-// ===== Regras =====
-function conferir(esc, anterior){
-  const erros=[], celErro=new Set();
-  // 1. 5x2: duas folgas por semana
+// ===== Conferência das regras =====
+function conferir(s, ant){
+  const erros=[], marca=new Set();
   EQUIPE.forEach(p=>{
-    const f=esc[p.nome].filter(h=>!h).length;
-    if(f!==2) erros.push(`<b>${p.nome}</b> está com ${f} folga${f===1?"":"s"} na semana. Na escala 5x2 são <b>2 folgas</b>.`);
+    const v=s.pessoas[p.nome];
+    // 1. 5x2: duas folgas semanais (DSR)
+    const dsr=v.filter((c,i)=>c==="DSR"&&!s.fechado[i]).length;
+    if(dsr!==2) erros.push("<b>"+p.nome+"</b> está com "+dsr+" DSR na semana. Na escala 5x2 são <b>2 folgas</b> (DSR 1 e DSR 2).");
+    const sem=v.map((c,i)=>(!c&&!s.fechado[i])?DIAS[i].toLowerCase():null).filter(Boolean);
+    if(sem.length) erros.push("<b>"+p.nome+"</b> está sem horário definido em: "+sem.join(", ")+".");
+    // entrada fora da lista
+    v.forEach((c,i)=>{ if(trabalha(c)&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" na "+DIAS[i].toLowerCase()+". As entradas permitidas são 8h, 9h, 10h, 11h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
   });
-  // 2. Todo dia com alguém trabalhando
+  // 2. Todo dia com nutricionista (menos dia de clube fechado)
   DIAS.forEach((d,i)=>{
-    if(!EQUIPE.some(p=>esc[p.nome][i])) erros.push(`<b>${d}</b> está sem nenhum nutricionista escalado.`);
+    if(s.fechado[i]) return;
+    if(!EQUIPE.some(p=>trabalha(s.pessoas[p.nome][i]))) erros.push("<b>"+d+"</b> está sem nenhum nutricionista trabalhando.");
   });
-  // 3. Interjornada de 11h (inclui domingo da semana anterior → segunda)
+  // 3. Interjornada de 11h (inclui domingo da semana anterior)
   EQUIPE.forEach(p=>{
-    const lista=[(anterior[p.nome]||[])[6]||"", ...esc[p.nome]];
+    const v=s.pessoas[p.nome].map((c,i)=>s.fechado[i]?"":c);
+    const ad=ant.fechado[6]?"":(ant.pessoas[p.nome]||[])[6];
+    const lista=[ad].concat(v);
     for(let i=1;i<lista.length;i++){
-      const a=lista[i-1], b=lista[i]; if(!a||!b) continue;
-      const saida=min(a)+JORNADA, entrada=min(b)+1440, descanso=entrada-saida;
+      const a=lista[i-1], b=lista[i]; if(!trabalha(a)||!trabalha(b)) continue;
+      const saida=min(a.h)+JORNADA, descanso=min(b.h)+1440-saida;
       if(descanso<INTERJORNADA){
-        const ontem=i===1?"Domingo (semana anterior)":DIAS[i-2];
-        erros.push(`<b>${p.nome}</b>: saiu ${fmt(saida)} na ${ontem.toLowerCase()} e entra ${ent(b)} na ${DIAS[i-1].toLowerCase()}. Descanso de só ${fmt(descanso).replace(/^0/,"")}; o mínimo é 11h (pode entrar a partir de ${fmt(saida+INTERJORNADA)}).`);
-        celErro.add(p.nome+"|"+(i-1));
+        const ontem=i===1?"domingo da semana anterior":DIAS[i-2].toLowerCase();
+        erros.push("<b>"+p.nome+"</b>: no turno de "+ontem+" sai às "+hm2(saida)+" e na "+DIAS[i-1].toLowerCase()+" entra às "+ent(b.h)+". Descanso de só "+hm(descanso).replace(":","h")+(descanso%60?"":"h")+"; o mínimo é 11h. Pode entrar a partir de "+hm2(saida+INTERJORNADA)+".");
+        marca.add(p.nome+"|"+(i-1));
       }
     }
   });
-  // 4. Horário fixo (Daiane às 8h)
+  // 4. Horário fixo (Dayane sempre às 8h)
   EQUIPE.filter(p=>p.fixo).forEach(p=>{
-    esc[p.nome].forEach((h,i)=>{ if(h && h!==p.fixo){ erros.push(`<b>${p.nome}</b> deve entrar sempre às ${ent(p.fixo)}, mas na ${DIAS[i].toLowerCase()} está às ${ent(h)}.`); celErro.add(p.nome+"|"+i);} });
+    s.pessoas[p.nome].forEach((c,i)=>{ if(trabalha(c)&&c.h!==p.fixo&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra sempre às "+ent(p.fixo)+", mas na "+DIAS[i].toLowerCase()+" está às "+ent(c.h)+"."); marca.add(p.nome+"|"+i);} });
   });
-  return {erros, celErro};
+  return {erros, marca};
 }
 
-// ===== Tela =====
-function celula(p,i,h,erro){
-  const t=tipo(h), cls=`cel ${t}${erro?" erro":""}`;
+// ===== Desenho da tela =====
+function numeroDSR(v,i){ let n=0; for(let k=0;k<=i;k++) if(v[k]==="DSR") n++; return n; }
+function celula(p,i,s,erro){
+  const c=s.pessoas[p.nome][i];
   if(editando){
-    const ops=['<option value="">Folga</option>'].concat(
-      HORARIOS.filter(x=>!p.fixo||x.v===p.fixo).map(x=>`<option value="${x.v}" ${x.v===h?"selected":""}>${ent(x.v)}${x.t==="evento"?" (evento)":""}</option>`));
-    return `<div class="${cls}"><select onchange="alterar('${p.nome}',${i},this.value)">${ops.join("")}</select>${h?`<span class="sai">sai ${fmt(min(h)+JORNADA)}</span>`:""}</div>`;
+    const atual=trabalha(c)?c.h:c;
+    let o='<option value="">—</option><option value="DSR"'+(atual==="DSR"?" selected":"")+'>DSR (folga)</option><option value="FERIADO"'+(atual==="FERIADO"?" selected":"")+'>Folga feriado</option>';
+    HORARIOS.filter(x=>!p.fixo||x.v===p.fixo).forEach(x=>{ o+='<option value="'+x.v+'"'+(x.v===atual?" selected":"")+">"+ent(x.v)+(x.t==="evento"?" (evento)":"")+"</option>"; });
+    if(trabalha(c)&&!HORARIOS.some(x=>x.v===c.h)) o+='<option value="'+c.h+'" selected>'+ent(c.h)+" (fora da regra)</option>";
+    let h='<div class="cel '+(trabalha(c)?tipo(c.h):c==="DSR"?"dsr":c==="FERIADO"?"feriado":"vazio")+(erro?" erro":"")+'"><select onchange="alterar('+EQUIPE.indexOf(p)+','+i+',this.value)">'+o+"</select>";
+    if(trabalha(c)) h+='<span class="hor" style="font-size:12px">'+linhaHorario(c.h)+'</span><input list="setores" value="'+esc(c.s)+'" placeholder="Setor" onchange="alterarSetor('+EQUIPE.indexOf(p)+','+i+',this.value)">';
+    return h+"</div>";
   }
-  return h ? `<div class="${cls}"><span class="ent">${ent(h)}${t==="evento"?" ★":""}</span><span class="sai">até ${fmt(min(h)+JORNADA)}</span></div>`
-           : `<div class="${cls}"><span class="ent">Folga</span></div>`;
+  if(trabalha(c)) return '<div class="cel '+tipo(c.h)+(erro?" erro":"")+'"><span class="hor">'+linhaHorario(c.h)+'</span><span class="set">'+esc(c.s||"")+"</span></div>";
+  if(c==="DSR") return '<div class="cel dsr"><span class="hor">DSR '+numeroDSR(s.pessoas[p.nome],i)+"</span></div>";
+  if(c==="FERIADO") return '<div class="cel feriado"><span class="hor">FOLGA FERIADO</span></div>';
+  return '<div class="cel vazio"><span>—</span></div>';
 }
 function desenhar(){
-  const esc=dadosSemana(inicio), ant=dadosSemana(new Date(inicio.getTime()-7*864e5));
-  const {erros,celErro}=conferir(esc,ant);
+  const s=carregar(inicio), ant=carregar(new Date(inicio.getTime()-7*864e5));
+  const r=conferir(s,ant);
   const datas=DIAS.map((_,i)=>{const d=new Date(inicio);d.setDate(d.getDate()+i);return d;});
   const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
-  document.getElementById("titSemana").textContent=`${dm(datas[0])} a ${datas[6].toLocaleDateString("pt-BR")}`;
-  document.getElementById("avisoModo").textContent=editando?"Modo edição: escolha o horário de entrada de cada pessoa. Salva sozinho.":"";
+  const dmes=d=>String(d.getDate()).padStart(2,"0")+" "+d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","").toUpperCase()+".";
+  document.getElementById("titSemana").textContent="Semana do dia "+dm(datas[0])+" a "+dm(datas[6]);
+  document.getElementById("avisoModo").textContent=editando?"Modo edição: escolha o horário de cada pessoa e o setor. Para Natal ou outro dia com o clube fechado, escreva o nome do feriado embaixo do dia. Salva sozinho.":"";
   document.getElementById("btnEditar").textContent=editando?"Concluir":"Editar";
 
-  // tabela (computador)
-  let h=`<tr><th style="text-align:left;padding-left:14px">Nutricionista</th>${DIAS.map((d,i)=>`<th>${d}<small>${dm(datas[i])}</small></th>`).join("")}</tr>`;
-  EQUIPE.forEach(p=>{
-    h+=`<tr><td class="nome">${p.nome}${p.obs?`<small>${p.obs}</small>`:""}</td>${esc[p.nome].map((x,i)=>`<td>${celula(p,i,x,celErro.has(p.nome+"|"+i))}</td>`).join("")}</tr>`;
+  // Tabela: dias nas linhas, nutricionistas nas colunas
+  let h='<tr><th style="text-align:left;padding-left:14px">Data</th>'+EQUIPE.map(p=>"<th>"+p.nome+"<small>Mat. "+p.mat+"</small></th>").join("")+"</tr>";
+  DIAS.forEach((d,i)=>{
+    const ehHoje=iso(datas[i])===iso(new Date());
+    h+='<tr'+(ehHoje?' class="hoje"':'')+'><td class="dia">'+dmes(datas[i])+(ehHoje?'<span class="tag-hoje">HOJE</span>':'')+"<small>"+SIG[i]+"</small>";
+    if(editando) h+='<div class="dia-ed">Clube fechado:<input value="'+esc(s.fechado[i])+'" placeholder="ex.: NATAL" onchange="alterarFechado('+i+',this.value)"></div>';
+    h+="</td>";
+    if(s.fechado[i]&&!editando) h+='<td class="fechado" colspan="'+EQUIPE.length+'">'+esc(s.fechado[i])+"</td>";
+    else EQUIPE.forEach(p=>{ h+="<td>"+celula(p,i,s,r.marca.has(p.nome+"|"+i))+"</td>"; });
+    h+="</tr>";
   });
-  h+=`<tr class="total"><td class="nome" style="background:#fafafa">Trabalhando</td>${DIAS.map((_,i)=>{const n=EQUIPE.filter(p=>esc[p.nome][i]).length;return `<td style="${n?"":"color:var(--vermelho);font-weight:700"}">${n} pessoa${n===1?"":"s"}</td>`}).join("")}</tr>`;
   document.getElementById("tabela").innerHTML=h;
 
-  // cards (celular)
-  document.getElementById("dias").innerHTML=DIAS.map((d,i)=>`<div class="dia"><div class="tit">${d} · ${dm(datas[i])}</div>${
-    EQUIPE.map(p=>`<div class="lin"><b>${p.nome}</b>${celula(p,i,esc[p.nome][i],celErro.has(p.nome+"|"+i))}</div>`).join("")}</div>`).join("");
+  // Cartões (celular)
+  document.getElementById("cards").innerHTML=DIAS.map((d,i)=>{
+    const fech=s.fechado[i]&&!editando;
+    let c='<div class="card'+(iso(datas[i])===iso(new Date())?" hoje":"")+'"><div class="tit'+(fech?" fechado":"")+'">'+d+" · "+dm(datas[i])+(fech?" · "+esc(s.fechado[i]):"")+"</div>";
+    if(editando) c+='<div class="lin"><b>Fechado?</b><input value="'+esc(s.fechado[i])+'" placeholder="ex.: NATAL" onchange="alterarFechado('+i+',this.value)"></div>';
+    if(iso(datas[i])===iso(new Date())) c=c.replace('</div>',' · HOJE</div>');
+    if(!fech) c+=EQUIPE.map(p=>'<div class="lin"><b>'+p.nome+"</b>"+celula(p,i,s,r.marca.has(p.nome+"|"+i))+"</div>").join("");
+    return c+"</div>";
+  }).join("");
 
-  // alertas
+  // Alertas
   const a=document.getElementById("alertas");
-  a.className="alertas "+(erros.length?"ruim":"ok");
-  a.innerHTML=erros.length?`<h3>⚠ ${erros.length} problema${erros.length>1?"s":""} na escala</h3><ul>${erros.map(e=>`<li>${e}</li>`).join("")}</ul>`
-                          :`<h3>✓ Escala dentro das regras</h3><div>Folgas 5x2, todos os dias cobertos, interjornada de 11h e Daiane às 8h.</div>`;
+  a.className="alertas "+(r.erros.length?"ruim":"ok");
+  a.innerHTML=r.erros.length?"<h3>⚠ "+r.erros.length+" problema"+(r.erros.length>1?"s":"")+" na escala</h3><ul>"+r.erros.map(e=>"<li>"+e+"</li>").join("")+"</ul>"
+    :"<h3>✓ Escala dentro das regras</h3><div>2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos e Dayane às 8h.</div>";
+
+  // Eventos externos e observação
+  const ev=document.getElementById("eventos");
+  if(editando){
+    ev.innerHTML='<h3>Eventos externos</h3><textarea placeholder="Um evento por linha. Ex.: Quarta-feira 23/12 – Confraternização do CESUPA – Majestic – 12h" onchange="alterarTexto(0,this.value)">'+esc(s.eventos)+'</textarea><h3 style="margin-top:12px">Observação</h3><input value="'+esc(s.obs)+'" onchange="alterarTexto(1,this.value)">';
+  } else {
+    const l=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
+    ev.innerHTML="<h3>Eventos externos</h3>"+(l.length?"<ol>"+l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol>":'<div style="color:var(--cinza)">Nenhum evento nesta semana.</div>')+(s.obs?'<div class="obs"><b>Observação:</b> '+esc(s.obs)+"</div>":"");
+  }
+  desenharExtras();
 }
-function alterar(nome,i,v){ const esc=dadosSemana(inicio); esc[nome][i]=v; salvar(inicio,esc); desenhar(); }
+// ===== Hoje e Minha escala =====
+let aba=localStorage.getItem("escalaAP_aba")||"hoje";
+function verAba(v){ aba=v; localStorage.setItem("escalaAP_aba",v); if(v==="hoje") inicio=segunda(new Date()); desenhar(); window.scrollTo(0,0); }
+function celulaDe(s,nome,i){ return s.fechado[i]?"FECHADO":s.pessoas[nome][i]; }
+function desenharExtras(){
+  document.querySelectorAll(".aba").forEach(b=>b.classList.toggle("ativa",b.dataset.v===aba));
+  document.getElementById("vHoje").classList.toggle("oculto",aba!=="hoje");
+  document.getElementById("vSemana").classList.toggle("oculto",aba!=="semana");
+  document.getElementById("vMinha").classList.toggle("oculto",aba!=="minha");
+  // Hoje
+  const agora=new Date(), seg=segunda(agora), i=(agora.getDay()+6)%7, s=carregar(seg);
+  const hd=agora.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"}); document.getElementById("hojeData").textContent=hd.charAt(0).toUpperCase()+hd.slice(1);
+  document.getElementById("hojeRelogio").textContent="Agora: "+agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  let h="";
+  if(s.fechado[i]) h='<div class="pessoa folga" style="text-align:center"><div class="n">Clube fechado hoje: '+esc(s.fechado[i])+"</div></div>";
+  else {
+    const m=agora.getHours()*60+agora.getMinutes();
+    const trab=EQUIPE.filter(p=>trabalha(s.pessoas[p.nome][i])).sort((a,b)=>min(s.pessoas[a.nome][i].h)-min(s.pessoas[b.nome][i].h));
+    const fol=EQUIPE.filter(p=>!trabalha(s.pessoas[p.nome][i]));
+    // quem ainda está no turno que começou ontem (tarde/evento passa da meia-noite)
+    h+='<div class="sub">Trabalhando hoje ('+trab.length+")</div>";
+    h+=trab.length?'<div class="pessoas">'+trab.map(p=>{ const c=s.pessoas[p.nome][i], e=min(c.h), sa=e+JORNADA;
+      const selo=m<e?'<span class="selo depois">Entra '+ent(c.h)+"</span>":m<sa?'<span class="selo agora">● No clube</span>':'<span class="selo saiu">Já saiu</span>';
+      return '<div class="pessoa">'+selo+'<div class="n">'+p.nome+"</div><div class='h'>"+linhaHorario(c.h)+'</div><div class="s">'+esc(c.s||"")+"</div></div>"; }).join("")+"</div>"
+      :'<div class="pessoa folga">Ninguém escalado hoje.</div>';
+    if(fol.length) h+='<div class="sub">De folga hoje</div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
+      return '<div class="pessoa folga"><div class="n">'+p.nome+'</div><div class="h">'+(c==="DSR"?"DSR "+numeroDSR(s.pessoas[p.nome],i):c==="FERIADO"?"Folga feriado":"Sem horário definido")+"</div></div>"; }).join("")+"</div>";
+  }
+  const ev=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
+  if(ev.length) h+='<div class="bloco"><h3>Eventos da semana</h3><ol>'+ev.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol></div>";
+  document.getElementById("hojeConteudo").innerHTML=h;
+  // Minha escala
+  const quem=localStorage.getItem("escalaAP_quem")||"";
+  document.getElementById("quem").innerHTML='<option value="">Escolha seu nome</option>'+EQUIPE.map(p=>'<option'+(p.nome===quem?" selected":"")+">"+p.nome+"</option>").join("");
+  const sm=carregar(inicio);
+  document.getElementById("titSemana2").textContent=document.getElementById("titSemana").textContent;
+  document.getElementById("listaMinha").innerHTML=!quem?'<div style="text-align:center;color:var(--cinza)">Escolha seu nome acima para ver só a sua escala.</div>':DIAS.map((d,k)=>{
+    const dt=new Date(inicio); dt.setDate(dt.getDate()+k); const p=EQUIPE.find(x=>x.nome===quem);
+    const cel=sm.fechado[k]?'<div class="cel feriado"><span class="hor">'+esc(sm.fechado[k])+" (clube fechado)</span></div>":celula(p,k,sm,false);
+    return '<div class="item'+(iso(dt)===iso(new Date())?" hoje":"")+'"><div class="d">'+d+"<small>"+dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+(iso(dt)===iso(new Date())?" · hoje":"")+"</small></div>"+cel+"</div>"; }).join("");
+}
+function escolherPessoa(v){ localStorage.setItem("escalaAP_quem",v); desenhar(); }
+
+// ===== WhatsApp: monta o texto e abre o WhatsApp para escolher o contato ou grupo =====
+function textoCel(s,nome,i){ const c=celulaDe(s,nome,i); if(c==="FECHADO") return s.fechado[i]; if(trabalha(c)) return linhaHorario(c.h)+(c.s?" ("+c.s+")":""); if(c==="DSR") return "DSR "+numeroDSR(s.pessoas[nome],i); if(c==="FERIADO") return "Folga feriado"; return "—"; }
+function zap(tipoMsg){
+  const L=String.fromCharCode(10); const s=carregar(tipoMsg==="hoje"?segunda(new Date()):inicio); let t="";
+  const base=tipoMsg==="hoje"?segunda(new Date()):inicio;
+  const dt=k=>{const d=new Date(base);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+  if(tipoMsg==="hoje"){ const i=(new Date().getDay()+6)%7;
+    t="*Escala da Nutrição – hoje, "+DIAS[i].toLowerCase()+" "+dt(i)+"*"+L+L+EQUIPE.map(p=>"• "+p.nome+": "+textoCel(s,p.nome,i)).join(L);
+  } else if(tipoMsg==="minha"){ const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
+    t="*Escala de "+q+" – semana "+dt(0)+" a "+dt(6)+"*"+L+L+DIAS.map((d,i)=>"• "+SIG[i]+" "+dt(i)+": "+textoCel(s,q,i)).join(L);
+  } else {
+    t="*ESCALA DOS NUTRICIONISTAS – 5x2*"+L+"Semana "+dt(0)+" a "+dt(6)+L;
+    DIAS.forEach((d,i)=>{ t+=L+"*"+SIG[i]+" "+dt(i)+"*"+L+(s.fechado[i]?"  "+s.fechado[i]+L:EQUIPE.map(p=>"  • "+p.nome+": "+textoCel(s,p.nome,i)).join(L)+L); });
+    const ev=(s.eventos||"").split(L).map(x=>x.trim()).filter(Boolean); if(ev.length) t+=L+"*Eventos externos*"+L+ev.map((x,n)=>(n+1)+". "+x).join(L)+L;
+    if(s.obs) t+=L+"_"+s.obs+"_";
+  }
+  t+=L+L+location.href.split("#")[0];
+  window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank");
+}
+
+function mexer(f){ const s=carregar(inicio); f(s); salvar(inicio,s); desenhar(); }
+function alterar(pi,i,v){ const nome=EQUIPE[pi].nome; mexer(s=>{ const c=s.pessoas[nome][i]; const p=EQUIPE.find(x=>x.nome===nome);
+  s.pessoas[nome][i]=(v===""||v==="DSR"||v==="FERIADO")?v:{h:v,s:trabalha(c)?c.s:(p.setor||"")}; }); }
+function alterarSetor(pi,i,v){ const nome=EQUIPE[pi].nome; mexer(s=>{ if(trabalha(s.pessoas[nome][i])) s.pessoas[nome][i].s=v.toUpperCase(); }); }
+function alterarFechado(i,v){ mexer(s=>{ s.fechado[i]=v.trim().toUpperCase(); }); }
+function alterarTexto(k,v){ k=k?"obs":"eventos"; mexer(s=>{ s[k]=v; }); }
 function mudarSemana(n){ inicio=new Date(inicio.getTime()+n*864e5); desenhar(); }
 function alternarEdicao(){ editando=!editando; desenhar(); }
 
-// Exemplo para a prévia: preenche a semana atual se estiver vazia
+// Lista de setores para sugerir ao digitar
+document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.map(x=>'<option value="'+x+'">').join("")+"</datalist>");
+
+// Exemplo: escala real da semana 21 a 27/12/2026 (da foto), para testar
 (function exemplo(){
-  if(localStorage.getItem(chave(inicio))) return;
-  salvar(inicio,{
-    "Emily": ["08:00","08:00","09:00","","","10:00","11:00"],
-    "Raíssa":["15:00","15:00","","","09:00","09:00","10:00"],
-    "Daiane":["08:00","08:00","08:00","08:00","08:00","",""],
-    "Luiz":  ["","","15:00","15:00","16:00","16:00","15:00"],
-    "Danilo":["10:00","","","11:00","15:00","17:00","16:00"],
+  const d=new Date(2026,11,21,12); if(localStorage.getItem(chave(d))) return;
+  const t=(h,s)=>({h:h,s:s});
+  salvar(d,{
+    pessoas:{
+      "Hemilly":["DSR",t("15:00","PDV/CENT/DIREX"),t("15:00","PDV/CENT"),"FERIADO","",t("14:00","PDV/CENT"),"DSR"],
+      "Rayssa": [t("11:00","PDV/CENT/DEV."),"DSR",t("10:00","MAJESTIC"),t("08:00","REFEITÓRIO"),"","DSR",t("08:00","BUFF/PDV/CENT")],
+      "Dayane": [t("08:00","REFEITÓRIO"),t("08:00","REFEITÓRIO"),"FERIADO","DSR","",t("08:00","REFEITÓRIO"),"DSR"],
+      "Luiz":   ["DSR",t("12:00","PDV/CENT"),t("12:00","PDV/CENT"),"DSR","",t("09:00","PDV/CENT"),t("09:00","BUFF/PDV/CENT")],
+      "Danilo": [t("09:00","PDV/CENT"),"DSR",t("09:00","REFEITÓRIO"),t("08:00","PDV/CENT"),"","DSR",t("08:00","BUFF/PDV/CENT")],
+    },
+    fechado:["","","","","NATAL","",""],
+    eventos:"Quarta-feira 23/12 – Confraternização do CESUPA – Majestic – 12h",
+    obs:"Escala sujeita a alterações."
   });
 })();
+// Para instalar como aplicativo no celular (Adicionar à tela inicial)
+document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:"https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png",sizes:"300x110",type:"image/png"}]}));
+setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
 </body>
