@@ -270,7 +270,7 @@ function conferir(s, ant){
     if(sem.length) erros.push("<b>"+p.nome+"</b> está sem horário definido em: "+sem.join(", ")+".");
     // entrada fora da lista
     v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.semIv&&!s.fechado[i]&&c.sai&&c.sai!==saidaPadrao(c.h)){ erros.push("<b>"+p.nome+"</b> "+naDia(i)+": entra "+ent(c.h)+" e sai "+c.sai+". Pela tabela de batidas, quem entra "+ent(c.h)+" sai às "+saidaPadrao(c.h)+"."); marca.add(p.nome+"|"+i);} });
-    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" "+naDia(i)+". As entradas permitidas são 8h, 9h, 10h, 11h, 12h, 14h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
+    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.ok&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" "+naDia(i)+". As entradas permitidas são 8h, 9h, 10h, 11h, 12h, 14h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
   });
   // 2. Todo dia com nutricionista (menos dia de clube fechado)
   DIAS.forEach((d,i)=>{
@@ -294,7 +294,7 @@ function conferir(s, ant){
   });
   // 4. Horário fixo (Dayane sempre às 8h)
   EQUIPE.filter(p=>p.fixo).forEach(p=>{
-    s.pessoas[p.nome].forEach((c,i)=>{ if(trabalha(c)&&!c.x&&c.h!==p.fixo&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra sempre às "+ent(p.fixo)+", mas "+naDia(i)+" está às "+ent(c.h)+"."); marca.add(p.nome+"|"+i);} });
+    s.pessoas[p.nome].forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.ok&&c.h!==p.fixo&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra sempre às "+ent(p.fixo)+", mas "+naDia(i)+" está às "+ent(c.h)+"."); marca.add(p.nome+"|"+i);} });
   });
   return {erros, marca};
 }
@@ -487,7 +487,7 @@ document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.m
     "2026-12-14":{pessoas:{
       "Hemilly":["DSR",t("10:00","14:00","19:24"),"DSR",N("09:00"),t("10:00","14:00","19:24"),N("09:00"),N("08:00")],
       "Rayssa": [t("14:00","18:00","23:14"),"DSR",t("15:00","19:00","00:06"),"DSR",t("17:00","21:00","01:51"),t("14:00","18:00","23:14"),t("11:00","14:00","20:24")],
-      "Dayane": ["DSR",N("08:00","REFEITÓRIO"),N("08:00","REFEITÓRIO"),"DSR",N("08:00","REFEITÓRIO"),N("08:00","REFEITÓRIO"),t("07:00","11:00","16:24","REFEITÓRIO")],
+      "Dayane": ["DSR",N("08:00","REFEITÓRIO"),N("08:00","REFEITÓRIO"),"DSR",N("08:00","REFEITÓRIO"),N("08:00","REFEITÓRIO"),{h:"07:00",iv:"11:00",sai:"16:24",s:"REFEITÓRIO",ok:true}],
       "Luiz":   [N("09:00"),t("15:00","19:00","00:06"),"DSR",t("17:00","21:00","01:51"),t("14:00","18:00","23:14"),t("11:00","14:00","20:24"),"DSR"],
       "Danilo": [N("09:00"),N("09:00"),N("09:00"),"DSR",N("09:00"),"DSR",N("08:00")]},
       fechado:["","","","","","",""],eventos:"",obs:"Escala sujeita a alterações."},
@@ -507,7 +507,7 @@ document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.m
       fechado:["","","","","","",""],eventos:"Quinta-feira 31/12 – Réveillon – 18h",obs:"Escala sujeita a alterações. Janeiro ainda não definido."}
   };
   // Versao dos dados: quando muda, a escala publicada vale sobre a copia guardada no aparelho
-  const VERSAO_DADOS="2026-12-21c"; const novaVersao=localStorage.getItem("escalaAP_versaoDados")!==VERSAO_DADOS;
+  const VERSAO_DADOS="2026-12-21d"; const novaVersao=localStorage.getItem("escalaAP_versaoDados")!==VERSAO_DADOS;
   Object.keys(sem).forEach(k=>{ const p=k.split("-").map(Number); const d=new Date(p[0],p[1]-1,p[2],12); if(novaVersao||!localStorage.getItem(chave(d))) salvar(d,sem[k]); });
   localStorage.setItem("escalaAP_versaoDados",VERSAO_DADOS);
 })();
