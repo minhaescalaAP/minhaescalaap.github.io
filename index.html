@@ -50,10 +50,11 @@
   td.dia small{display:block;font-weight:500;color:var(--cinza);font-size:12px;text-transform:uppercase}
   .cel{border-radius:10px;padding:6px 4px;min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:2px}
   .cel.manha{background:var(--manha)} .cel.tarde{background:var(--tarde)} .cel.evento{background:var(--evento)}
-  .cel.dsr{background:var(--dsr);color:#555} .cel.feriado{background:var(--feriado);color:#fff} .cel.vazio{border:1px dashed var(--linha);color:var(--cinza)}
+  .cel.especial{background:#4a4a4a;color:#fff} .cel.dsr{background:var(--dsr);color:#555} .cel.feriado{background:var(--feriado);color:#fff} .cel.vazio{border:1px dashed var(--linha);color:var(--cinza)}
   .cel .hor{font-weight:700;font-size:14px;white-space:nowrap}
   .cel .set{font-family:"Open Sans",sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
   .cel.erro{outline:2px solid var(--vermelho)}
+  td.folgas{font-size:12px;color:#555;font-weight:600;background:#fafafa;min-width:90px}
   td.fechado{background:var(--fechado);color:#fff;font-family:"Open Sans",sans-serif;font-weight:700;letter-spacing:3px;text-transform:uppercase}
   select,input{font-family:Raleway,sans-serif;font-size:13px;font-weight:600;border:1px solid var(--linha);border-radius:8px;padding:4px;background:#fff;width:100%}
   .cel input{font-size:11px;text-transform:uppercase;margin-top:3px}
@@ -68,6 +69,8 @@
   .bloco ol{margin:0;padding-left:22px} .bloco li{margin:4px 0}
   .bloco textarea{width:100%;min-height:80px;font-family:Raleway,sans-serif;font-size:14px;border:1px solid var(--linha);border-radius:8px;padding:8px}
   .obs{margin-top:10px;font-size:14px}
+  .assinaturas{display:flex;gap:40px;justify-content:center;margin-top:22px;text-align:center;flex-wrap:wrap}
+  .assinaturas div{min-width:220px;border-top:1px solid #999;padding-top:6px} .assinaturas span{display:block;font-size:13px;color:var(--cinza)}
   /* alertas */
   .alertas{margin-top:18px;border-radius:14px;padding:14px 18px;border:1px solid var(--linha)}
   .alertas.ok{border-color:var(--verde);background:#effaf1}
@@ -194,10 +197,11 @@
   <div class="alertas" id="alertas"></div>
 
   <div class="bloco" id="eventos"></div>
+  <div class="assinaturas"><div><b>Susiane Santos</b><span>Coordenadora de nutrição</span></div><div><b>Arianne Quebra</b><span>Supervisora de nutrição</span></div></div>
   <div class="acoes"><button class="btn zap" onclick="zap('semana')">Enviar semana no WhatsApp</button><button class="btn linha" onclick="window.print()">Imprimir / PDF</button></div>
 </section>
 </main>
-<footer>Horário: entrada – intervalo (1h) – saída. Jornada de 8h24 trabalhadas + 1h de intervalo; a saída é calculada automaticamente.</footer>
+<footer>Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</footer>
 
 <script>
 // ===== Equipe e regras =====
@@ -213,10 +217,14 @@ const HORARIOS = [
   {v:"15:00",t:"tarde"},{v:"16:00",t:"tarde"},{v:"17:00",t:"evento"},
 ];
 const SETORES = ["PDV/CENT","PDV/CENT/DEV.","PDV/CENT/DIREX","REFEITÓRIO","MAJESTIC","BUFF/PDV/CENT"];
-const JORNADA = 9*60+24;     // 8h24 + 1h de intervalo
+const JORNADA = 9*60+24;     // 8h24 + 1h de intervalo (turno de dia)
+// Tabela oficial "Horários de batidas" do clube: entrada -> [início do intervalo, saída]
+// (à noite a saída é mais cedo por causa da hora noturna reduzida)
+const BATIDAS = {"07:00":["11:00","16:24"],"08:00":["12:00","17:24"],"09:00":["12:00","18:24"],"10:00":["14:00","19:24"],"11:00":["14:00","20:24"],"12:00":["15:00","21:24"],"13:00":["17:00","22:21"],"14:00":["18:00","23:14"],"15:00":["19:00","00:06"],"16:00":["20:00","00:59"],"17:00":["21:00","01:51"],"18:00":["22:00","02:51"],"19:00":["23:00","03:44"],"20:00":["00:00","04:36"],"21:00":["01:00","05:33"],"22:00":["02:00","06:33"],"23:00":["03:00","07:42"]};
 const INTERVALO_APOS = 3*60; // manhã: intervalo 3h depois da entrada; tarde: 4h depois (igual à folha atual)
 const INTERJORNADA = 11*60;
 const DIAS = ["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
+const naDia = i => (i>=5?"no ":"na ")+DIAS[i].toLowerCase();
 const SIG = ["SEG","TER","QUA","QUI","SEX","SAB","DOM"];
 
 // ===== Utilidades =====
@@ -224,8 +232,12 @@ const min = h => { const p=h.split(":").map(Number); return p[0]*60+p[1]; };
 const hm = m => { m=((m%1440)+1440)%1440; const h=Math.floor(m/60), r=m%60; return h+(r?":"+String(r).padStart(2,"0"):""); };
 const hm2 = m => { m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
 const ent = h => Number(h.slice(0,2))+"h";
+const tipoC = c => c.x?"especial":tipo(c.h);
 const tipo = h => { const x=HORARIOS.find(x=>x.v===h); if(x) return x.t; return min(h)>=14*60?"tarde":"manha"; };
-const linhaHorario = h => { const e=min(h), iv=e+(e>=14*60?4*60:INTERVALO_APOS); return hm(e)+" – "+hm(iv)+"/"+hm(iv+60)+" – "+hm2(e+JORNADA); };
+// c = {h:"15:00", s:"setor", iv:"19:00" (início do intervalo, opcional), sai:"00:06" (saída, opcional), x:"REVEILLON (18H)" (texto especial, opcional)}
+const saidaPadrao = h => BATIDAS[h]?BATIDAS[h][1]:hm2(min(h)+JORNADA);
+const saidaRel = c => { const e=min(c.h); let s=min(c.sai||saidaPadrao(c.h)); if(s<=e) s+=1440; return s; };
+const linhaHorario = c => { if(c.x) return c.x; const e=min(c.h), iv=min(c.iv||(BATIDAS[c.h]?BATIDAS[c.h][0]:hm2(e+INTERVALO_APOS))); return hm(e)+" – "+hm(iv)+"/"+hm(iv+60)+" – "+hm2(saidaRel(c)); };
 const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 function segunda(d){ d=new Date(d); d.setHours(12,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d; }
 const esc = s => String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -235,7 +247,7 @@ const esc = s => String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">"
 // Cada célula: "" (sem definir) | "DSR" | "FERIADO" | {h:"08:00", s:"PDV/CENT"}
 let inicio = segunda(new Date());
 let editando = false;
-const chave = d => "escalaAP2_"+iso(d);
+const chave = d => "escalaAP3_"+iso(d);
 function vazia(){ const s={pessoas:{},fechado:Array(7).fill(""),eventos:"",obs:"Escala sujeita a alterações."}; EQUIPE.forEach(p=>s.pessoas[p.nome]=Array(7).fill("")); return s; }
 function carregar(d){
   const s=vazia(); let g=null; try{ g=JSON.parse(localStorage.getItem(chave(d))); }catch(e){}
@@ -256,7 +268,8 @@ function conferir(s, ant){
     const sem=v.map((c,i)=>(!c&&!s.fechado[i])?DIAS[i].toLowerCase():null).filter(Boolean);
     if(sem.length) erros.push("<b>"+p.nome+"</b> está sem horário definido em: "+sem.join(", ")+".");
     // entrada fora da lista
-    v.forEach((c,i)=>{ if(trabalha(c)&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" na "+DIAS[i].toLowerCase()+". As entradas permitidas são 8h, 9h, 10h, 11h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
+    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!s.fechado[i]&&c.sai&&c.sai!==saidaPadrao(c.h)){ erros.push("<b>"+p.nome+"</b> "+naDia(i)+": entra "+ent(c.h)+" e sai "+c.sai+". Pela tabela de batidas, quem entra "+ent(c.h)+" sai às "+saidaPadrao(c.h)+"."); marca.add(p.nome+"|"+i);} });
+    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" "+naDia(i)+". As entradas permitidas são 8h, 9h, 10h, 11h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
   });
   // 2. Todo dia com nutricionista (menos dia de clube fechado)
   DIAS.forEach((d,i)=>{
@@ -269,18 +282,18 @@ function conferir(s, ant){
     const ad=ant.fechado[6]?"":(ant.pessoas[p.nome]||[])[6];
     const lista=[ad].concat(v);
     for(let i=1;i<lista.length;i++){
-      const a=lista[i-1], b=lista[i]; if(!trabalha(a)||!trabalha(b)) continue;
-      const saida=min(a.h)+JORNADA, descanso=min(b.h)+1440-saida;
+      const a=lista[i-1], b=lista[i]; if(!trabalha(a)||!trabalha(b)||a.x||b.x) continue;
+      const saida=saidaRel(a), descanso=min(b.h)+1440-saida;
       if(descanso<INTERJORNADA){
         const ontem=i===1?"domingo da semana anterior":DIAS[i-2].toLowerCase();
-        erros.push("<b>"+p.nome+"</b>: no turno de "+ontem+" sai às "+hm2(saida)+" e na "+DIAS[i-1].toLowerCase()+" entra às "+ent(b.h)+". Descanso de só "+hm(descanso).replace(":","h")+(descanso%60?"":"h")+"; o mínimo é 11h. Pode entrar a partir de "+hm2(saida+INTERJORNADA)+".");
+        erros.push("<b>"+p.nome+"</b>: no turno de "+ontem+" sai às "+hm2(saida)+" e "+naDia(i-1)+" entra às "+ent(b.h)+". Descanso de só "+hm(descanso).replace(":","h")+(descanso%60?"":"h")+"; o mínimo é 11h. Pode entrar a partir de "+hm2(saida+INTERJORNADA)+".");
         marca.add(p.nome+"|"+(i-1));
       }
     }
   });
   // 4. Horário fixo (Dayane sempre às 8h)
   EQUIPE.filter(p=>p.fixo).forEach(p=>{
-    s.pessoas[p.nome].forEach((c,i)=>{ if(trabalha(c)&&c.h!==p.fixo&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra sempre às "+ent(p.fixo)+", mas na "+DIAS[i].toLowerCase()+" está às "+ent(c.h)+"."); marca.add(p.nome+"|"+i);} });
+    s.pessoas[p.nome].forEach((c,i)=>{ if(trabalha(c)&&!c.x&&c.h!==p.fixo&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra sempre às "+ent(p.fixo)+", mas "+naDia(i)+" está às "+ent(c.h)+"."); marca.add(p.nome+"|"+i);} });
   });
   return {erros, marca};
 }
@@ -292,13 +305,13 @@ function celula(p,i,s,erro){
   if(editando){
     const atual=trabalha(c)?c.h:c;
     let o='<option value="">—</option><option value="DSR"'+(atual==="DSR"?" selected":"")+'>DSR (folga)</option><option value="FERIADO"'+(atual==="FERIADO"?" selected":"")+'>Folga feriado</option>';
-    HORARIOS.filter(x=>!p.fixo||x.v===p.fixo).forEach(x=>{ o+='<option value="'+x.v+'"'+(x.v===atual?" selected":"")+">"+ent(x.v)+(x.t==="evento"?" (evento)":"")+"</option>"; });
-    if(trabalha(c)&&!HORARIOS.some(x=>x.v===c.h)) o+='<option value="'+c.h+'" selected>'+ent(c.h)+" (fora da regra)</option>";
-    let h='<div class="cel '+(trabalha(c)?tipo(c.h):c==="DSR"?"dsr":c==="FERIADO"?"feriado":"vazio")+(erro?" erro":"")+'"><select onchange="alterar('+EQUIPE.indexOf(p)+','+i+',this.value)">'+o+"</select>";
-    if(trabalha(c)) h+='<span class="hor" style="font-size:12px">'+linhaHorario(c.h)+'</span><input list="setores" value="'+esc(c.s)+'" placeholder="Setor" onchange="alterarSetor('+EQUIPE.indexOf(p)+','+i+',this.value)">';
+    HORARIOS.filter(x=>!p.fixo||x.v===p.fixo).forEach(x=>{ o+='<option value="'+x.v+'"'+(x.v===atual?" selected":"")+">"+ent(x.v)+" → sai "+saidaPadrao(x.v)+(x.t==="evento"?" (evento)":"")+"</option>"; });
+    if(trabalha(c)&&(c.x||c.sai||!HORARIOS.some(x=>x.v===c.h))) o+='<option value="MANTER" selected>'+esc(linhaHorario(c))+" (como estava)</option>";
+    let h='<div class="cel '+(trabalha(c)?tipoC(c):c==="DSR"?"dsr":c==="FERIADO"?"feriado":"vazio")+(erro?" erro":"")+'"><select onchange="alterar('+EQUIPE.indexOf(p)+','+i+',this.value)">'+o+"</select>";
+    if(trabalha(c)&&!c.x) h+='<span class="hor" style="font-size:12px">'+linhaHorario(c)+'</span><input list="setores" value="'+esc(c.s)+'" placeholder="Setor" onchange="alterarSetor('+EQUIPE.indexOf(p)+','+i+',this.value)">';
     return h+"</div>";
   }
-  if(trabalha(c)) return '<div class="cel '+tipo(c.h)+(erro?" erro":"")+'"><span class="hor">'+linhaHorario(c.h)+'</span><span class="set">'+esc(c.s||"")+"</span></div>";
+  if(trabalha(c)) return '<div class="cel '+tipoC(c)+(erro?" erro":"")+'"><span class="hor">'+linhaHorario(c)+'</span><span class="set">'+esc(c.s||"")+"</span></div>";
   if(c==="DSR") return '<div class="cel dsr"><span class="hor">DSR '+numeroDSR(s.pessoas[p.nome],i)+"</span></div>";
   if(c==="FERIADO") return '<div class="cel feriado"><span class="hor">FOLGA FERIADO</span></div>';
   return '<div class="cel vazio"><span>—</span></div>';
@@ -314,14 +327,16 @@ function desenhar(){
   document.getElementById("btnEditar").textContent=editando?"Concluir":"Editar";
 
   // Tabela: dias nas linhas, nutricionistas nas colunas
-  let h='<tr><th style="text-align:left;padding-left:14px">Data</th>'+EQUIPE.map(p=>"<th>"+p.nome+"<small>Mat. "+p.mat+"</small></th>").join("")+"</tr>";
+  let h='<tr><th style="text-align:left;padding-left:14px">Data</th>'+EQUIPE.map(p=>"<th>"+p.nome+"<small>Mat. "+p.mat+"</small></th>").join("")+'<th style="background:#5a5a5a">De folga</th></tr>';
   DIAS.forEach((d,i)=>{
     const ehHoje=iso(datas[i])===iso(new Date());
     h+='<tr'+(ehHoje?' class="hoje"':'')+'><td class="dia">'+dmes(datas[i])+(ehHoje?'<span class="tag-hoje">HOJE</span>':'')+"<small>"+SIG[i]+"</small>";
     if(editando) h+='<div class="dia-ed">Clube fechado:<input value="'+esc(s.fechado[i])+'" placeholder="ex.: NATAL" onchange="alterarFechado('+i+',this.value)"></div>';
     h+="</td>";
-    if(s.fechado[i]&&!editando) h+='<td class="fechado" colspan="'+EQUIPE.length+'">'+esc(s.fechado[i])+"</td>";
-    else EQUIPE.forEach(p=>{ h+="<td>"+celula(p,i,s,r.marca.has(p.nome+"|"+i))+"</td>"; });
+    if(s.fechado[i]&&!editando) h+='<td class="fechado" colspan="'+(EQUIPE.length+1)+'">'+esc(s.fechado[i])+"</td>";
+    else { EQUIPE.forEach(p=>{ h+="<td>"+celula(p,i,s,r.marca.has(p.nome+"|"+i))+"</td>"; });
+      const fo=EQUIPE.filter(p=>{const c=s.pessoas[p.nome][i]; return c==="DSR"||c==="FERIADO";}).map(p=>p.nome);
+      h+='<td class="folgas">'+(fo.length?fo.join("<br>"):"—")+"</td>"; }
     h+="</tr>";
   });
   document.getElementById("tabela").innerHTML=h;
@@ -373,9 +388,9 @@ function desenharExtras(){
     const fol=EQUIPE.filter(p=>!trabalha(s.pessoas[p.nome][i]));
     // quem ainda está no turno que começou ontem (tarde/evento passa da meia-noite)
     h+='<div class="sub">Trabalhando hoje ('+trab.length+")</div>";
-    h+=trab.length?'<div class="pessoas">'+trab.map(p=>{ const c=s.pessoas[p.nome][i], e=min(c.h), sa=e+JORNADA;
+    h+=trab.length?'<div class="pessoas">'+trab.map(p=>{ const c=s.pessoas[p.nome][i], e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c);
       const selo=m<e?'<span class="selo depois">Entra '+ent(c.h)+"</span>":m<sa?'<span class="selo agora">● No clube</span>':'<span class="selo saiu">Já saiu</span>';
-      return '<div class="pessoa">'+selo+'<div class="n">'+p.nome+"</div><div class='h'>"+linhaHorario(c.h)+'</div><div class="s">'+esc(c.s||"")+"</div></div>"; }).join("")+"</div>"
+      return '<div class="pessoa">'+selo+'<div class="n">'+p.nome+"</div><div class='h'>"+linhaHorario(c)+'</div><div class="s">'+esc(c.s||"")+"</div></div>"; }).join("")+"</div>"
       :'<div class="pessoa folga">Ninguém escalado hoje.</div>';
     if(fol.length) h+='<div class="sub">De folga hoje</div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
       return '<div class="pessoa folga"><div class="n">'+p.nome+'</div><div class="h">'+(c==="DSR"?"DSR "+numeroDSR(s.pessoas[p.nome],i):c==="FERIADO"?"Folga feriado":"Sem horário definido")+"</div></div>"; }).join("")+"</div>";
@@ -396,7 +411,7 @@ function desenharExtras(){
 function escolherPessoa(v){ localStorage.setItem("escalaAP_quem",v); desenhar(); }
 
 // ===== WhatsApp: monta o texto e abre o WhatsApp para escolher o contato ou grupo =====
-function textoCel(s,nome,i){ const c=celulaDe(s,nome,i); if(c==="FECHADO") return s.fechado[i]; if(trabalha(c)) return linhaHorario(c.h)+(c.s?" ("+c.s+")":""); if(c==="DSR") return "DSR "+numeroDSR(s.pessoas[nome],i); if(c==="FERIADO") return "Folga feriado"; return "—"; }
+function textoCel(s,nome,i){ const c=celulaDe(s,nome,i); if(c==="FECHADO") return s.fechado[i]; if(trabalha(c)) return linhaHorario(c)+(c.s?" ("+c.s+")":""); if(c==="DSR") return "DSR "+numeroDSR(s.pessoas[nome],i); if(c==="FERIADO") return "Folga feriado"; return "—"; }
 function zap(tipoMsg){
   const L=String.fromCharCode(10); const s=carregar(tipoMsg==="hoje"?segunda(new Date()):inicio); let t="";
   const base=tipoMsg==="hoje"?segunda(new Date()):inicio;
@@ -416,7 +431,7 @@ function zap(tipoMsg){
 }
 
 function mexer(f){ const s=carregar(inicio); f(s); salvar(inicio,s); desenhar(); }
-function alterar(pi,i,v){ const nome=EQUIPE[pi].nome; mexer(s=>{ const c=s.pessoas[nome][i]; const p=EQUIPE.find(x=>x.nome===nome);
+function alterar(pi,i,v){ if(v==="MANTER") return; const nome=EQUIPE[pi].nome; mexer(s=>{ const c=s.pessoas[nome][i]; const p=EQUIPE.find(x=>x.nome===nome);
   s.pessoas[nome][i]=(v===""||v==="DSR"||v==="FERIADO")?v:{h:v,s:trabalha(c)?c.s:(p.setor||"")}; }); }
 function alterarSetor(pi,i,v){ const nome=EQUIPE[pi].nome; mexer(s=>{ if(trabalha(s.pessoas[nome][i])) s.pessoas[nome][i].s=v.toUpperCase(); }); }
 function alterarFechado(i,v){ mexer(s=>{ s.fechado[i]=v.trim().toUpperCase(); }); }
@@ -427,22 +442,35 @@ function alternarEdicao(){ editando=!editando; desenhar(); }
 // Lista de setores para sugerir ao digitar
 document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.map(x=>'<option value="'+x+'">').join("")+"</datalist>");
 
-// Exemplo: escala real da semana 21 a 27/12/2026 (da foto), para testar
-(function exemplo(){
-  const d=new Date(2026,11,21,12); if(localStorage.getItem(chave(d))) return;
-  const t=(h,s)=>({h:h,s:s});
-  salvar(d,{
-    pessoas:{
-      "Hemilly":["DSR",t("15:00","PDV/CENT/DIREX"),t("15:00","PDV/CENT"),"FERIADO","",t("14:00","PDV/CENT"),"DSR"],
-      "Rayssa": [t("11:00","PDV/CENT/DEV."),"DSR",t("10:00","MAJESTIC"),t("08:00","REFEITÓRIO"),"","DSR",t("08:00","BUFF/PDV/CENT")],
-      "Dayane": [t("08:00","REFEITÓRIO"),t("08:00","REFEITÓRIO"),"FERIADO","DSR","",t("08:00","REFEITÓRIO"),"DSR"],
-      "Luiz":   ["DSR",t("12:00","PDV/CENT"),t("12:00","PDV/CENT"),"DSR","",t("09:00","PDV/CENT"),t("09:00","BUFF/PDV/CENT")],
-      "Danilo": [t("09:00","PDV/CENT"),"DSR",t("09:00","REFEITÓRIO"),t("08:00","PDV/CENT"),"","DSR",t("08:00","BUFF/PDV/CENT")],
-    },
-    fechado:["","","","","NATAL","",""],
-    eventos:"Quarta-feira 23/12 – Confraternização do CESUPA – Majestic – 12h",
-    obs:"Escala sujeita a alterações."
-  });
+// Histórico: escala de dezembro/2026 (folha do clube), a partir de 14/12
+(function historico(){
+  const t=(h,iv,sai,st)=>({h:h,iv:iv,sai:sai,s:st||""});
+  const N=(h,st)=>({h:h,s:st||""});
+  const X=txt=>({h:"18:00",x:txt});
+  const sem={
+    "2026-12-14":{pessoas:{
+      "Hemilly":["DSR",t("10:00","14:00","19:24"),"DSR",N("09:00"),t("10:00","14:00","19:24"),N("09:00"),N("08:00")],
+      "Rayssa": [t("14:00","18:00","23:14"),"DSR",t("15:00","19:00","00:06"),"DSR",t("17:00","21:00","01:51"),t("14:00","18:00","23:14"),t("11:00","14:00","20:24")],
+      "Dayane": ["DSR",N("08:00","REFEITÓRIO"),N("08:00","REFEITÓRIO"),"DSR",N("08:00","REFEITÓRIO"),N("08:00","REFEITÓRIO"),t("07:00","11:00","16:24","REFEITÓRIO")],
+      "Luiz":   [N("09:00"),t("15:00","19:00","00:06"),"DSR",t("17:00","21:00","01:51"),t("14:00","18:00","23:14"),t("11:00","14:00","20:24"),"DSR"],
+      "Danilo": [N("09:00"),N("09:00"),N("09:00"),"DSR",N("09:00"),"DSR",N("08:00")]},
+      fechado:["","","","","","",""],eventos:"",obs:"Escala sujeita a alterações."},
+    "2026-12-21":{pessoas:{
+      "Hemilly":["DSR",t("15:00","19:00","00:06","PDV/CENT/DIREX"),t("15:00","19:00","00:06","PDV/CENT"),"FERIADO","",t("14:00","18:00","23:14","PDV/CENT"),"DSR"],
+      "Rayssa": [N("11:00","PDV/CENT/DEV."),"DSR",N("10:00","MAJESTIC"),N("08:00","REFEITÓRIO"),"","DSR",N("08:00","BUFF/PDV/CENT")],
+      "Dayane": [N("08:00","REFEITÓRIO"),N("08:00","REFEITÓRIO"),"FERIADO","DSR","",N("08:00","REFEITÓRIO"),"DSR"],
+      "Luiz":   ["DSR",N("12:00","PDV/CENT"),N("12:00","PDV/CENT"),"DSR","",N("09:00","PDV/CENT"),N("09:00","BUFF/PDV/CENT")],
+      "Danilo": [N("09:00","PDV/CENT"),"DSR",N("09:00","REFEITÓRIO"),N("08:00","PDV/CENT"),"","DSR",N("08:00","BUFF/PDV/CENT")]},
+      fechado:["","","","","NATAL","",""],eventos:"Quarta-feira 23/12 – Confraternização do CESUPA – Majestic – 12h",obs:"Escala sujeita a alterações."},
+    "2026-12-28":{pessoas:{
+      "Hemilly":["DSR",t("15:00","19:00","00:06"),"DSR",N("09:00"),"","",""],
+      "Rayssa": ["DSR",N("09:00"),t("15:00","19:00","00:06"),X("REVEILLON (18H)"),"","",""],
+      "Dayane": [N("08:00","REFEITÓRIO"),"DSR",N("08:00","REFEITÓRIO"),"DSR","","",""],
+      "Luiz":   [N("10:00"),"DSR",N("10:00"),X("REVEILLON (18H)"),"","",""],
+      "Danilo": [N("09:00"),N("09:00"),"DSR",N("08:00"),"","",""]},
+      fechado:["","","","","","",""],eventos:"Quinta-feira 31/12 – Réveillon – 18h",obs:"Escala sujeita a alterações. Janeiro ainda não definido."}
+  };
+  Object.keys(sem).forEach(k=>{ const p=k.split("-").map(Number); const d=new Date(p[0],p[1]-1,p[2],12); if(!localStorage.getItem(chave(d))) salvar(d,sem[k]); });
 })();
 // Para instalar como aplicativo no celular (Adicionar à tela inicial)
 document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:"https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png",sizes:"300x110",type:"image/png"}]}));
