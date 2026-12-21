@@ -238,7 +238,7 @@ const tipo = h => { const x=HORARIOS.find(x=>x.v===h); if(x) return x.t; return 
 // c = {h:"15:00", s:"setor", iv:"19:00" (início do intervalo, opcional), sai:"00:06" (saída, opcional), x:"REVEILLON (18H)" (texto especial, opcional)}
 const saidaPadrao = h => BATIDAS[h]?BATIDAS[h][1]:hm2(min(h)+JORNADA);
 const saidaRel = c => { const e=min(c.h); let s=min(c.sai||saidaPadrao(c.h)); if(s<=e) s+=1440; return s; };
-const linhaHorario = c => { if(c.x) return c.x; const e=min(c.h), iv=min(c.iv||(BATIDAS[c.h]?BATIDAS[c.h][0]:hm2(e+INTERVALO_APOS))); return hm(e)+" – "+hm(iv)+"/"+hm(iv+60)+" – "+hm2(saidaRel(c)); };
+const linhaHorario = c => { if(c.x) return c.x; if(c.semIv) return hm(min(c.h))+" – "+hm2(saidaRel(c)); const e=min(c.h), iv=min(c.iv||(BATIDAS[c.h]?BATIDAS[c.h][0]:hm2(e+INTERVALO_APOS))); return hm(e)+" – "+hm(iv)+"/"+hm(iv+60)+" – "+hm2(saidaRel(c)); };
 const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 function segunda(d){ d=new Date(d); d.setHours(12,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d; }
 const esc = s => String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -269,7 +269,7 @@ function conferir(s, ant){
     const sem=v.map((c,i)=>(!c&&!s.fechado[i])?DIAS[i].toLowerCase():null).filter(Boolean);
     if(sem.length) erros.push("<b>"+p.nome+"</b> está sem horário definido em: "+sem.join(", ")+".");
     // entrada fora da lista
-    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!s.fechado[i]&&c.sai&&c.sai!==saidaPadrao(c.h)){ erros.push("<b>"+p.nome+"</b> "+naDia(i)+": entra "+ent(c.h)+" e sai "+c.sai+". Pela tabela de batidas, quem entra "+ent(c.h)+" sai às "+saidaPadrao(c.h)+"."); marca.add(p.nome+"|"+i);} });
+    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.semIv&&!s.fechado[i]&&c.sai&&c.sai!==saidaPadrao(c.h)){ erros.push("<b>"+p.nome+"</b> "+naDia(i)+": entra "+ent(c.h)+" e sai "+c.sai+". Pela tabela de batidas, quem entra "+ent(c.h)+" sai às "+saidaPadrao(c.h)+"."); marca.add(p.nome+"|"+i);} });
     v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" "+naDia(i)+". As entradas permitidas são 8h, 9h, 10h, 11h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
   });
   // 2. Todo dia com nutricionista (menos dia de clube fechado)
@@ -495,7 +495,7 @@ document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.m
       "Hemilly":["DSR",t("15:00","19:00","00:06","PDV/CENT/DIREX"),t("15:00","19:00","00:06","PDV/CENT"),"FERIADO","",t("14:00","18:00","23:14","PDV/CENT"),"DSR"],
       "Rayssa": [N("11:00","PDV/CENT/DEV."),"DSR",N("10:00","MAJESTIC"),N("08:00","REFEITÓRIO"),"","DSR",N("08:00","BUFF/PDV/CENT")],
       "Dayane": [N("08:00","REFEITÓRIO"),N("08:00","REFEITÓRIO"),"FERIADO","DSR","",N("08:00","REFEITÓRIO"),"DSR"],
-      "Luiz":   ["DSR",N("12:00","PDV/CENT"),N("12:00","PDV/CENT"),"DSR","",N("09:00","PDV/CENT"),N("09:00","BUFF/PDV/CENT")],
+      "Luiz":   [{h:"10:00",sai:"14:00",semIv:true,s:"PDV/CENT"},N("12:00","PDV/CENT"),"DSR","DSR","",N("09:00","PDV/CENT"),N("09:00","BUFF/PDV/CENT")],
       "Danilo": [N("09:00","PDV/CENT"),"DSR",N("09:00","REFEITÓRIO"),N("08:00","PDV/CENT"),"","DSR",N("08:00","BUFF/PDV/CENT")]},
       fechado:["","","","","NATAL","",""],eventos:"Quarta-feira 23/12 – Confraternização do CESUPA – Majestic – 12h",obs:"Escala sujeita a alterações."},
     "2026-12-28":{pessoas:{
@@ -506,7 +506,10 @@ document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.m
       "Danilo": [N("09:00"),N("09:00"),"DSR",N("08:00"),"","",""]},
       fechado:["","","","","","",""],eventos:"Quinta-feira 31/12 – Réveillon – 18h",obs:"Escala sujeita a alterações. Janeiro ainda não definido."}
   };
-  Object.keys(sem).forEach(k=>{ const p=k.split("-").map(Number); const d=new Date(p[0],p[1]-1,p[2],12); if(!localStorage.getItem(chave(d))) salvar(d,sem[k]); });
+  // Versao dos dados: quando muda, a escala publicada vale sobre a copia guardada no aparelho
+  const VERSAO_DADOS="2026-12-21c"; const novaVersao=localStorage.getItem("escalaAP_versaoDados")!==VERSAO_DADOS;
+  Object.keys(sem).forEach(k=>{ const p=k.split("-").map(Number); const d=new Date(p[0],p[1]-1,p[2],12); if(novaVersao||!localStorage.getItem(chave(d))) salvar(d,sem[k]); });
+  localStorage.setItem("escalaAP_versaoDados",VERSAO_DADOS);
 })();
 // Para instalar como aplicativo no celular (Adicionar à tela inicial)
 document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:"https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png",sizes:"300x110",type:"image/png"}]}));
