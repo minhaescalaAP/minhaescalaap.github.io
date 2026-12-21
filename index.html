@@ -214,8 +214,8 @@ const EQUIPE = [
   {nome:"Danilo",  mat:"7510"},
 ];
 const HORARIOS = [
-  {v:"08:00",t:"manha"},{v:"09:00",t:"manha"},{v:"10:00",t:"manha"},{v:"11:00",t:"manha"},
-  {v:"15:00",t:"tarde"},{v:"16:00",t:"tarde"},{v:"17:00",t:"evento"},
+  {v:"08:00",t:"manha"},{v:"09:00",t:"manha"},{v:"10:00",t:"manha"},{v:"11:00",t:"manha"},{v:"12:00",t:"manha"},
+  {v:"14:00",t:"tarde"},{v:"15:00",t:"tarde"},{v:"16:00",t:"tarde"},{v:"17:00",t:"evento"},
 ];
 const SETORES = ["PDV/CENT","PDV/CENT/DEV.","PDV/CENT/DIREX","REFEITÓRIO","MAJESTIC","BUFF/PDV/CENT"];
 const JORNADA = 9*60+24;     // 8h24 + 1h de intervalo (turno de dia)
@@ -270,7 +270,7 @@ function conferir(s, ant){
     if(sem.length) erros.push("<b>"+p.nome+"</b> está sem horário definido em: "+sem.join(", ")+".");
     // entrada fora da lista
     v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.semIv&&!s.fechado[i]&&c.sai&&c.sai!==saidaPadrao(c.h)){ erros.push("<b>"+p.nome+"</b> "+naDia(i)+": entra "+ent(c.h)+" e sai "+c.sai+". Pela tabela de batidas, quem entra "+ent(c.h)+" sai às "+saidaPadrao(c.h)+"."); marca.add(p.nome+"|"+i);} });
-    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" "+naDia(i)+". As entradas permitidas são 8h, 9h, 10h, 11h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
+    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" "+naDia(i)+". As entradas permitidas são 8h, 9h, 10h, 11h, 12h, 14h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
   });
   // 2. Todo dia com nutricionista (menos dia de clube fechado)
   DIAS.forEach((d,i)=>{
