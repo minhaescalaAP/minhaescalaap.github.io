@@ -129,6 +129,9 @@
   .acoes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
   .btn.zap{background:#25d366;color:#fff} .btn.zap:hover{background:#1da851;color:#fff}
   @media (max-width:760px){ .aba{font-size:11px;padding:12px 6px 10px;margin:0 -10px} .aba span{display:none} .hoje-box .grande{font-size:22px} }
+  .natal{max-width:1100px;margin:16px auto 14px;padding:16px 20px;border-radius:14px;text-align:center;color:#fff;background:linear-gradient(135deg,#ba272d,#8f1d22 55%,#1f7a35);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .natal b{display:block;font-family:"Open Sans",sans-serif;font-size:24px;letter-spacing:2px;text-transform:uppercase}
+  .natal span{display:block;margin-top:4px;font-size:15px;opacity:.95}
   footer{text-align:center;color:var(--cinza);font-size:12px;padding:26px 10px}
   @media print{
     @page{size:A4 landscape;margin:8mm}
@@ -159,6 +162,7 @@
   <button class="aba a3" data-v="minha" onclick="verAba('minha')"><span>☺</span>Minha escala</button>
 </div>
 <main>
+<div class="natal" id="avisoNatal"><b>🎄 Feliz Natal! 🎄</b><span>Que a magia do Natal traga paz, saúde e muita alegria para toda a equipe da Nutrição AP. Boas festas! ✨</span></div>
 <section id="vHoje">
   <div class="hoje-box"><div class="data">Hoje</div><div class="grande" id="hojeData"></div><div class="relogio" id="hojeRelogio"></div></div>
   <div id="hojeConteudo"></div>
@@ -513,6 +517,7 @@ document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.m
 })();
 // Para instalar como aplicativo no celular (Adicionar à tela inicial)
 document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:"https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png",sizes:"300x110",type:"image/png"}]}));
+if(new Date()>=new Date(2026,11,27)) document.getElementById("avisoNatal").style.display="none"; // aviso de Natal some em 27/12
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
