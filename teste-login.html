@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#24418f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Escala AP">
+<link rel="apple-touch-icon" href="https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png">
+<link rel="manifest" id="manifesto">
+<title>Escala dos Nutricionistas | Assembleia Paraense</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --azul:#24418f; --vermelho:#ba272d; --rosa:#e47c7c; --verde:#22a03a;
+    --fundo-topo:#f7f4f4; --texto:#303030; --cinza:#818181; --linha:#e6e1e1;
+    --manha:#e8eefb; --tarde:#fdeceb; --evento:#fdf3df;
+    --dsr:#e9e9e9; --feriado:#9a9a9a; --fechado:#3a3a3a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Raleway,sans-serif;color:var(--texto);background:#fff;font-size:16px}
+  header{background:var(--fundo-topo);border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:5}
+  .topo{max-width:1180px;margin:auto;display:flex;align-items:center;gap:14px;padding:10px 18px}
+  .topo img{height:46px}
+  .topo .marca{font-weight:700;letter-spacing:1px;text-transform:uppercase;font-size:13px;line-height:1.3}
+  .topo .marca small{display:block;color:var(--cinza);font-weight:500;letter-spacing:.5px}
+  .topo nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .btn{font-family:Raleway,sans-serif;font-weight:600;font-size:12px;letter-spacing:1px;text-transform:uppercase;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:transparent;color:#000}
+  .btn:hover{color:var(--vermelho)}
+  .btn.cheio{background:var(--azul);color:#fff}
+  .btn.cheio:hover{background:#1b3270;color:#fff}
+  .btn.linha{border:1px solid var(--linha);background:#fff}
+  main{max-width:1180px;margin:auto;padding:18px}
+  h2{font-family:"Open Sans",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--rosa);text-align:center;font-size:26px;margin:14px 0 6px}
+  .risco{width:110px;height:3px;background:#ddd;margin:0 auto 16px}
+  .semana{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px}
+  .semana b{font-family:"Open Sans",sans-serif;font-size:16px;min-width:260px;text-align:center;text-transform:uppercase;letter-spacing:.5px}
+  .seta{width:42px;height:42px;border-radius:50%;border:1px solid var(--linha);background:#fff;font-size:18px;cursor:pointer}
+  .seta:hover{border-color:var(--azul);color:var(--azul)}
+  .aviso-modo{text-align:center;font-size:13px;color:var(--cinza);margin-bottom:12px}
+  /* quadro: dias nas linhas, pessoas nas colunas (igual à folha atual) */
+  .quadro{overflow-x:auto;border:1px solid var(--linha);border-radius:14px}
+  table{border-collapse:collapse;width:100%;min-width:900px}
+  th,td{border-bottom:1px solid var(--linha);padding:6px;text-align:center;font-size:14px;vertical-align:middle}
+  th{font-family:"Open Sans",sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#fff;background:var(--azul);padding:10px 6px}
+  th small{display:block;font-weight:400;opacity:.85;letter-spacing:0}
+  td.dia{text-align:left;font-weight:700;white-space:nowrap;padding-left:14px;width:120px}
+  td.dia small{display:block;font-weight:500;color:var(--cinza);font-size:12px;text-transform:uppercase}
+  .cel{border-radius:10px;padding:6px 4px;min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .cel.manha{background:var(--manha)} .cel.tarde{background:var(--tarde)} .cel.evento{background:var(--evento)}
+  .cel.especial{background:#4a4a4a;color:#fff} .cel.dsr{background:var(--dsr);color:#555} .cel.feriado{background:var(--feriado);color:#fff} .cel.vazio{border:1px dashed var(--linha);color:var(--cinza)}
+  .cel .hor{font-weight:700;font-size:14px;white-space:nowrap}
+  .cel .set{font-family:"Open Sans",sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  .cel.erro{outline:2px solid var(--vermelho)}
+  td.folgas{font-size:12px;color:#555;font-weight:600;background:#fafafa;min-width:90px}
+  td.fechado{background:var(--fechado);color:#fff;font-family:"Open Sans",sans-serif;font-weight:700;letter-spacing:3px;text-transform:uppercase}
+  select,input{font-family:Raleway,sans-serif;font-size:13px;font-weight:600;border:1px solid var(--linha);border-radius:8px;padding:4px;background:#fff;width:100%}
+  .cel input{font-size:11px;text-transform:uppercase;margin-top:3px}
+  .dia-ed{margin-top:4px;font-size:11px;font-weight:500;color:var(--cinza)}
+  .dia-ed input{margin-top:2px;font-size:11px}
+  tr.total td{font-size:12px;color:var(--cinza);background:#fafafa}
+  .legenda{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:12px 0;font-size:13px;color:var(--cinza)}
+  .legenda span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+  /* eventos e observação */
+  .bloco{margin-top:18px;border:1px solid var(--linha);border-radius:14px;padding:14px 18px}
+  .bloco h3{margin:0 0 8px;font-family:"Open Sans",sans-serif;font-size:15px;text-transform:uppercase;letter-spacing:1px;color:var(--azul)}
+  .bloco ol{margin:0;padding-left:22px} .bloco li{margin:4px 0}
+  .bloco textarea{width:100%;min-height:80px;font-family:Raleway,sans-serif;font-size:14px;border:1px solid var(--linha);border-radius:8px;padding:8px}
+  .obs{margin-top:10px;font-size:14px}
+  .assinaturas{display:flex;gap:40px;justify-content:center;margin-top:22px;text-align:center;flex-wrap:wrap}
+  .assinaturas div{min-width:220px;border-top:1px solid #999;padding-top:6px} .assinaturas span{display:block;font-size:13px;color:var(--cinza)}
+  /* alertas */
+  .alertas{margin-top:18px;border-radius:14px;padding:14px 18px;border:1px solid var(--linha)}
+  .alertas.ok{border-color:var(--verde);background:#effaf1}
+  .alertas.ruim{border-color:var(--vermelho);background:#fff3f3}
+  .alertas h3{margin:0 0 8px;font-family:"Open Sans",sans-serif;font-size:15px;text-transform:uppercase;letter-spacing:1px}
+  .alertas.ok h3{color:var(--verde)} .alertas.ruim h3{color:var(--vermelho)}
+  .alertas ul{margin:0;padding-left:20px} .alertas li{margin:5px 0;font-size:15px}
+  /* celular: um cartão por dia */
+  .cards{display:none}
+  .card{border:1px solid var(--linha);border-radius:14px;margin-bottom:12px;overflow:hidden}
+  .card .tit{background:var(--azul);color:#fff;font-family:"Open Sans",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:13px;padding:10px 14px}
+  .card .tit.fechado{background:var(--fechado)}
+  .card .lin{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--linha);gap:10px}
+  .card .lin b{min-width:72px}
+  .card .lin .cel{flex:1;align-items:flex-end;min-height:auto;padding:6px 10px}
+  .card .lin select,.card .lin input{max-width:190px}
+  @media (max-width:760px){
+    .quadro{display:none} .cards{display:block}
+    .topo nav .btn:not(.cheio){display:none}
+    .topo .marca small{display:none}
+    .semana b{min-width:0;font-size:14px}
+    h2{font-size:20px}
+  }
+  /* faixa de atalhos no estilo do site (Esportes / Restaurantes / Convites) */
+  .faixa{background:#cfcfcf;display:flex;justify-content:center;gap:0;padding-top:14px;overflow:hidden}
+  .aba{flex:0 1 260px;border:0;cursor:pointer;color:#fff;font-family:Raleway,sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase;padding:14px 10px 12px;border-radius:60px 60px 0 0;margin:0 -14px;position:relative;opacity:.82;transition:.2s}
+  .aba span{display:inline-flex;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.25);align-items:center;justify-content:center;margin-right:8px;font-size:14px}
+  .aba.a1{background:var(--verde);z-index:3} .aba.a2{background:var(--vermelho);z-index:2} .aba.a3{background:var(--laranja);z-index:1}
+  .aba.ativa{opacity:1;transform:translateY(-4px);z-index:4}
+  :root{--laranja:#e8a32e}
+  .oculto{display:none!important}
+  /* hoje */
+  .hoje-box{border-radius:18px;background:linear-gradient(135deg,#24418f,#1b3270);color:#fff;padding:20px 22px;margin-bottom:16px}
+  .hoje-box .data{font-family:"Open Sans",sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.85}
+  .hoje-box .grande{font-family:"Open Sans",sans-serif;font-size:28px;font-weight:700;margin:4px 0 2px}
+  .hoje-box .relogio{font-size:14px;opacity:.85}
+  .pessoas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .pessoa{border:1px solid var(--linha);border-radius:14px;padding:14px;position:relative}
+  .pessoa .n{font-weight:700;font-size:17px} .pessoa .n small{color:var(--cinza);font-weight:500;font-size:12px;margin-left:4px}
+  .pessoa .h{font-size:15px;margin-top:6px;font-weight:600} .pessoa .s{font-family:"Open Sans",sans-serif;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--azul);text-transform:uppercase;margin-top:3px}
+  .pessoa.folga{background:#f6f6f6;color:var(--cinza)}
+  .selo{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;border-radius:20px;padding:3px 9px;text-transform:uppercase;letter-spacing:.5px}
+  .selo.agora{background:#e6f6ea;color:var(--verde)} .selo.depois{background:#eef2fb;color:var(--azul)} .selo.saiu{background:#f1f1f1;color:var(--cinza)}
+  .sub{font-family:"Open Sans",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:13px;color:var(--cinza);margin:18px 0 8px}
+  /* dia de hoje na tabela */
+  tr.hoje td{background:#fffbea} tr.hoje td.dia{box-shadow:inset 5px 0 0 var(--laranja)}
+  .tag-hoje{display:inline-block;background:var(--laranja);color:#fff;font-size:10px;border-radius:20px;padding:2px 7px;margin-left:6px;letter-spacing:.5px;vertical-align:2px}
+  .card.hoje{border:2px solid var(--laranja)}
+  /* minha escala */
+  .minha-topo{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+  .minha-topo select{width:auto;font-size:16px;padding:8px 12px}
+  .lista-minha .item{display:flex;align-items:center;gap:14px;border:1px solid var(--linha);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .lista-minha .item .d{width:80px;font-weight:700} .lista-minha .item .d small{display:block;color:var(--cinza);font-weight:500}
+  .lista-minha .item .cel{flex:1;align-items:flex-start;padding:8px 12px;min-height:auto}
+  .lista-minha .item.hoje{border:2px solid var(--laranja)}
+  .acoes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  .btn.zap{background:#25d366;color:#fff} .btn.zap:hover{background:#1da851;color:#fff}
+  @media (max-width:760px){ .aba{font-size:11px;padding:12px 6px 10px;margin:0 -10px} .aba span{display:none} .hoje-box .grande{font-size:22px} }
+  .natal{max-width:1100px;margin:16px auto 14px;padding:16px 20px;border-radius:14px;text-align:center;color:#fff;background:linear-gradient(135deg,#ba272d,#8f1d22 55%,#1f7a35);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .natal b{display:block;font-family:"Open Sans",sans-serif;font-size:24px;letter-spacing:2px;text-transform:uppercase}
+  .natal span{display:block;margin-top:4px;font-size:15px;opacity:.95}
+  .assistente{border:2px solid #24418f;border-radius:14px;padding:14px 16px;margin:0 0 16px;background:#f3f6fd}
+  .assistente b{font-size:17px} .assistente small{display:block;color:var(--cinza);margin:4px 0 8px;font-size:13px}
+  .assistente textarea{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid var(--linha);border-radius:10px;font-family:inherit;margin-bottom:8px}
+  .assistente ul{margin:6px 0 10px;padding-left:4px;list-style:none} .assistente li.ruim{color:#ba272d} .assistente p{margin:8px 0 4px} .assistente p.ok{color:#22a03a;font-weight:600}
+  footer{text-align:center;color:var(--cinza);font-size:12px;padding:26px 10px}
+  /* Login */
+  #telaLogin{display:none;min-height:70vh;align-items:center;justify-content:center;padding:24px}
+  body.sem-login #telaLogin{display:flex}
+  body.sem-login .faixa, body.sem-login main, body.sem-login footer, body.sem-login header nav{display:none!important}
+  .login-caixa{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:26px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+  .login-caixa h2{margin:0 0 6px;font-family:Raleway,sans-serif;color:var(--azul)}
+  .login-caixa p{color:var(--cinza);font-size:14px;margin:0 0 16px}
+  .login-caixa input{width:100%;box-sizing:border-box;font-size:16px;padding:12px;border:1px solid var(--linha);border-radius:10px;margin-bottom:10px}
+  .login-caixa .btn{width:100%;padding:13px}
+  #loginMsg{margin-top:12px;font-size:14px;color:var(--azul);min-height:18px}
+  body.carregando .login-form{display:none}
+  #btnEditar{display:none} body.editor #btnEditar{display:inline-block}
+  .quem-sou{font-size:11px;color:var(--cinza);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media print{
+    @page{size:A4 landscape;margin:8mm}
+    header nav,.seta,.aviso-modo,.alertas,.legenda,footer,.so-tela,.faixa,.acoes,#vHoje,#vMinha{display:none!important} #vSemana{display:block!important} tr.hoje td{background:none} .tag-hoje{display:none}
+    header{position:static}
+    .quadro{display:block!important;border:0} .cards{display:none!important}
+    table{min-width:0}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h2{margin-top:0}
+  }
+</style>
+</head>
+<body class="sem-login carregando">
+<header>
+  <div class="topo">
+    <img src="https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png" alt="AP">
+    <div class="marca">Escala dos Nutricionistas<small>Assembleia Paraense · 5x2</small></div>
+    <nav>
+      <button class="btn" onclick="window.print()">Imprimir / PDF</button>
+      <button class="btn cheio" id="btnEditar" onclick="alternarEdicao()">Editar</button>
+      <span class="quem-sou" id="quemSou"></span>
+      <button class="btn linha" onclick="sair()">Sair</button>
+    </nav>
+  </div>
+</header>
+
+<section id="telaLogin">
+  <div class="login-caixa">
+    <h2>Escala da Nutrição AP</h2>
+    <div class="login-form">
+      <p>Entre com o seu e-mail. Você recebe um link e é só tocar nele para entrar. Não precisa de senha.</p>
+      <input id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="seu e-mail" onkeydown="if(event.key==='Enter') pedirLink()">
+      <button class="btn cheio" id="btnLink" onclick="pedirLink()">Receber link de acesso</button>
+    </div>
+    <div id="loginMsg">Carregando…</div>
+  </div>
+</section>
+
+<div class="faixa so-tela">
+  <button class="aba a1" data-v="hoje" onclick="verAba('hoje')"><span>☀</span>Hoje</button>
+  <button class="aba a2" data-v="semana" onclick="verAba('semana')"><span>▦</span>Semana</button>
+  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><span>☺</span>Minha escala</button>
+</div>
+<main>
+<div class="natal" id="avisoNatal"><b>🎄 Feliz Natal! 🎄</b><span>Que a magia do Natal traga paz, saúde e muita alegria para toda a equipe da Nutrição AP. Boas festas! ✨</span></div>
+<section id="vHoje">
+  <div class="hoje-box"><div class="data">Hoje</div><div class="grande" id="hojeData"></div><div class="relogio" id="hojeRelogio"></div></div>
+  <div id="hojeConteudo"></div>
+  <div class="acoes"><button class="btn zap" onclick="zap('hoje')">Enviar hoje no WhatsApp</button><button class="btn linha" onclick="verAba('semana')">Ver semana inteira</button></div>
+</section>
+<section id="vMinha">
+  <h2>Minha escala</h2><div class="risco"></div>
+  <div class="minha-topo"><span>Quem é você?</span><select id="quem" onchange="escolherPessoa(this.value)"></select></div>
+  <div class="semana"><button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button><b id="titSemana2"></b><button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button></div>
+  <div class="lista-minha" id="listaMinha"></div>
+  <div class="acoes"><button class="btn zap" onclick="zap('minha')">Enviar no WhatsApp</button></div>
+</section>
+<section id="vSemana">
+  <h2>Escala dos Nutricionistas – 5x2</h2>
+  <div class="risco"></div>
+
+  <div class="semana">
+    <button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button>
+    <b id="titSemana"></b>
+    <button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button>
+  </div>
+  <div class="aviso-modo" id="avisoModo"></div>
+  <div class="assistente" id="assistente" style="display:none">
+    <b>✍️ Assistente da escala</b>
+    <small>Escreva as mudanças do jeito que você fala, uma por linha. Exemplos: "Luiz folga terça" · "Rayssa entra 10h quarta no Majestic" · "troca a folga do LF de segunda para quarta". Os dias da semana valem para a semana que está aparecendo.</small>
+    <textarea id="assTexto" rows="3" placeholder="Ex.: Danilo folga sábado"></textarea>
+    <button class="btn cheio" onclick="lerAssistente()">Entender</button>
+    <div id="assResp"></div>
+  </div>
+
+  <div class="quadro"><table id="tabela"></table></div>
+  <div class="cards" id="cards"></div>
+
+  <div class="legenda">
+    <span style="--c:var(--manha)">Manhã</span>
+    <span style="--c:var(--tarde)">Tarde</span>
+    <span style="--c:var(--evento)">Evento (17h)</span>
+    <span style="--c:var(--dsr)">DSR (folga semanal)</span>
+    <span style="--c:var(--feriado)">Folga feriado</span>
+    <span style="--c:var(--fechado)">Clube fechado</span>
+  </div>
+
+  <div class="alertas" id="alertas"></div>
+
+  <div class="bloco" id="eventos"></div>
+  <div class="bloco oculto so-tela" id="zapPainel"></div>
+  <div class="assinaturas"><div><b>Susiane Santos</b><span>Coordenadora de nutrição</span></div><div><b>Arianne Quebra</b><span>Supervisora de nutrição</span></div></div>
+  <div class="acoes"><button class="btn zap" onclick="zap('semana')">Enviar semana no WhatsApp</button><button class="btn linha" onclick="window.print()">Imprimir / PDF</button></div>
+</section>
+</main>
+<footer>Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</footer>
+
+<script>
+// ===== Equipe e regras =====
+const EQUIPE = [
+  {nome:"Hemilly", mat:"6946"},
+  {nome:"Rayssa",  mat:"7200"},
+  {nome:"Dayane",  mat:"7036", fixo:"08:00", setor:"REFEITÓRIO"},
+  {nome:"Luiz",    mat:"7360"},
+  {nome:"Danilo",  mat:"7510"},
+];
+const HORARIOS = [
+  {v:"08:00",t:"manha"},{v:"09:00",t:"manha"},{v:"10:00",t:"manha"},{v:"11:00",t:"manha"},{v:"12:00",t:"manha"},
+  {v:"14:00",t:"tarde"},{v:"15:00",t:"tarde"},{v:"16:00",t:"tarde"},{v:"17:00",t:"evento"},
+];
+const SETORES = ["PDV/CENT","PDV/CENT/DEV.","PDV/CENT/DIREX","REFEITÓRIO","MAJESTIC","BUFF/PDV/CENT"];
+const JORNADA = 9*60+24;     // 8h24 + 1h de intervalo (turno de dia)
+// Tabela oficial "Horários de batidas" do clube: entrada -> [início do intervalo, saída]
+// (à noite a saída é mais cedo por causa da hora noturna reduzida)
+const BATIDAS = {"07:00":["11:00","16:24"],"08:00":["12:00","17:24"],"09:00":["12:00","18:24"],"10:00":["14:00","19:24"],"11:00":["14:00","20:24"],"12:00":["15:00","21:24"],"13:00":["17:00","22:21"],"14:00":["18:00","23:14"],"15:00":["19:00","00:06"],"16:00":["20:00","00:59"],"17:00":["21:00","01:51"],"18:00":["22:00","02:51"],"19:00":["23:00","03:44"],"20:00":["00:00","04:36"],"21:00":["01:00","05:33"],"22:00":["02:00","06:33"],"23:00":["03:00","07:42"]};
+const INTERVALO_APOS = 3*60; // manhã: intervalo 3h depois da entrada; tarde: 4h depois (igual à folha atual)
+const INTERJORNADA = 11*60;
+const DIAS = ["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
+const naDia = i => (i>=5?"no ":"na ")+DIAS[i].toLowerCase();
+const SIG = ["SEG","TER","QUA","QUI","SEX","SAB","DOM"];
+
+// ===== Utilidades =====
+const min = h => { const p=h.split(":").map(Number); return p[0]*60+p[1]; };
+const hm = m => { m=((m%1440)+1440)%1440; const h=Math.floor(m/60), r=m%60; return h+(r?":"+String(r).padStart(2,"0"):""); };
+const hm2 = m => { m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
+const ent = h => Number(h.slice(0,2))+"h";
+const tipoC = c => c.x?"especial":tipo(c.h);
+const tipo = h => { const x=HORARIOS.find(x=>x.v===h); if(x) return x.t; return min(h)>=14*60?"tarde":"manha"; };
+// c = {h:"15:00", s:"setor", iv:"19:00" (início do intervalo, opcional), sai:"00:06" (saída, opcional), x:"REVEILLON (18H)" (texto especial, opcional)}
+const saidaPadrao = h => BATIDAS[h]?BATIDAS[h][1]:hm2(min(h)+JORNADA);
+const saidaRel = c => { const e=min(c.h); let s=min(c.sai||saidaPadrao(c.h)); if(s<=e) s+=1440; return s; };
+const linhaHorario = c => { if(c.x) return c.x; if(c.semIv) return hm(min(c.h))+" – "+hm2(saidaRel(c)); const e=min(c.h), iv=min(c.iv||(BATIDAS[c.h]?BATIDAS[c.h][0]:hm2(e+INTERVALO_APOS))); return hm(e)+" – "+hm(iv)+"/"+hm(iv+60)+" – "+hm2(saidaRel(c)); };
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function segunda(d){ d=new Date(d); d.setHours(12,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d; }
+const esc = s => String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ===== Dados =====
+// Ficam no banco online (Supabase). O aparelho guarda uma cópia para abrir mais rápido e sem internet.
+// Cada célula: "" (sem definir) | "DSR" | "FERIADO" | {h:"08:00", s:"PDV/CENT"}
+let inicio = segunda(new Date());
+let editando = false;
+const chave = d => "escalaAP3_"+iso(d);
+function vazia(){ const s={pessoas:{},fechado:Array(7).fill(""),eventos:"",obs:"Escala sujeita a alterações."}; EQUIPE.forEach(p=>s.pessoas[p.nome]=Array(7).fill("")); return s; }
+function carregar(d){
+  const s=vazia(); let g=null; try{ g=JSON.parse(localStorage.getItem(chave(d))); }catch(e){}
+  if(g){ Object.assign(s,g); s.pessoas=Object.assign(vazia().pessoas,g.pessoas||{}); }
+  return s;
+}
+function salvar(d,s){ localStorage.setItem(chave(d),JSON.stringify(s)); }
+const trabalha = c => c && typeof c==="object";
+
+// ===== Conferência das regras =====
+function conferir(s, ant){
+  const erros=[], marca=new Set();
+  EQUIPE.forEach(p=>{
+    const v=s.pessoas[p.nome];
+    // 1. 5x2: duas folgas semanais (DSR)
+    const dsr=v.filter((c,i)=>c==="DSR"&&!s.fechado[i]).length;
+    if(dsr!==2) erros.push("<b>"+p.nome+"</b> está com "+dsr+" DSR na semana. Na escala 5x2 são <b>2 folgas</b> (DSR 1 e DSR 2).");
+    const sem=v.map((c,i)=>(!c&&!s.fechado[i])?DIAS[i].toLowerCase():null).filter(Boolean);
+    if(sem.length) erros.push("<b>"+p.nome+"</b> está sem horário definido em: "+sem.join(", ")+".");
+    // entrada fora da lista
+    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.semIv&&!s.fechado[i]&&c.sai&&c.sai!==saidaPadrao(c.h)){ erros.push("<b>"+p.nome+"</b> "+naDia(i)+": entra "+ent(c.h)+" e sai "+c.sai+". Pela tabela de batidas, quem entra "+ent(c.h)+" sai às "+saidaPadrao(c.h)+"."); marca.add(p.nome+"|"+i);} });
+    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.ok&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" "+naDia(i)+". As entradas permitidas são 8h, 9h, 10h, 11h, 12h, 14h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
+  });
+  // 2. Todo dia com nutricionista (menos dia de clube fechado)
+  DIAS.forEach((d,i)=>{
+    if(s.fechado[i]) return;
+    if(!EQUIPE.some(p=>trabalha(s.pessoas[p.nome][i]))) erros.push("<b>"+d+"</b> está sem nenhum nutricionista trabalhando.");
+  });
+  // 3. Interjornada de 11h (inclui domingo da semana anterior)
+  EQUIPE.forEach(p=>{
+    const v=s.pessoas[p.nome].map((c,i)=>s.fechado[i]?"":c);
+    const ad=ant.fechado[6]?"":(ant.pessoas[p.nome]||[])[6];
+    const lista=[ad].concat(v);
+    for(let i=1;i<lista.length;i++){
+      const a=lista[i-1], b=lista[i]; if(!trabalha(a)||!trabalha(b)||a.x||b.x) continue;
+      const saida=saidaRel(a), descanso=min(b.h)+1440-saida;
+      if(descanso<INTERJORNADA){
+        const ontem=i===1?"domingo da semana anterior":DIAS[i-2].toLowerCase();
+        erros.push("<b>"+p.nome+"</b>: no turno de "+ontem+" sai às "+hm2(saida)+" e "+naDia(i-1)+" entra às "+ent(b.h)+". Descanso de só "+hm(descanso).replace(":","h")+(descanso%60?"":"h")+"; o mínimo é 11h. Pode entrar a partir de "+hm2(saida+INTERJORNADA)+".");
+        marca.add(p.nome+"|"+(i-1));
+      }
+    }
+  });
+  // 4. Horário fixo (Dayane sempre às 8h)
+  EQUIPE.filter(p=>p.fixo).forEach(p=>{
+    s.pessoas[p.nome].forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.ok&&c.h!==p.fixo&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra sempre às "+ent(p.fixo)+", mas "+naDia(i)+" está às "+ent(c.h)+"."); marca.add(p.nome+"|"+i);} });
+  });
+  return {erros, marca};
+}
+
+// ===== Desenho da tela =====
+function numeroDSR(v,i){ let n=0; for(let k=0;k<=i;k++) if(v[k]==="DSR") n++; return n; }
+function celula(p,i,s,erro){
+  const c=s.pessoas[p.nome][i];
+  if(editando){
+    const atual=trabalha(c)?c.h:c;
+    let o='<option value="">—</option><option value="DSR"'+(atual==="DSR"?" selected":"")+'>DSR (folga)</option><option value="FERIADO"'+(atual==="FERIADO"?" selected":"")+'>Folga feriado</option>';
+    HORARIOS.filter(x=>!p.fixo||x.v===p.fixo).forEach(x=>{ o+='<option value="'+x.v+'"'+(x.v===atual?" selected":"")+">"+ent(x.v)+" → sai "+saidaPadrao(x.v)+(x.t==="evento"?" (evento)":"")+"</option>"; });
+    if(trabalha(c)&&(c.x||c.sai||!HORARIOS.some(x=>x.v===c.h))) o+='<option value="MANTER" selected>'+esc(linhaHorario(c))+" (como estava)</option>";
+    let h='<div class="cel '+(trabalha(c)?tipoC(c):c==="DSR"?"dsr":c==="FERIADO"?"feriado":"vazio")+(erro?" erro":"")+'"><select onchange="alterar('+EQUIPE.indexOf(p)+','+i+',this.value)">'+o+"</select>";
+    if(trabalha(c)&&!c.x) h+='<span class="hor" style="font-size:12px">'+linhaHorario(c)+'</span><input list="setores" value="'+esc(c.s)+'" placeholder="Setor" onchange="alterarSetor('+EQUIPE.indexOf(p)+','+i+',this.value)">';
+    return h+"</div>";
+  }
+  if(trabalha(c)) return '<div class="cel '+tipoC(c)+(erro?" erro":"")+'"><span class="hor">'+linhaHorario(c)+'</span><span class="set">'+esc(c.s||"")+"</span></div>";
+  if(c==="DSR") return '<div class="cel dsr"><span class="hor">DSR '+numeroDSR(s.pessoas[p.nome],i)+"</span></div>";
+  if(c==="FERIADO") return '<div class="cel feriado"><span class="hor">FOLGA FERIADO</span></div>';
+  return '<div class="cel vazio"><span>—</span></div>';
+}
+function desenhar(){
+  const s=carregar(inicio), ant=carregar(new Date(inicio.getTime()-7*864e5));
+  const r=conferir(s,ant);
+  const datas=DIAS.map((_,i)=>{const d=new Date(inicio);d.setDate(d.getDate()+i);return d;});
+  const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+  const dmes=d=>String(d.getDate()).padStart(2,"0")+" "+d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","").toUpperCase()+".";
+  document.getElementById("titSemana").textContent="Semana do dia "+dm(datas[0])+" a "+dm(datas[6]);
+  document.getElementById("avisoModo").textContent=editando?"Modo edição: escolha o horário de cada pessoa e o setor. Para Natal ou outro dia com o clube fechado, escreva o nome do feriado embaixo do dia. Salva sozinho.":"";
+  document.getElementById("btnEditar").textContent=editando?"Concluir":"Editar";
+
+  // Tabela: dias nas linhas, nutricionistas nas colunas
+  let h='<tr><th style="text-align:left;padding-left:14px">Data</th>'+EQUIPE.map(p=>"<th>"+p.nome+"<small>Mat. "+p.mat+"</small></th>").join("")+'<th style="background:#5a5a5a">De folga</th></tr>';
+  DIAS.forEach((d,i)=>{
+    const ehHoje=iso(datas[i])===iso(new Date());
+    h+='<tr'+(ehHoje?' class="hoje"':'')+'><td class="dia">'+dmes(datas[i])+(ehHoje?'<span class="tag-hoje">HOJE</span>':'')+"<small>"+SIG[i]+"</small>";
+    if(editando) h+='<div class="dia-ed">Clube fechado:<input value="'+esc(s.fechado[i])+'" placeholder="ex.: NATAL" onchange="alterarFechado('+i+',this.value)"></div>';
+    h+="</td>";
+    if(s.fechado[i]&&!editando) h+='<td class="fechado" colspan="'+(EQUIPE.length+1)+'">'+esc(s.fechado[i])+"</td>";
+    else { EQUIPE.forEach(p=>{ h+="<td>"+celula(p,i,s,r.marca.has(p.nome+"|"+i))+"</td>"; });
+      const fo=EQUIPE.filter(p=>{const c=s.pessoas[p.nome][i]; return c==="DSR"||c==="FERIADO";}).map(p=>p.nome);
+      h+='<td class="folgas">'+(fo.length?fo.join("<br>"):"—")+"</td>"; }
+    h+="</tr>";
+  });
+  document.getElementById("tabela").innerHTML=h;
+
+  // Cartões (celular)
+  document.getElementById("cards").innerHTML=DIAS.map((d,i)=>{
+    const fech=s.fechado[i]&&!editando;
+    let c='<div class="card'+(iso(datas[i])===iso(new Date())?" hoje":"")+'"><div class="tit'+(fech?" fechado":"")+'">'+d+" · "+dm(datas[i])+(fech?" · "+esc(s.fechado[i]):"")+"</div>";
+    if(editando) c+='<div class="lin"><b>Fechado?</b><input value="'+esc(s.fechado[i])+'" placeholder="ex.: NATAL" onchange="alterarFechado('+i+',this.value)"></div>';
+    if(iso(datas[i])===iso(new Date())) c=c.replace('</div>',' · HOJE</div>');
+    if(!fech) c+=EQUIPE.map(p=>'<div class="lin"><b>'+p.nome+"</b>"+celula(p,i,s,r.marca.has(p.nome+"|"+i))+"</div>").join("");
+    return c+"</div>";
+  }).join("");
+
+  // Alertas
+  const a=document.getElementById("alertas");
+  a.className="alertas "+(r.erros.length?"ruim":"ok");
+  a.innerHTML=r.erros.length?"<h3>⚠ "+r.erros.length+" problema"+(r.erros.length>1?"s":"")+" na escala</h3><ul>"+r.erros.map(e=>"<li>"+e+"</li>").join("")+"</ul>"
+    :"<h3>✓ Escala dentro das regras</h3><div>2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos e Dayane às 8h.</div>";
+
+  // Eventos externos e observação
+  const ev=document.getElementById("eventos");
+  if(editando){
+    ev.innerHTML='<h3>Eventos externos</h3><textarea placeholder="Um evento por linha. Ex.: Quarta-feira 23/12 – Confraternização do CESUPA – Majestic – 12h" onchange="alterarTexto(0,this.value)">'+esc(s.eventos)+'</textarea><h3 style="margin-top:12px">Observação</h3><input value="'+esc(s.obs)+'" onchange="alterarTexto(1,this.value)">';
+  } else {
+    const l=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
+    ev.innerHTML="<h3>Eventos externos</h3>"+(l.length?"<ol>"+l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol>":'<div style="color:var(--cinza)">Nenhum evento nesta semana.</div>')+(s.obs?'<div class="obs"><b>Observação:</b> '+esc(s.obs)+"</div>":"");
+  }
+  desenharExtras();
+  painelZap();
+}
+// ===== Hoje e Minha escala =====
+let aba=localStorage.getItem("escalaAP_aba")||"hoje";
+function verAba(v){ aba=v; localStorage.setItem("escalaAP_aba",v); if(v==="hoje") inicio=segunda(new Date()); desenhar(); window.scrollTo(0,0); }
+function celulaDe(s,nome,i){ return s.fechado[i]?"FECHADO":s.pessoas[nome][i]; }
+function desenharExtras(){
+  document.querySelectorAll(".aba").forEach(b=>b.classList.toggle("ativa",b.dataset.v===aba));
+  document.getElementById("vHoje").classList.toggle("oculto",aba!=="hoje");
+  document.getElementById("vSemana").classList.toggle("oculto",aba!=="semana");
+  document.getElementById("vMinha").classList.toggle("oculto",aba!=="minha");
+  // Hoje
+  const agora=new Date(), seg=segunda(agora), i=(agora.getDay()+6)%7, s=carregar(seg);
+  const hd=agora.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"}); document.getElementById("hojeData").textContent=hd.charAt(0).toUpperCase()+hd.slice(1);
+  document.getElementById("hojeRelogio").textContent="Agora: "+agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  let h="";
+  if(s.fechado[i]) h='<div class="pessoa folga" style="text-align:center"><div class="n">Clube fechado hoje: '+esc(s.fechado[i])+"</div></div>";
+  else {
+    const m=agora.getHours()*60+agora.getMinutes();
+    const trab=EQUIPE.filter(p=>trabalha(s.pessoas[p.nome][i])).sort((a,b)=>min(s.pessoas[a.nome][i].h)-min(s.pessoas[b.nome][i].h));
+    const fol=EQUIPE.filter(p=>!trabalha(s.pessoas[p.nome][i]));
+    // quem ainda está no turno que começou ontem (tarde/evento passa da meia-noite)
+    h+='<div class="sub">Trabalhando hoje ('+trab.length+")</div>";
+    h+=trab.length?'<div class="pessoas">'+trab.map(p=>{ const c=s.pessoas[p.nome][i], e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c);
+      const selo=m<e?'<span class="selo depois">Entra '+ent(c.h)+"</span>":m<sa?'<span class="selo agora">● No clube</span>':'<span class="selo saiu">Já saiu</span>';
+      return '<div class="pessoa">'+selo+'<div class="n">'+p.nome+"</div><div class='h'>"+linhaHorario(c)+'</div><div class="s">'+esc(c.s||"")+"</div></div>"; }).join("")+"</div>"
+      :'<div class="pessoa folga">Ninguém escalado hoje.</div>';
+    if(fol.length) h+='<div class="sub">De folga hoje</div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
+      return '<div class="pessoa folga"><div class="n">'+p.nome+'</div><div class="h">'+(c==="DSR"?"DSR "+numeroDSR(s.pessoas[p.nome],i):c==="FERIADO"?"Folga feriado":"Sem horário definido")+"</div></div>"; }).join("")+"</div>";
+  }
+  const ev=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
+  if(ev.length) h+='<div class="bloco"><h3>Eventos da semana</h3><ol>'+ev.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol></div>";
+  document.getElementById("hojeConteudo").innerHTML=h;
+  // Minha escala
+  const quem=localStorage.getItem("escalaAP_quem")||"";
+  document.getElementById("quem").innerHTML='<option value="">Escolha seu nome</option>'+EQUIPE.map(p=>'<option'+(p.nome===quem?" selected":"")+">"+p.nome+"</option>").join("");
+  const sm=carregar(inicio);
+  document.getElementById("titSemana2").textContent=document.getElementById("titSemana").textContent;
+  document.getElementById("listaMinha").innerHTML=!quem?'<div style="text-align:center;color:var(--cinza)">Escolha seu nome acima para ver só a sua escala.</div>':DIAS.map((d,k)=>{
+    const dt=new Date(inicio); dt.setDate(dt.getDate()+k); const p=EQUIPE.find(x=>x.nome===quem);
+    const cel=sm.fechado[k]?'<div class="cel feriado"><span class="hor">'+esc(sm.fechado[k])+" (clube fechado)</span></div>":celula(p,k,sm,false);
+    return '<div class="item'+(iso(dt)===iso(new Date())?" hoje":"")+'"><div class="d">'+d+"<small>"+dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+(iso(dt)===iso(new Date())?" · hoje":"")+"</small></div>"+cel+"</div>"; }).join("");
+}
+function escolherPessoa(v){ localStorage.setItem("escalaAP_quem",v); desenhar(); }
+
+// ===== WhatsApp: monta o texto e abre o WhatsApp para escolher o contato ou grupo =====
+function textoCel(s,nome,i){ const c=celulaDe(s,nome,i); if(c==="FECHADO") return s.fechado[i]; if(trabalha(c)) return linhaHorario(c)+(c.s?" ("+c.s+")":""); if(c==="DSR") return "DSR "+numeroDSR(s.pessoas[nome],i); if(c==="FERIADO") return "Folga feriado"; return "—"; }
+function zap(tipoMsg){
+  const L=String.fromCharCode(10); const s=carregar(tipoMsg==="hoje"?segunda(new Date()):inicio); let t="";
+  const base=tipoMsg==="hoje"?segunda(new Date()):inicio;
+  const dt=k=>{const d=new Date(base);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+  if(tipoMsg==="hoje"){ const i=(new Date().getDay()+6)%7;
+    t="*Escala da Nutrição – hoje, "+DIAS[i].toLowerCase()+" "+dt(i)+"*"+L+L+EQUIPE.map(p=>"• "+p.nome+": "+textoCel(s,p.nome,i)).join(L);
+  } else if(tipoMsg==="minha"){ const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
+    t="*Escala de "+q+" – semana "+dt(0)+" a "+dt(6)+"*"+L+L+DIAS.map((d,i)=>"• "+SIG[i]+" "+dt(i)+": "+textoCel(s,q,i)).join(L);
+  } else {
+    t="*ESCALA DOS NUTRICIONISTAS – 5x2*"+L+"Semana "+dt(0)+" a "+dt(6)+L;
+    DIAS.forEach((d,i)=>{ t+=L+"*"+SIG[i]+" "+dt(i)+"*"+L+(s.fechado[i]?"  "+s.fechado[i]+L:EQUIPE.map(p=>"  • "+p.nome+": "+textoCel(s,p.nome,i)).join(L)+L); });
+    const ev=(s.eventos||"").split(L).map(x=>x.trim()).filter(Boolean); if(ev.length) t+=L+"*Eventos externos*"+L+ev.map((x,n)=>(n+1)+". "+x).join(L)+L;
+    if(s.obs) t+=L+"_"+s.obs+"_";
+  }
+  t+=L+L+location.href.split("#")[0];
+  window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank");
+}
+
+// ===== Aviso automático no WhatsApp (teste via CallMeBot) =====
+// O telefone e a chave ficam só no aparelho de quem edita (não vão para o código do site).
+let fotos={};
+function configZap(){ try{ return JSON.parse(localStorage.getItem("escalaAP_zap"))||{}; }catch(e){ return {}; } }
+function salvarZap(){ const t=document.getElementById("zapTel").value.replace(/[^0-9+]/g,""), k=document.getElementById("zapChave").value.trim(); localStorage.setItem("escalaAP_zap",JSON.stringify({tel:t,chave:k})); document.getElementById("zapStatus").textContent=t?"Salvo. Os avisos vão para "+t+(k?" (envio automático).":" (o WhatsApp abre com a mensagem pronta)."):"Preencha o telefone."; }
+function painelZap(){
+  const c=configZap(), el=document.getElementById("zapPainel"); if(!el) return;
+  el.classList.toggle("oculto",!editando);
+  if(!editando) return;
+  el.innerHTML='<h3>Aviso automático no WhatsApp (teste)</h3><div style="font-size:13px;color:var(--cinza);margin-bottom:8px">Quando você tocar em Concluir, o WhatsApp abre com a lista do que mudou na escala, já pronta. É só tocar em enviar. A chave é opcional: com ela, o aviso vai sozinho.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="zapTel" style="max-width:220px" placeholder="Telefone com DDD, ex.: +5591999999999" value="'+esc(c.tel)+'"><input id="zapChave" style="max-width:160px" placeholder="Chave (opcional)" value="'+esc(c.chave)+'"><button class="btn cheio" onclick="salvarZap()">Salvar</button><button class="btn linha" onclick="testarZap()">Enviar teste</button></div><div id="zapStatus" style="font-size:13px;margin-top:6px;color:var(--azul)"></div>';
+}
+function enviarZap(texto){
+  const c=configZap(); if(!c.tel||!c.chave) return false;
+  fetch("https://api.callmebot.com/whatsapp.php?phone="+encodeURIComponent(c.tel)+"&text="+encodeURIComponent(texto)+"&apikey="+encodeURIComponent(c.chave),{mode:"no-cors"}).catch(()=>{});
+  return true;
+}
+function abrirZap(texto){ const c=configZap(); window.open("https://wa.me/"+(c.tel||"").replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(texto),"_blank"); }
+function testarZap(){ salvarZap(); const m="Teste: avisos da Escala dos Nutricionistas AP ligados. "+location.href.split("#")[0]; if(enviarZap(m)) document.getElementById("zapStatus").textContent="Teste enviado. Confira o WhatsApp em alguns segundos."; else abrirZap(m); }
+function resumoMudancas(){
+  const L=String.fromCharCode(10); let linhas=[];
+  Object.keys(fotos).forEach(k=>{
+    const p=k.split("-").map(Number), d0=new Date(p[0],p[1]-1,p[2],12), antes=fotos[k], depois=carregar(d0);
+    const dt=i=>{const d=new Date(d0);d.setDate(d.getDate()+i);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+    EQUIPE.forEach(pe=>{ for(let i=0;i<7;i++){ const a=textoCel(antes,pe.nome,i), b=textoCel(depois,pe.nome,i); if(JSON.stringify(antes.pessoas[pe.nome][i])!==JSON.stringify(depois.pessoas[pe.nome][i])) linhas.push("• "+pe.nome+", "+SIG[i]+" "+dt(i)+": "+a+" → "+b); } });
+    for(let i=0;i<7;i++) if((antes.fechado[i]||"")!==(depois.fechado[i]||"")) linhas.push("• "+SIG[i]+" "+dt(i)+": clube fechado ("+(depois.fechado[i]||"aberto")+")");
+    if((antes.eventos||"")!==(depois.eventos||"")) linhas.push("• Eventos da semana de "+dt(0)+" atualizados");
+  });
+  fotos={};
+  return linhas.length?"*Escala da Nutrição AP atualizada*"+L+L+linhas.join(L)+L+L+location.href.split("#")[0]:"";
+}
+
+function mexer(f){ const k=iso(inicio); if(!fotos[k]) fotos[k]=carregar(inicio); const s=carregar(inicio); f(s); salvar(inicio,s); desenhar(); }
+function alterar(pi,i,v){ if(v==="MANTER") return; const nome=EQUIPE[pi].nome; mexer(s=>{ const c=s.pessoas[nome][i]; const p=EQUIPE.find(x=>x.nome===nome);
+  s.pessoas[nome][i]=(v===""||v==="DSR"||v==="FERIADO")?v:{h:v,s:trabalha(c)?c.s:(p.setor||"")}; }); }
+function alterarSetor(pi,i,v){ const nome=EQUIPE[pi].nome; mexer(s=>{ if(trabalha(s.pessoas[nome][i])) s.pessoas[nome][i].s=v.toUpperCase(); }); }
+function alterarFechado(i,v){ mexer(s=>{ s.fechado[i]=v.trim().toUpperCase(); }); }
+function alterarTexto(k,v){ k=k?"obs":"eventos"; mexer(s=>{ s[k]=v; }); }
+function mudarSemana(n){ inicio=new Date(inicio.getTime()+n*864e5); desenhar(); }
+function alternarEdicao(){
+  if(editando){ const t=resumoMudancas(); if(t){ const auto=enviarZap(t); if(!auto) abrirZap(t); editando=false; desenhar(); document.getElementById("avisoModo").textContent=auto?"Alterações salvas e aviso enviado no WhatsApp.":"Alterações salvas. Envie a mensagem que abriu no WhatsApp."; return; } }
+  else fotos={};
+  editando=!editando; desenhar(); }
+
+// ===== Assistente: mudanças escritas do jeito que a gente fala =====
+const APELIDOS={"lf":"Luiz","luis":"Luiz","hemily":"Hemilly","emily":"Hemilly","emilly":"Hemilly","hemilli":"Hemilly","raissa":"Rayssa","raysa":"Rayssa","daiane":"Dayane","dayana":"Dayane","daiana":"Dayane"};
+const DIAS_TXT=[["segunda","seg"],["terca","ter"],["quarta","qua"],["quinta","qui"],["sexta","sex"],["sabado","sab"],["domingo","dom"]];
+const semAcento=t=>t.normalize("NFD").replace(new RegExp("["+String.fromCharCode(768)+"-"+String.fromCharCode(879)+"]","g"),"").toLowerCase();
+const idxDia=d=>(d.getDay()+6)%7;
+const diaTxt=d=>(idxDia(d)>=5?"no ":"na ")+DIAS[idxDia(d)].toLowerCase()+" "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+function entenderFrase(frase){
+  const t=semAcento(frase), w=t.split(/[^a-z0-9:/]+/).filter(Boolean);
+  const nomes=[]; w.forEach(x=>{ const n=APELIDOS[x]||(EQUIPE.find(p=>semAcento(p.nome)===x)||{}).nome; if(n&&nomes.indexOf(n)<0) nomes.push(n); });
+  const hoje=new Date(); hoje.setHours(12,0,0,0); const datas=[];
+  w.forEach(x=>{ let d=null;
+    if(x==="hoje") d=new Date(hoje);
+    else if(x==="amanha"){ d=new Date(hoje); d.setDate(d.getDate()+1); }
+    else if(/^[0-9]{1,2}[/][0-9]{1,2}$/.test(x)){ const q=x.split("/").map(Number); d=new Date(hoje.getFullYear(),q[1]-1,q[0],12); if(hoje.getMonth()===11&&q[1]===1) d.setFullYear(d.getFullYear()+1); }
+    else { const k=DIAS_TXT.findIndex(a=>a.indexOf(x)>=0||x.indexOf(a[0])===0); if(k>=0){ d=new Date(inicio); d.setDate(d.getDate()+k); } }
+    if(d) datas.push(d); });
+  let hora=null; w.forEach((x,i)=>{ let m=x.match(/^([0-9]{1,2})(h|hs|hrs|:00)$/); if(!m&&/^[0-9]{1,2}$/.test(x)&&["as","entra","entrar","entrando","das","para","pra"].indexOf(w[i-1])>=0) m=[x,x]; if(m&&hora===null){ const n=Number(m[1]); if(n>=7&&n<=23) hora=String(n).padStart(2,"0")+":00"; } });
+  let setor=null; if(t.indexOf("majestic")>=0) setor="MAJESTIC"; else if(t.indexOf("refeitorio")>=0) setor="REFEITÓRIO"; else if(t.indexOf("buff")>=0) setor="BUFF/PDV/CENT"; else if(t.indexOf("direx")>=0) setor="PDV/CENT/DIREX"; else if(t.indexOf("pdv")>=0||t.indexOf("central")>=0) setor="PDV/CENT";
+  const folga=/folg|dsr|descans/.test(t), feriado=/feriado/.test(t), troca=datas.length===2&&/troc|passa|muda|para |pra /.test(t);
+  if(!nomes.length) return {erro:"não achei o nome de ninguém da equipe."};
+  if(!datas.length) return {erro:"não achei o dia (ex.: terça, amanhã, 23/12)."};
+  const out=[];
+  nomes.forEach(nome=>{
+    if(troca&&folga) out.push({nome:nome,tipo:"troca",d1:datas[0],d2:datas[1]});
+    else datas.forEach(d=>{ if(feriado) out.push({nome:nome,d:d,v:"FERIADO"}); else if(folga) out.push({nome:nome,d:d,v:"DSR"}); else if(hora||setor) out.push({nome:nome,d:d,h:hora,s:setor}); });
+  });
+  if(!out.length) return {erro:"não entendi o que mudar (folga, horário ou setor)."};
+  return {mud:out};
+}
+function descMud(m){
+  if(m.tipo==="troca") return m.nome+": troca o que tinha "+diaTxt(m.d1)+" com o que tinha "+diaTxt(m.d2);
+  if(m.v==="DSR") return m.nome+": folga (DSR) "+diaTxt(m.d);
+  if(m.v==="FERIADO") return m.nome+": folga de feriado "+diaTxt(m.d);
+  return m.nome+" "+diaTxt(m.d)+":"+(m.h?" entra às "+ent(m.h)+" (sai "+saidaPadrao(m.h)+")":"")+(m.s?" no "+m.s:"");
+}
+function aplicarMud(m){
+  const mex=(d,f)=>{ const s0=segunda(d), k=iso(s0); if(!fotos[k]) fotos[k]=carregar(s0); const s=carregar(s0); f(s); salvar(s0,s); };
+  if(m.tipo==="troca"){ const a=carregar(segunda(m.d1)).pessoas[m.nome][idxDia(m.d1)], b=carregar(segunda(m.d2)).pessoas[m.nome][idxDia(m.d2)];
+    mex(m.d1,s=>{ s.pessoas[m.nome][idxDia(m.d1)]=b; }); mex(m.d2,s=>{ s.pessoas[m.nome][idxDia(m.d2)]=a; }); return; }
+  mex(m.d,s=>{ const i=idxDia(m.d), c=s.pessoas[m.nome][i]; if(m.v){ s.pessoas[m.nome][i]=m.v; return; }
+    const p=EQUIPE.find(x=>x.nome===m.nome), n=trabalha(c)&&!c.x?Object.assign({},c):{h:p.fixo||"09:00",s:p.setor||"PDV/CENT"};
+    if(m.h&&m.h!==n.h){ n={h:m.h,s:n.s}; } if(m.s) n.s=m.s; s.pessoas[m.nome][i]=n; });
+}
+let pendentes=[];
+function lerAssistente(){
+  const partes=document.getElementById("assTexto").value.split(new RegExp("[;."+String.fromCharCode(10)+"]")).map(x=>x.trim()).filter(Boolean);
+  pendentes=[]; const li=[];
+  partes.forEach(f=>{ const r=entenderFrase(f); if(r.erro) li.push("<li class='ruim'>“"+esc(f)+"”: "+r.erro+"</li>"); else r.mud.forEach(m=>{ pendentes.push(m); li.push("<li>✔ "+esc(descMud(m))+"</li>"); }); });
+  document.getElementById("assResp").innerHTML=(li.length?"<p>Entendi assim:</p><ul>"+li.join("")+"</ul>":"<p>Escreva alguma mudança acima.</p>")+(pendentes.length?"<button class='btn cheio' onclick='aplicarAssistente()'>Aplicar na escala</button>":"");
+}
+function aplicarAssistente(){ const n=pendentes.length; pendentes.forEach(aplicarMud); pendentes=[]; document.getElementById("assTexto").value="";
+  document.getElementById("assResp").innerHTML="<p class='ok'>Pronto! "+n+(n>1?" mudanças feitas":" mudança feita")+". Confira na tabela e toque em Concluir para avisar no WhatsApp.</p>"; desenhar(); }
+const desenharBase=desenhar;
+desenhar=function(){ desenharBase(); const a=document.getElementById("assistente"); if(a) a.style.display=editando?"block":"none"; };
+
+// Lista de setores para sugerir ao digitar
+document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.map(x=>'<option value="'+x+'">').join("")+"</datalist>");
+
+// Histórico: escala de dezembro/2026 (folha do clube), a partir de 14/12
+// ===== Banco online (Supabase) e login =====
+// A chave abaixo é pública (feita para ficar no site). Quem protege os dados são as regras do banco:
+// só e-mails autorizados e logados leem a escala, e só coordenação/supervisão alteram.
+const SB_URL="https://cpnisqrhjlwjssowpepv.supabase.co";
+const SB_CHAVE="sb_publishable_Hy4z5ztM3Y-Wi1uTEH4FEA_5NUjbj33";
+const sb=window.supabase.createClient(SB_URL,SB_CHAVE);
+let papel=null, meuEmail="", entrou=false;
+function limparCache(){ Object.keys(localStorage).filter(k=>k.indexOf("escalaAP3_")===0).forEach(k=>localStorage.removeItem(k)); localStorage.removeItem("escalaAP_papel"); }
+function mostrarLogin(msg){ entrou=false; papel=null; document.body.classList.remove("carregando","editor"); document.body.classList.add("sem-login"); document.getElementById("loginMsg").textContent=msg||""; }
+async function pedirLink(){
+  const e=document.getElementById("loginEmail").value.trim().toLowerCase(), m=document.getElementById("loginMsg"), b=document.getElementById("btnLink");
+  if(e.indexOf("@")<1){ m.textContent="Digite um e-mail válido."; return; }
+  b.disabled=true; m.textContent="Enviando…";
+  const r=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:location.origin+location.pathname+location.search}});
+  b.disabled=false;
+  m.textContent=r.error?"Não deu para enviar agora ("+r.error.message+"). Tente de novo em alguns minutos.":"Pronto! Abra o e-mail "+e+" neste aparelho e toque no link para entrar.";
+}
+async function sair(){ await sb.auth.signOut(); limparCache(); mostrarLogin("Você saiu."); }
+async function baixarEscalas(){
+  const r=await sb.from("escalas").select("semana,dados");
+  if(r.error) throw r.error;
+  Object.keys(localStorage).filter(k=>k.indexOf("escalaAP3_")===0).forEach(k=>localStorage.removeItem(k));
+  r.data.forEach(l=>localStorage.setItem("escalaAP3_"+l.semana,JSON.stringify(l.dados)));
+}
+async function entrar(sessao){
+  if(entrou) return; entrou=true;
+  meuEmail=(sessao.user.email||"").toLowerCase();
+  const r=await sb.rpc("meu_papel");
+  if(r.error){ papel=localStorage.getItem("escalaAP_papel"); } // sem internet: usa o que já estava salvo
+  else { papel=r.data||null; if(papel) localStorage.setItem("escalaAP_papel",papel); }
+  if(!papel){ await sb.auth.signOut(); limparCache(); mostrarLogin("O e-mail "+meuEmail+" ainda não está liberado. Peça para a coordenação liberar."); return; }
+  try{ await baixarEscalas(); }catch(e){ /* sem internet: mostra a última escala salva no aparelho */ }
+  document.getElementById("quemSou").textContent=meuEmail;
+  document.body.classList.remove("sem-login","carregando");
+  document.body.classList.toggle("editor",papel==="editor");
+  desenhar();
+}
+// Ao salvar uma mudança: guarda no aparelho e manda para o banco (só coordenação/supervisão)
+const salvarAparelho=salvar;
+salvar=function(d,s){
+  salvarAparelho(d,s);
+  if(papel!=="editor") return;
+  sb.from("escalas").upsert({semana:iso(d),dados:s,atualizado_em:new Date().toISOString(),atualizado_por:meuEmail}).then(r=>{
+    const el=document.getElementById("avisoModo"); if(!el) return;
+    if(r.error) el.textContent="Atenção: a mudança ficou só neste aparelho, não foi salva online ("+r.error.message+").";
+  });
+};
+sb.auth.onAuthStateChange((ev,sessao)=>{
+  setTimeout(()=>{
+    if(sessao&&(ev==="INITIAL_SESSION"||ev==="SIGNED_IN")) entrar(sessao);
+    else if(ev==="INITIAL_SESSION"||ev==="SIGNED_OUT") mostrarLogin("");
+  },0);
+});
+// Quando o app volta para a tela, busca a escala mais nova
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&entrou&&!editando) baixarEscalas().then(desenhar).catch(()=>{}); });
+// Para instalar como aplicativo no celular (Adicionar à tela inicial)
+document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:"https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png",sizes:"300x110",type:"image/png"}]}));
+if(new Date()>=new Date(2026,11,27)) document.getElementById("avisoNatal").style.display="none"; // aviso de Natal some em 27/12
+setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
+desenhar();
+</script>
+</body>
+</html>
