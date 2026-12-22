@@ -138,6 +138,20 @@
   .assistente textarea{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid var(--linha);border-radius:10px;font-family:inherit;margin-bottom:8px}
   .assistente ul{margin:6px 0 10px;padding-left:4px;list-style:none} .assistente li.ruim{color:#ba272d} .assistente p{margin:8px 0 4px} .assistente p.ok{color:#22a03a;font-weight:600}
   footer{text-align:center;color:var(--cinza);font-size:12px;padding:26px 10px}
+  /* Etapas 3-9 */
+  .aba.a4{background:var(--azul);z-index:0}
+  .prev{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px} .prev td,.prev th{border-bottom:1px solid var(--linha);padding:6px;text-align:left} .prev .antes{color:var(--vermelho);text-decoration:line-through} .prev .depois{color:var(--verde);font-weight:700}
+  .hist li{margin:6px 0;font-size:14px} .hist small{color:var(--cinza)}
+  .ciente{margin:12px 0;border:2px solid var(--laranja);background:#fff8ec;border-radius:14px;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .ciente b{flex:1}
+  .sugest{margin-top:10px;border:1px solid #c27c00;background:#fff9e8;border-radius:14px;padding:12px 16px} .sugest h3{margin:0 0 6px;font-size:14px;color:#8a5a00;text-transform:uppercase;letter-spacing:1px} .sugest li{font-size:14px;margin:4px 0}
+  .tar{width:100%;border-collapse:collapse;font-size:13px} .tar th,.tar td{border:1px solid var(--linha);padding:4px;text-align:center} .tar th{background:var(--fundo-topo);color:var(--texto);font-size:11px;text-transform:uppercase;padding:6px 4px} .tar td.l{text-align:left;font-weight:700;white-space:nowrap}
+  .tar select{width:100%;border:0;background:transparent;font-size:13px;padding:4px 0} .tar td.minha{background:#e8eefb}
+  .quadro-tar{overflow-x:auto} .tar{min-width:600px} .tar td.l{position:sticky;left:0;background:#fff}
+  @media (max-width:760px){ .quem-sou{display:none} .aba{font-size:10px;letter-spacing:0} .topo nav .btn{padding:8px 9px} .topo nav #btnSair{display:inline-block} }
+  .dias-tar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0} .dias-tar button{border:1px solid var(--linha);background:#fff;border-radius:20px;padding:7px 12px;font-weight:700;cursor:pointer} .dias-tar button.ativo{background:var(--azul);color:#fff;border-color:var(--azul)}
+  .relat{border:1px solid var(--linha);border-left:5px solid var(--azul);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
+  .calendario{display:flex;justify-content:center;gap:8px;align-items:center;margin:-4px 0 10px;font-size:13px;color:var(--cinza)} .calendario input{width:auto;max-width:170px;font-size:14px;padding:5px;border:1px solid var(--linha);border-radius:8px}
   /* Login */
   #telaLogin{display:none;min-height:70vh;align-items:center;justify-content:center;padding:24px}
   body.sem-login #telaLogin{display:flex}
@@ -171,7 +185,7 @@
       <button class="btn" onclick="window.print()">Imprimir / PDF</button>
       <button class="btn cheio" id="btnEditar" onclick="alternarEdicao()">Editar</button>
       <span class="quem-sou" id="quemSou"></span>
-      <button class="btn linha" onclick="sair()">Sair</button>
+      <button class="btn linha" id="btnSair" onclick="sair()">Sair</button>
     </nav>
   </div>
 </header>
@@ -192,9 +206,11 @@
   <button class="aba a1" data-v="hoje" onclick="verAba('hoje')"><span>☀</span>Hoje</button>
   <button class="aba a2" data-v="semana" onclick="verAba('semana')"><span>▦</span>Semana</button>
   <button class="aba a3" data-v="minha" onclick="verAba('minha')"><span>☺</span>Minha escala</button>
+  <button class="aba a4" data-v="tarefas" onclick="verAba('tarefas')"><span>✓</span>Tarefas</button>
 </div>
 <main>
 <div class="natal" id="avisoNatal"><b>🎄 Feliz Natal! 🎄</b><span>Que a magia do Natal traga paz, saúde e muita alegria para toda a equipe da Nutrição AP. Boas festas! ✨</span></div>
+<div id="avisoCiente"></div>
 <section id="vHoje">
   <div class="hoje-box"><div class="data">Hoje</div><div class="grande" id="hojeData"></div><div class="relogio" id="hojeRelogio"></div></div>
   <div id="hojeConteudo"></div>
@@ -205,7 +221,8 @@
   <div class="minha-topo"><span>Quem é você?</span><select id="quem" onchange="escolherPessoa(this.value)"></select></div>
   <div class="semana"><button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button><b id="titSemana2"></b><button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button></div>
   <div class="lista-minha" id="listaMinha"></div>
-  <div class="acoes"><button class="btn zap" onclick="zap('minha')">Enviar no WhatsApp</button></div>
+  <div id="minhasTarefas"></div>
+  <div class="acoes"><button class="btn zap" onclick="zap('minha')">Enviar no WhatsApp</button><button class="btn linha" onclick="baixarAgenda()">📅 Pôr na agenda do celular</button><button class="btn linha" onclick="pedirTroca()">🔁 Pedir troca</button></div>
 </section>
 <section id="vSemana">
   <h2>Escala dos Nutricionistas – 5x2</h2>
@@ -216,6 +233,7 @@
     <b id="titSemana"></b>
     <button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button>
   </div>
+  <div class="calendario so-tela">Ir para a semana do dia <input type="date" id="irData" onchange="irParaData(this.value)"></div>
   <div class="aviso-modo" id="avisoModo"></div>
   <div class="assistente" id="assistente" style="display:none">
     <b>✍️ Assistente da escala</b>
@@ -241,8 +259,18 @@
 
   <div class="bloco" id="eventos"></div>
   <div class="bloco oculto so-tela" id="zapPainel"></div>
+  <div class="bloco so-tela" id="cientesPainel" style="display:none"></div>
+  <div class="bloco so-tela" id="historicoPainel"></div>
   <div class="assinaturas"><div><b>Susiane Santos</b><span>Coordenadora de nutrição</span></div><div><b>Arianne Quebra</b><span>Supervisora de nutrição</span></div></div>
   <div class="acoes"><button class="btn zap" onclick="zap('semana')">Enviar semana no WhatsApp</button><button class="btn linha" onclick="window.print()">Imprimir / PDF</button></div>
+</section>
+<section id="vTarefas" class="oculto">
+  <h2>Divisão de tarefas</h2><div class="risco"></div>
+  <div class="semana"><button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button><b id="titSemana3"></b><button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button></div>
+  <div id="relatorioSemana"></div>
+  <div class="dias-tar" id="diasTar"></div>
+  <div class="quadro-tar"><table class="tar" id="tabTar"></table></div>
+  <div style="font-size:13px;color:var(--cinza);margin-top:8px" id="tarStatus">Toque num quadradinho e escolha quem faz. Salva sozinho e todo mundo vê.</div>
 </section>
 </main>
 <footer>Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</footer>
@@ -596,10 +624,10 @@ async function pedirLink(){
 }
 async function sair(){ await sb.auth.signOut(); limparCache(); mostrarLogin("Você saiu."); }
 async function baixarEscalas(){
-  const r=await sb.from("escalas").select("semana,dados");
+  const r=await sb.from("escalas").select("semana,dados,atualizado_em");
   if(r.error) throw r.error;
   Object.keys(localStorage).filter(k=>k.indexOf("escalaAP3_")===0).forEach(k=>localStorage.removeItem(k));
-  r.data.forEach(l=>localStorage.setItem("escalaAP3_"+l.semana,JSON.stringify(l.dados)));
+  r.data.forEach(l=>{ localStorage.setItem("escalaAP3_"+l.semana,JSON.stringify(l.dados)); localStorage.setItem("escalaAP_upd_"+l.semana,l.atualizado_em||""); });
 }
 async function entrar(sessao){
   if(entrou) return; entrou=true;
@@ -612,6 +640,7 @@ async function entrar(sessao){
   document.getElementById("quemSou").textContent=meuEmail;
   document.body.classList.remove("sem-login","carregando");
   document.body.classList.toggle("editor",papel==="editor");
+  await depoisDeEntrar();
   desenhar();
 }
 // Ao salvar uma mudança: guarda no aparelho e manda para o banco (só coordenação/supervisão)
@@ -632,6 +661,209 @@ sb.auth.onAuthStateChange((ev,sessao)=>{
 });
 // Quando o app volta para a tela, busca a escala mais nova
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&entrou&&!editando) baixarEscalas().then(desenhar).catch(()=>{}); });
+// ===== Etapas 3 a 9 =====
+let meuNome="", cientes={}, historicoSemana=[], tarefasSemana={}, diaTar=null, desfazerUltimo=null;
+const NL=String.fromCharCode(10);
+const semanaPassada=d=>new Date(d).getTime()+7*864e5<=segunda(new Date()).getTime();
+async function depoisDeEntrar(){
+  const c=await sb.from("autorizados").select("nome").eq("email",meuEmail).maybeSingle();
+  meuNome=(c.data&&c.data.nome)||"";
+  // Etapa 8: quem é da equipe já entra com a escala dele escolhida (ou pelo link ?eu=Nome)
+  const pEu=new URLSearchParams(location.search).get("eu");
+  const daEquipe=EQUIPE.find(p=>p.nome===(pEu||meuNome));
+  if(daEquipe){ localStorage.setItem("escalaAP_quem",daEquipe.nome); if(pEu||papel!=="editor"){ aba="minha"; } }
+  await Promise.all([carregarCientes(),carregarHistorico(),carregarTarefas()]);
+}
+
+// ----- Etapa 3: assistente com antes/depois, confirmar, cancelar, desfazer e histórico -----
+function novaCel(m,c){
+  if(m.v) return m.v;
+  const p=EQUIPE.find(x=>x.nome===m.nome); let n=trabalha(c)&&!c.x?Object.assign({},c):{h:p.fixo||"09:00",s:p.setor||"PDV/CENT"};
+  if(m.h&&m.h!==n.h) n={h:m.h,s:n.s}; if(m.s) n.s=m.s; return n;
+}
+function txtCelula(c,v,i){ if(trabalha(c)) return linhaHorario(c)+(c.s?" ("+c.s+")":""); if(c==="DSR") return "Folga (DSR)"; if(c==="FERIADO") return "Folga feriado"; return "—"; }
+function preverMud(m){
+  const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+  const cel=d=>carregar(segunda(d)).pessoas[m.nome][idxDia(d)];
+  if(m.tipo==="troca"){ const a=cel(m.d1), b=cel(m.d2); return [{n:m.nome,d:SIG[idxDia(m.d1)]+" "+dm(m.d1),a:txtCelula(a),b:txtCelula(b)},{n:m.nome,d:SIG[idxDia(m.d2)]+" "+dm(m.d2),a:txtCelula(b),b:txtCelula(a)}]; }
+  const c=cel(m.d); return [{n:m.nome,d:SIG[idxDia(m.d)]+" "+dm(m.d),a:txtCelula(c),b:txtCelula(novaCel(m,c))}];
+}
+lerAssistente=function(){
+  const partes=document.getElementById("assTexto").value.split(new RegExp("[;."+NL+"]")).map(x=>x.trim()).filter(Boolean);
+  pendentes=[]; const erros=[]; let linhas="";
+  partes.forEach(f=>{ const r=entenderFrase(f); if(r.erro) erros.push("<li class='ruim'>“"+esc(f)+"”: "+r.erro+"</li>"); else r.mud.forEach(m=>{ pendentes.push(m); preverMud(m).forEach(x=>{ linhas+="<tr><td><b>"+esc(x.n)+"</b></td><td>"+x.d+"</td><td class='antes'>"+esc(x.a)+"</td><td class='depois'>"+esc(x.b)+"</td></tr>"; }); }); });
+  let h=erros.length?"<ul>"+erros.join("")+"</ul>":"";
+  if(pendentes.length) h+="<p>Confira antes de confirmar:</p><table class='prev'><tr><th>Quem</th><th>Dia</th><th>Antes</th><th>Depois</th></tr>"+linhas+"</table><button class='btn cheio' onclick='aplicarAssistente()'>Confirmar</button> <button class='btn linha' onclick='cancelarAssistente()'>Cancelar</button>";
+  else if(!erros.length) h="<p>Escreva alguma mudança acima.</p>";
+  document.getElementById("assResp").innerHTML=h;
+};
+function cancelarAssistente(){ pendentes=[]; document.getElementById("assResp").innerHTML="<p>Cancelado. Nada foi mudado.</p>"; }
+const aplicarAssistenteBase=aplicarAssistente;
+aplicarAssistente=function(){
+  const sem={}; pendentes.forEach(m=>[m.d,m.d1,m.d2].filter(Boolean).forEach(d=>{ const k=iso(segunda(d)); if(!sem[k]) sem[k]=carregar(segunda(d)); }));
+  desfazerUltimo=sem;
+  aplicarAssistenteBase();
+  document.getElementById("assResp").innerHTML+="<button class='btn linha' onclick='desfazerAssistente()'>↶ Desfazer</button>";
+};
+function desfazerAssistente(){
+  if(!desfazerUltimo) return;
+  Object.keys(desfazerUltimo).forEach(k=>{ const p=k.split("-").map(Number); salvar(new Date(p[0],p[1]-1,p[2],12),desfazerUltimo[k]); });
+  desfazerUltimo=null; document.getElementById("assResp").innerHTML="<p class='ok'>Desfeito. A escala voltou como estava.</p>"; desenhar();
+}
+// Ao concluir a edição: grava no histórico o que mudou em cada semana
+const alternarEdicaoBase=alternarEdicao;
+alternarEdicao=function(){
+  if(!editando&&semanaPassada(inicio)){ document.getElementById("avisoModo").textContent="Esta semana já passou. Ela fica só para consulta e não pode ser alterada."; return; }
+  if(editando&&papel==="editor"){
+    const L=[]; Object.keys(fotos).forEach(k=>{ const p=k.split("-").map(Number), d0=new Date(p[0],p[1]-1,p[2],12), antes=fotos[k], depois=carregar(d0); if(JSON.stringify(antes)===JSON.stringify(depois)) return;
+      const lin=[]; EQUIPE.forEach(pe=>{ for(let i=0;i<7;i++) if(JSON.stringify(antes.pessoas[pe.nome][i])!==JSON.stringify(depois.pessoas[pe.nome][i])) lin.push(pe.nome+", "+SIG[i]+": "+textoCel(antes,pe.nome,i)+" → "+textoCel(depois,pe.nome,i)); });
+      if(JSON.stringify(antes.fechado)!==JSON.stringify(depois.fechado)) lin.push("Dias de clube fechado alterados");
+      if((antes.eventos||"")!==(depois.eventos||"")||(antes.obs||"")!==(depois.obs||"")) lin.push("Eventos/observação alterados");
+      L.push({semana:k,antes:antes,depois:depois,descricao:lin.join(NL)||"Alteração",por:meuEmail}); });
+    if(L.length) sb.from("historico").insert(L).then(()=>carregarHistorico().then(desenharHistorico));
+  }
+  alternarEdicaoBase();
+};
+async function carregarHistorico(){
+  const r=await sb.from("historico").select("id,semana,antes,depois,descricao,por,quando").order("quando",{ascending:false}).limit(60);
+  historicoSemana=r.error?[]:r.data;
+}
+function desenharHistorico(){
+  const el=document.getElementById("historicoPainel"); if(!el) return;
+  const k=iso(inicio), l=historicoSemana.filter(x=>x.semana===k).slice(0,10);
+  if(!l.length){ el.innerHTML="<h3>Histórico de mudanças</h3><div style='color:var(--cinza)'>Nenhuma mudança registrada nesta semana.</div>"; return; }
+  el.innerHTML="<h3>Histórico de mudanças</h3><ul class='hist'>"+l.map(x=>{ const q=new Date(x.quando).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+    return "<li><small>"+q+" · "+esc(nomeDe(x.por))+"</small><br>"+esc(x.descricao||"").split(NL).join("<br>")+(papel==="editor"&&x.antes&&!semanaPassada(inicio)?" <button class='btn linha' style='padding:4px 8px' onclick='desfazerHistorico("+x.id+")'>↶ Desfazer</button>":"")+"</li>"; }).join("")+"</ul>";
+}
+function nomeDe(email){ if(email===meuEmail) return meuNome||email; return email||""; }
+async function desfazerHistorico(id){
+  const x=historicoSemana.find(h=>h.id===id); if(!x) return;
+  const p=x.semana.split("-").map(Number), d=new Date(p[0],p[1]-1,p[2],12), agora=carregar(d);
+  salvar(d,x.antes);
+  await sb.from("historico").insert({semana:x.semana,antes:agora,depois:x.antes,descricao:"Desfeito: "+(x.descricao||"").split(NL).join(" / "),por:meuEmail});
+  await carregarHistorico(); desenhar();
+}
+
+// ----- Etapa 4: ir para qualquer semana (passadas só leitura) -----
+function irParaData(v){ if(!v) return; if(editando){ document.getElementById("avisoModo").textContent="Toque em Concluir antes de trocar de semana."; return; } const p=v.split("-").map(Number); inicio=segunda(new Date(p[0],p[1]-1,p[2],12)); carregarTarefas().then(desenhar); }
+const mudarSemanaBase=mudarSemana;
+mudarSemana=function(n){ if(editando&&semanaPassada(new Date(inicio.getTime()+n*864e5))){ document.getElementById("avisoModo").textContent="Semanas que já passaram não podem ser alteradas. Toque em Concluir para consultar."; return; } mudarSemanaBase(n); carregarTarefas().then(()=>{ if(aba==="tarefas") desenharTarefas(); }); };
+
+// ----- Etapa 5: divisão de tarefas, Minhas tarefas e relatório semanal -----
+const LOCAIS=["TÊNIS","TOCTOC","PADARIA","DOCE","PARQUINHO","RESTÔ","SALGADO","CENTRAL","PRODUÇÃO","LARENA","EVENTO"];
+const COLUNAS=["CHECK LIST","1ª TEMP","2ª TEMP","AMOSTRA","CHECK BAR"];
+const RODIZIO_RELATORIO=["Rayssa","Hemilly","Luiz"]; // nº 171 = semana de 14/12/2026 (Rayssa)
+function relatorioDa(seg){ const n=Math.round((segunda(seg).getTime()-new Date(2026,11,14,12).getTime())/(7*864e5)); return {num:171+n,nome:RODIZIO_RELATORIO[((n%3)+3)%3]}; }
+async function carregarTarefas(){
+  if(!entrou) return; const ate=new Date(inicio); ate.setDate(ate.getDate()+6);
+  const r=await sb.from("tarefas").select("dia,local,coluna,pessoa").gte("dia",iso(inicio)).lte("dia",iso(ate));
+  tarefasSemana={}; if(!r.error) r.data.forEach(t=>{ tarefasSemana[t.dia+"|"+t.local+"|"+t.coluna]=t.pessoa; });
+}
+function desenharTarefas(){
+  const v=document.getElementById("vTarefas"); if(!v) return;
+  v.classList.toggle("oculto",aba!=="tarefas");
+  document.getElementById("titSemana3").textContent=document.getElementById("titSemana").textContent;
+  const rel=relatorioDa(inicio); document.getElementById("relatorioSemana").innerHTML="<div class='relat'>📝 <b>Relatório semanal nº "+rel.num+"</b>: "+rel.nome+"</div>";
+  if(diaTar===null||diaTar>6) diaTar=iso(segunda(new Date()))===iso(inicio)?idxDia(new Date()):0;
+  document.getElementById("diasTar").innerHTML=DIAS.map((d,i)=>{ const dt=new Date(inicio); dt.setDate(dt.getDate()+i); return "<button class='"+(i===diaTar?"ativo":"")+"' onclick='diaTar="+i+";desenharTarefas()'>"+SIG[i]+" "+dt.getDate()+"</button>"; }).join("");
+  const dt=new Date(inicio); dt.setDate(dt.getDate()+diaTar); const dia=iso(dt), quem=localStorage.getItem("escalaAP_quem")||"", ro=semanaPassada(inicio);
+  let h="<tr><th>Local</th>"+COLUNAS.map(c=>"<th>"+c+"</th>").join("")+"</tr>";
+  LOCAIS.forEach(l=>{ h+="<tr><td class='l'>"+l+"</td>"+COLUNAS.map(c=>{ const k=dia+"|"+l+"|"+c, val=tarefasSemana[k]||"";
+    if(ro) return "<td"+(val&&val===quem?" class='minha'":"")+">"+esc(val)+"</td>";
+    return "<td"+(val&&val===quem?" class='minha'":"")+"><select onchange=\"salvarTarefa('"+dia+"','"+l+"','"+c+"',this.value)\"><option value=''></option>"+EQUIPE.map(p=>"<option"+(p.nome===val?" selected":"")+">"+p.nome+"</option>").join("")+"</select></td>"; }).join("")+"</tr>"; });
+  document.getElementById("tabTar").innerHTML=h;
+}
+async function salvarTarefa(dia,local,coluna,pessoa){
+  const k=dia+"|"+local+"|"+coluna, st=document.getElementById("tarStatus");
+  const r=pessoa?await sb.from("tarefas").upsert({dia:dia,local:local,coluna:coluna,pessoa:pessoa,por:meuEmail,quando:new Date().toISOString()}):await sb.from("tarefas").delete().match({dia:dia,local:local,coluna:coluna});
+  if(r.error){ st.textContent="Não salvou ("+r.error.message+"). Confira a internet."; return; }
+  if(pessoa) tarefasSemana[k]=pessoa; else delete tarefasSemana[k];
+  st.textContent="Salvo ✓"; desenharTarefas();
+}
+function desenharMinhasTarefas(){
+  const el=document.getElementById("minhasTarefas"); if(!el) return; const quem=localStorage.getItem("escalaAP_quem")||"";
+  if(!quem){ el.innerHTML=""; return; }
+  const l=[]; Object.keys(tarefasSemana).sort().forEach(k=>{ if(tarefasSemana[k]!==quem) return; const q=k.split("|"), p=q[0].split("-").map(Number), d=new Date(p[0],p[1]-1,p[2],12); l.push(SIG[idxDia(d)]+" "+String(p[2]).padStart(2,"0")+"/"+String(p[1]).padStart(2,"0")+": "+q[1]+" – "+q[2]); });
+  const rel=relatorioDa(inicio);
+  el.innerHTML="<div class='bloco'><h3>Minhas tarefas</h3>"+(l.length?"<ul>"+l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"<div style='color:var(--cinza)'>Nenhuma tarefa sua nesta semana no quadro de divisão.</div>")+(rel.nome===quem?"<div class='relat'>📝 Nesta semana o <b>relatório semanal nº "+rel.num+"</b> é seu.</div>":"")+"</div>";
+}
+
+// ----- Etapa 6: alertas novos -----
+const FIM_CLUBE=[20,23,23,24,24,21,17].map(h=>h*60); // até que horas precisa ter nutricionista (seg..dom)
+function sugestoes(s,ant){
+  const out=[];
+  DIAS.forEach((d,i)=>{ if(s.fechado[i]) return; const t=EQUIPE.map(p=>s.pessoas[p.nome][i]).filter(c=>trabalha(c)&&!c.x); if(!t.length) return;
+    const ult=Math.max.apply(null,t.map(saidaRel)); if(ult<FIM_CLUBE[i]) out.push("<b>"+d+"</b>: precisa de nutricionista no clube até "+hm2(FIM_CLUBE[i])+", mas a última pessoa sai às "+hm2(ult)+"."); });
+  EQUIPE.forEach(p=>{ const dom=ant.pessoas[p.nome]?ant.pessoas[p.nome][6]:"", seg=s.pessoas[p.nome][0];
+    if((dom==="DSR"||dom==="FERIADO")&&trabalha(seg)&&!s.fechado[0]) out.push("<b>"+p.nome+"</b> folgou no domingo e trabalha na segunda. Se possível, a folga de domingo continua na segunda."); });
+  EQUIPE.filter(p=>!p.fixo).forEach(p=>{ const a=ant.pessoas[p.nome]?ant.pessoas[p.nome][0]:"", b=s.pessoas[p.nome][0]; if(trabalha(a)&&trabalha(b)&&!s.fechado[0]&&!ant.fechado[0]) out.push("<b>"+p.nome+"</b> trabalha segunda de novo (rodízio das segundas)."); });
+  const fim=new Date(inicio); fim.setDate(fim.getDate()+6);
+  if(fim>=new Date(2027,0,2,0)) DIAS.forEach((d,i)=>{ const dt=new Date(inicio); dt.setDate(dt.getDate()+i); if(dt<new Date(2027,0,2)) return;
+    if(trabalha(s.pessoas["Dayane"][i])) out.push("<b>Dayane</b> estará de licença a partir de 02/01/2027, mas está escalada "+naDia(i)+".");
+    const dn=s.pessoas["Danilo"][i]; if(trabalha(dn)&&dn.s!=="REFEITÓRIO") out.push("<b>Danilo</b> assume o refeitório a partir de 02/01/2027 ("+DIAS[i].toLowerCase()+")."); });
+  return out;
+}
+function desenharSugestoes(){
+  const a=document.getElementById("alertas"); if(!a) return; const old=document.getElementById("sugest"); if(old) old.remove();
+  const l=sugestoes(carregar(inicio),carregar(new Date(inicio.getTime()-7*864e5))); if(!l.length) return;
+  a.insertAdjacentHTML("afterend","<div class='sugest so-tela' id='sugest'><h3>💡 Atenção ("+l.length+")</h3><ul>"+l.map(x=>"<li>"+x+"</li>").join("")+"</ul></div>");
+}
+
+// ----- Etapa 7: WhatsApp só com mudanças, CIENTE e Pedir troca -----
+const resumoMudancasBase=resumoMudancas;
+resumoMudancas=function(){ const t=resumoMudancasBase(); return t?t.replace(location.href.split("#")[0],"Responda *CIENTE* ou toque em Ciente no app:"+NL+location.href.split("#")[0].split("?")[0]):t; };
+async function carregarCientes(){ const r=await sb.from("cientes").select("semana,email,quando"); cientes={}; if(!r.error) r.data.forEach(c=>{ (cientes[c.semana]=cientes[c.semana]||[]).push(c); }); }
+async function darCiente(){ const k=iso(segunda(new Date())); const r=await sb.from("cientes").upsert({semana:k,email:meuEmail,quando:new Date().toISOString()}); if(!r.error){ await carregarCientes(); desenhar(); } }
+function desenharCiente(){
+  const el=document.getElementById("avisoCiente"); if(!el) return; const k=iso(segunda(new Date())), upd=localStorage.getItem("escalaAP_upd_"+k)||"";
+  const meu=(cientes[k]||[]).find(c=>c.email===meuEmail);
+  el.innerHTML=upd&&(!meu||new Date(meu.quando)<new Date(upd))?"<div class='ciente'><b>🔔 A escala desta semana foi atualizada em "+new Date(upd).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+". Confira e confirme.</b><button class='btn cheio' onclick='darCiente()'>Ciente</button></div>":"";
+  const cp=document.getElementById("cientesPainel"); if(!cp) return;
+  if(papel!=="editor"){ cp.style.display="none"; return; }
+  const ks=iso(inicio), u=localStorage.getItem("escalaAP_upd_"+ks)||"", l=(cientes[ks]||[]).filter(c=>!u||new Date(c.quando)>=new Date(u));
+  cp.style.display="block"; cp.innerHTML="<h3>Quem já deu ciente nesta semana</h3>"+(l.length?l.map(c=>esc(nomeDe(c.email))+" <small style='color:var(--cinza)'>"+new Date(c.quando).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+"</small>").join("<br>"):"<div style='color:var(--cinza)'>Ninguém ainda, depois da última mudança.</div>");
+}
+function pedirTroca(){
+  const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
+  const s=carregar(inicio), dt=k=>{const d=new Date(inicio);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+  const t="*Pedido de troca – "+q+"*"+NL+"Semana "+dt(0)+" a "+dt(6)+NL+NL+"Minha escala hoje:"+NL+DIAS.map((d,i)=>"• "+SIG[i]+" "+dt(i)+": "+textoCel(s,q,i)).join(NL)+NL+NL+"Gostaria de trocar: (escreva o dia e o que deseja)";
+  window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank");
+}
+
+// ----- Etapa 8: pôr os turnos na agenda do celular (arquivo .ics) -----
+function baixarAgenda(){
+  const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
+  const s=carregar(inicio), CR=String.fromCharCode(13,10), f=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
+  let ev=[];
+  DIAS.forEach((d,i)=>{ const c=s.pessoas[q][i]; if(s.fechado[i]||!trabalha(c)) return; const dia=new Date(inicio); dia.setDate(dia.getDate()+i);
+    const e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c), ini=new Date(dia.getFullYear(),dia.getMonth(),dia.getDate(),0,e), fim=new Date(dia.getFullYear(),dia.getMonth(),dia.getDate(),0,sa);
+    ev.push(["BEGIN:VEVENT","UID:escalaap-"+q+"-"+iso(dia)+"@minhaescalaap","DTSTAMP:"+f(new Date()),"DTSTART:"+f(ini),"DTEND:"+f(fim),"SUMMARY:Escala AP – "+(c.x||c.s||"Trabalho"),"DESCRIPTION:"+linhaHorario(c),"BEGIN:VALARM","TRIGGER:-PT1H","ACTION:DISPLAY","DESCRIPTION:Turno em 1 hora","END:VALARM","END:VEVENT"].join(CR)); });
+  if(!ev.length){ alertaMinha("Você não tem turnos nesta semana."); return; }
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Escala AP//PT-BR","CALSCALE:GREGORIAN"].concat(ev).concat(["END:VCALENDAR"]).join(CR);
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"})); a.download="escala-"+q+"-"+iso(inicio)+".ics"; document.body.appendChild(a); a.click(); a.remove();
+  alertaMinha("Arquivo da agenda baixado. Abra ele para adicionar os turnos (com lembrete 1 hora antes).");
+}
+function alertaMinha(t){ const el=document.getElementById("minhasTarefas"); if(el) el.insertAdjacentHTML("afterbegin","<div class='relat'>"+esc(t)+"</div>"); }
+
+// a aba Tarefas não fica guardada no aparelho (o site antigo não tem essa aba)
+verAba=function(v){ aba=v; if(v!=="tarefas") localStorage.setItem("escalaAP_aba",v); if(v==="hoje") inicio=segunda(new Date()); desenhar(); window.scrollTo(0,0); };
+
+// ----- junta tudo no desenho da tela -----
+const desenharEtapas=desenhar;
+desenhar=function(){
+  if(editando&&semanaPassada(inicio)) editando=false;
+  desenharEtapas();
+  const ro=semanaPassada(inicio), bt=document.getElementById("btnEditar");
+  if(bt) bt.title=ro?"Semana passada: só consulta":"";
+  if(ro&&!editando) document.getElementById("avisoModo").textContent="📅 Semana que já passou: só para consulta.";
+  const ir=document.getElementById("irData"); if(ir) ir.value=iso(inicio);
+  if(!entrou) return;
+  desenharTarefas(); desenharMinhasTarefas(); desenharSugestoes(); desenharHistorico(); desenharCiente();
+};
+
+// ----- Etapa 9: funciona sem internet (guarda a página no celular) -----
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+
 // Para instalar como aplicativo no celular (Adicionar à tela inicial)
 document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:"https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png",sizes:"300x110",type:"image/png"}]}));
 if(new Date()>=new Date(2026,11,27)) document.getElementById("avisoNatal").style.display="none"; // aviso de Natal some em 27/12
