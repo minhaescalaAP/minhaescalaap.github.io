@@ -583,6 +583,9 @@ function salvar(d,s){ localStorage.setItem(chave(d),JSON.stringify(s)); }
 const trabalha = c => c && typeof c==="object";
 
 // ===== Conferência das regras =====
+// Dias especiais do clube (cartaz oficial de fim de ano): a conferência respeita o horário do dia
+const DIAS_ESPECIAIS={"2026-12-24":{ate:"15:00"},"2026-12-25":{semServico:true},"2026-12-31":{desde:"19:00"},"2027-01-01":{semServico:true}};
+function diaEspecial(i){ const d=new Date(inicio); d.setDate(d.getDate()+i); return DIAS_ESPECIAIS[iso(d)]||null; }
 function conferir(s, ant){
   const erros=[], marca=new Set();
   EQUIPE.forEach(p=>{
@@ -593,7 +596,7 @@ function conferir(s, ant){
     const sem=v.map((c,i)=>(!c&&!s.fechado[i])?DIAS[i].toLowerCase():null).filter(Boolean);
     if(sem.length) erros.push("<b>"+p.nome+"</b> está sem horário definido em: "+sem.join(", ")+".");
     // entrada fora da lista
-    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.semIv&&!s.fechado[i]&&c.sai&&c.sai!==saidaPadrao(c.h)){ erros.push("<b>"+p.nome+"</b> "+naDia(i)+": entra "+ent(c.h)+" e sai "+c.sai+". Pela tabela de batidas, quem entra "+ent(c.h)+" sai às "+saidaPadrao(c.h)+"."); marca.add(p.nome+"|"+i);} });
+    v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.semIv&&!s.fechado[i]&&c.sai&&c.sai!==saidaPadrao(c.h)&&c.sai!==(diaEspecial(i)||{}).ate){ erros.push("<b>"+p.nome+"</b> "+naDia(i)+": entra "+ent(c.h)+" e sai "+c.sai+". Pela tabela de batidas, quem entra "+ent(c.h)+" sai às "+saidaPadrao(c.h)+"."); marca.add(p.nome+"|"+i);} });
     v.forEach((c,i)=>{ if(trabalha(c)&&!c.x&&!c.ok&&!HORARIOS.some(x=>x.v===c.h)&&!s.fechado[i]){ erros.push("<b>"+p.nome+"</b> entra "+ent(c.h)+" "+naDia(i)+". As entradas permitidas são 8h, 9h, 10h, 11h, 12h, 14h, 15h, 16h ou 17h (evento)."); marca.add(p.nome+"|"+i);} });
   });
   // 2. Todo dia com nutricionista (menos dia de clube fechado)
@@ -1247,8 +1250,8 @@ function desenharMinhasTarefas(){
 const FIM_CLUBE=[20,23,23,24,24,21,17].map(h=>h*60); // até que horas precisa ter nutricionista (seg..dom)
 function sugestoes(s,ant){
   const out=[];
-  DIAS.forEach((d,i)=>{ if(s.fechado[i]) return; const t=EQUIPE.map(p=>s.pessoas[p.nome][i]).filter(c=>trabalha(c)&&!c.x); if(!t.length) return;
-    const ult=Math.max.apply(null,t.map(saidaRel)); if(ult<FIM_CLUBE[i]) out.push("<b>"+d+"</b>: precisa de nutricionista no clube até "+hm2(FIM_CLUBE[i])+", mas a última pessoa sai às "+hm2(ult)+"."); });
+  DIAS.forEach((d,i)=>{ if(s.fechado[i]) return; const esp=diaEspecial(i)||{}; if(esp.semServico) return; const fimDia=esp.ate?min(esp.ate):FIM_CLUBE[i]; const t=EQUIPE.map(p=>s.pessoas[p.nome][i]).filter(c=>trabalha(c)&&!c.x); if(!t.length) return;
+    const ult=Math.max.apply(null,t.map(saidaRel)); if(ult<fimDia) out.push("<b>"+d+"</b>: precisa de nutricionista no clube até "+hm2(fimDia)+", mas a última pessoa sai às "+hm2(ult)+"."); });
   EQUIPE.forEach(p=>{ const dom=ant.pessoas[p.nome]?ant.pessoas[p.nome][6]:"", seg=s.pessoas[p.nome][0];
     if((dom==="DSR"||dom==="FERIADO")&&trabalha(seg)&&!s.fechado[0]) out.push("<b>"+p.nome+"</b> folgou no domingo e trabalha na segunda. Se possível, a folga de domingo continua na segunda."); });
   EQUIPE.filter(p=>!p.fixo).forEach(p=>{ const a=ant.pessoas[p.nome]?ant.pessoas[p.nome][0]:"", b=s.pessoas[p.nome][0]; if(trabalha(a)&&trabalha(b)&&!s.fechado[0]&&!ant.fechado[0]) out.push("<b>"+p.nome+"</b> trabalha segunda de novo (rodízio das segundas)."); });
