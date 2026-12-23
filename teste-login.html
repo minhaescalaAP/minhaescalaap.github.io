@@ -501,9 +501,9 @@
   <div id="cfgSync" style="margin:0 0 12px;font-size:14px;color:#3a4256"></div>
   <div class="cfg-lista">
     <button class="cfg-it" id="btnSenha" onclick="abrirSenha(false)"><span class="ic">🔑</span><span>Trocar Minha Senha<small id="cfgSenhaSub">Para quem esqueceu: libere uma nova senha aqui</small></span><span class="seta-cfg">›</span></button>
-    <button class="cfg-it" onclick="ligarAvisos();verAba('fechamento')"><span class="ic">🔔</span><span>Avisos no Celular<small>Receber aviso quando alguém registrar o fechamento</small></span><span class="seta-cfg">›</span></button>
+    <details class="cfg-it como" id="cfgAvisos" ontoggle="if(this.open) desenharCfgAvisos(true)"><summary><span class="ic">🔔</span><span>Avisos no Celular<small id="cfgAvisosSub">Aviso quando alguém registrar o fechamento</small></span></summary><div id="cfgAvisosCorpo"></div></details>
     <button class="cfg-it" onclick="verAba('semana');setTimeout(()=>window.print(),300)"><span class="ic">🖨️</span><span>Imprimir Escala<small>Folha da semana em PDF</small></span><span class="seta-cfg">›</span></button>
-    <details class="cfg-it como"><summary><span class="ic">❔</span><span>Como Funciona<small>Horários, intervalos e regras</small></span></summary>
+    <details class="cfg-it como"><summary><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#24418f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8 1c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17h.01"/></svg></span><span>Ajuda<small>Como o site funciona: horários, ciente, tarefas</small></span></summary>
       <p><b>Horário:</b> entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</p>
       <p><b>Dias especiais:</b> véspera de Natal, Natal, Réveillon e Ano Novo seguem o horário oficial do clube.</p>
       <p><b>Regras:</b> 2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos, Dayane às 8h e nutricionista no clube até o fechamento. Só a coordenação vê os avisos das regras, na hora de editar.</p>
@@ -1403,7 +1403,7 @@ async function desenharFechamento(){
   if(deHoje.length){ const f=deHoje[0]; fh.className="fech-hoje ok"; fh.innerHTML="✅ Fechamento de hoje feito por <b>"+esc(nomeFech(f))+"</b> às "+horaBelem(f.registrado_em)+"."+(deHoje.length>1?" ("+deHoje.length+" registros)":""); }
   else { fh.className="fech-hoje falta"; fh.innerHTML="⏳ O fechamento de hoje ("+dataBR(hoje)+") ainda não foi registrado."; }
   const av=document.getElementById("fechAvisos");
-  if(av) av.innerHTML=("Notification" in window)?(Notification.permission==="granted"?"🔔 Avisos ligados neste aparelho.":"<button class='link-senha' style='margin:0' onclick='ligarAvisos()'>🔔 Ligar avisos neste aparelho</button>"+(/iPhone|iPad/.test(navigator.userAgent)?" (no iPhone, antes adicione o site à Tela de Início)":"")):(/iPhone|iPad/.test(navigator.userAgent)?"🔔 Para receber avisos no iPhone, adicione o site à Tela de Início e abra por lá.":"");
+  if(av) av.innerHTML=("Notification" in window)?(localStorage.getItem("escalaAP_avisosFech")==="nao"?"🔕 Avisos desligados neste aparelho (mude em Configurações).":Notification.permission==="granted"?"🔔 Avisos ligados neste aparelho.":"<button class='link-senha' style='margin:0' onclick='ligarAvisos()'>🔔 Ligar avisos neste aparelho</button>"+(/iPhone|iPad/.test(navigator.userAgent)?" (no iPhone, antes adicione o site à Tela de Início)":"")):(/iPhone|iPad/.test(navigator.userAgent)?"🔔 Para receber avisos no iPhone, adicione o site à Tela de Início e abra por lá.":"");
   const nomesMes=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
   document.getElementById("fechTitMes").textContent=nomesMes[fechMes.getMonth()]+" "+fechMes.getFullYear();
   const dias=new Set(fechLista.map(f=>f.data)), pri=(fechMes.getDay()+6)%7, n=new Date(fechMes.getFullYear(),fechMes.getMonth()+1,0).getDate();
@@ -1733,6 +1733,40 @@ function avisoConcentracao(){
 }
 const desenharDivAutoAntesC3=desenharDivAuto;
 desenharDivAuto=function(){ desenharDivAutoAntesC3(); const el=document.getElementById("divAuto"), ac=el&&el.querySelector(".da-acoes"); if(ac) ac.insertAdjacentHTML("beforebegin",avisoConcentracao()); };
+// ===== Avisos no Celular (23/12 tarde): escolher, confirmar e ver o que está marcado =====
+const AV_CHAVE="escalaAP_avisosFech";
+function estadoAvisos(){
+  const ios=/iPhone|iPad/.test(navigator.userAgent);
+  if(!("Notification" in window)) return {k:"indisp",t:ios?"Indisponível: no iPhone, primeiro adicione o site à Tela de Início e abra por lá":"Este navegador não mostra avisos"};
+  if(Notification.permission==="denied") return {k:"bloq",t:"Bloqueado pelo celular"};
+  if(localStorage.getItem(AV_CHAVE)==="nao") return {k:"nao",t:"Desligado"};
+  if(Notification.permission==="granted") return {k:"sim",t:"Ligado ✓"};
+  return {k:"nao",t:"Desligado (ainda não ativado)"};
+}
+function desenharCfgAvisos(corpo){
+  const e=estadoAvisos(), sub=document.getElementById("cfgAvisosSub"); if(sub) sub.innerHTML="Aviso de fechamento · <b>"+esc(e.t)+"</b>";
+  const c=document.getElementById("cfgAvisosCorpo"); if(!c||!corpo) return;
+  const dis=e.k==="indisp"?" disabled":"";
+  c.innerHTML="<p>Aviso quando alguém registrar o fechamento. Ele chega enquanto o site estiver aberto neste celular, mesmo minimizado. Com o site fechado, não chega.</p>"
+    +"<p>Agora: <b>"+esc(e.t)+"</b></p>"
+    +(e.k==="bloq"?"<p>Para liberar: abra os ajustes do navegador (ou do celular), procure Notificações deste site e escolha Permitir. Depois volte aqui.</p>":"")
+    +"<div style='display:flex;gap:18px;margin:6px 0 10px'><label style='display:flex;align-items:center;gap:8px;margin:0;font-size:15px'><input type='radio' style='width:auto;margin:0' name='avf' value='sim'"+(e.k==="sim"?" checked":"")+dis+"> Ligado</label><label style='display:flex;align-items:center;gap:8px;margin:0;font-size:15px'><input type='radio' style='width:auto;margin:0' name='avf' value='nao'"+(e.k!=="sim"?" checked":"")+dis+"> Desligado</label></div>"
+    +"<button class='btn cheio' onclick='confirmarAvisos()'"+dis+">Confirmar</button><div id='cfgAvisosMsg' style='margin-top:8px;font-size:14px;color:var(--azul)'></div>";
+}
+function confirmarAvisos(){
+  const r=document.querySelector("input[name=avf]:checked"); if(!r) return; const v=r.value;
+  const fim=t=>{ desenharCfgAvisos(true); const m=document.getElementById("cfgAvisosMsg"); if(m) m.textContent=t; if(typeof desenharFechamento==="function"&&aba==="fechamento") desenharFechamento(); };
+  if(v==="nao"){ localStorage.setItem(AV_CHAVE,"nao"); return fim("Pronto: avisos desligados neste celular."); }
+  if(!("Notification" in window)) return fim("Este aparelho não mostra avisos.");
+  if(Notification.permission==="granted"){ localStorage.setItem(AV_CHAVE,"sim"); return fim("Pronto: avisos ligados ✓"); }
+  if(Notification.permission==="denied") return fim("O celular bloqueou os avisos deste site. Veja acima como liberar.");
+  Notification.requestPermission().then(p=>{ if(p==="granted"){ localStorage.setItem(AV_CHAVE,"sim"); fim("Pronto: avisos ligados ✓"); } else fim("O celular não deixou ligar. Veja acima como liberar."); }).catch(()=>fim("Não deu para ligar agora. Tente de novo."));
+}
+ligarAvisos=function(){ if(!("Notification" in window)) return; Notification.requestPermission().then(p=>{ if(p==="granted") localStorage.setItem(AV_CHAVE,"sim"); desenharFechamento(); desenharCfgAvisos(false); }); };
+const avisarFechamentoAntesAv=avisarFechamento;
+avisarFechamento=function(f){ if(localStorage.getItem(AV_CHAVE)==="nao"){ mostrarToast("🔒 Fechamento de "+nomeFech(f)+" · "+dataBR(f.data)+" às "+horaBelem(f.registrado_em)); return; } avisarFechamentoAntesAv(f); };
+const desenharAntesAv=desenhar;
+desenhar=function(){ desenharAntesAv(); desenharCfgAvisos(false); };
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
