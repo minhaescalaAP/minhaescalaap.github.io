@@ -7,7 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Escala AP">
-<link rel="apple-touch-icon" href="https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icone-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
 <link rel="manifest" id="manifesto">
 <title>Escala dos Nutricionistas | Assembleia Paraense</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -915,7 +916,7 @@ desenhar=function(){
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 // Para instalar como aplicativo no celular (Adicionar à tela inicial)
-document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:"https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png",sizes:"300x110",type:"image/png"}]}));
+document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:new URL("icone-192.png",location.href).href,sizes:"192x192",type:"image/png",purpose:"any"},{src:new URL("icone-512.png",location.href).href,sizes:"512x512",type:"image/png",purpose:"any"},{src:new URL("icone-512.png",location.href).href,sizes:"512x512",type:"image/png",purpose:"maskable"}]}));
 if(new Date()>=new Date(2026,11,27)) document.getElementById("avisoNatal").style.display="none"; // aviso de Natal some em 27/12
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
