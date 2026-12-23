@@ -671,7 +671,7 @@ function desenharPrevia(){
 function desenhar(){
   const s=carregar(inicio), ant=carregar(new Date(inicio.getTime()-7*864e5));
   const r=conferir(s,ant);
-  const verRegras=editando||papel==="editor"; if(!verRegras) r.marca.clear(); // avisos de regras só para quem monta a escala
+  const verRegras=editando; if(!verRegras) r.marca.clear(); // avisos de regras só no modo Editar (coordenação)
   const datas=DIAS.map((_,i)=>{const d=new Date(inicio);d.setDate(d.getDate()+i);return d;});
   const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
   const dmes=d=>String(d.getDate()).padStart(2,"0")+" "+d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","").toUpperCase()+".";
@@ -1265,7 +1265,7 @@ function sugestoes(s,ant){
 }
 function desenharSugestoes(){
   const a=document.getElementById("alertas"); if(!a) return; const old=document.getElementById("sugest"); if(old) old.remove();
-  if(papel!=="editor") return;
+  if(papel!=="editor"||!editando) return;
   const l=sugestoes(carregar(inicio),carregar(new Date(inicio.getTime()-7*864e5))); if(!l.length) return;
   a.insertAdjacentHTML("afterend","<div class='sugest so-tela' id='sugest'><h3>💡 Atenção ("+l.length+")</h3><ul>"+l.map(x=>"<li>"+x+"</li>").join("")+"</ul></div>");
 }
