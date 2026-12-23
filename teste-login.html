@@ -2016,6 +2016,83 @@ function arrumarSemanasC7(){
   const q=document.querySelector("#vSemana .quadro"); if(q) q.style.display=naoPub?"none":"";
 }
 const desenharAntesC7=desenhar; desenhar=function(){ desenharAntesC7(); arrumarSemanasC7(); };
+// ===== Correção 4 (23/12 noite): sino com lista de avisos, avatar = Configurações, Atenção sem repetir =====
+let sinoItens=[], sinoMostrados=[], sinoCarregadoEm=0;
+function sinoVisto(){ return localStorage.getItem("escalaAP_sinoVisto")||""; }
+function dmSemana(k){ const a=new Date(k+"T12:00:00"), b=new Date(a); b.setDate(b.getDate()+6); const f=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"); return f(a)+" a "+f(b); }
+async function carregarSino(forcar){
+  if(soSalvo||!meuEmail) return; if(!forcar&&Date.now()-sinoCarregadoEm<60000) return; sinoCarregadoEm=Date.now();
+  const L=[], desde=new Date(Date.now()-14*864e5).toISOString();
+  try{ const r=await sb.from("historico").select("id,semana,depois,descricao,por,quando").gte("quando",desde).order("quando",{ascending:false}).limit(40);
+    if(!r.error) r.data.forEach(x=>{ const t=(x.depois&&x.depois.tipo)||""; if(x.por===meuEmail) return;
+      if(t==="tarefas") L.push({q:x.quando,ic:"✅",tx:"A divisão de tarefas de "+dmSemana(x.semana)+" foi liberada.",ir:"tarefas",sem:x.semana});
+      else if(t==="senha_liberada"||t==="equipe"){ if(papel==="editor") L.push({q:x.quando,ic:"👤",tx:(x.descricao||"").split(NL)[0],ir:"config"}); }
+      else if(t==="ajuste_direto"||!t||x.depois) L.push({q:x.quando,ic:"📅",tx:"A escala de "+dmSemana(x.semana)+" mudou: "+(x.descricao||"").split(NL).slice(0,2).join(" / "),ir:"semana",sem:x.semana}); });
+  }catch(e){}
+  try{ const r=await sb.from("fechamentos").select("data,email,nome,registrado_em").gte("registrado_em",desde).order("registrado_em",{ascending:false}).limit(20);
+    if(!r.error) r.data.filter(f=>f.email!==meuEmail).forEach(f=>L.push({q:f.registrado_em,ic:"🔒",tx:"Fechamento de "+nomeFech(f)+" · "+dataBR(f.data)+" às "+horaBelem(f.registrado_em),ir:"fechamento"}));
+  }catch(e){}
+  if(papel==="editor"){ try{ const r=await sb.from("acessos").select("email,tipo,quando").gte("quando",desde).order("quando",{ascending:false}).limit(20);
+    if(!r.error) r.data.forEach(a=>L.push({q:a.quando,ic:"🔐",tx:(a.tipo==="senha_errada"?"Senha errada com o e-mail de ":"Senha criada por ")+nomeDe(a.email),ir:"config"})); }catch(e){} }
+  sinoItens=L.sort((a,b)=>a.q<b.q?1:-1).slice(0,30); atualizarSinoNum();
+}
+function sinoPendCiente(){ const k=iso(segunda(new Date())), upd=localStorage.getItem("escalaAP_upd_"+k)||""; const meu=(cientes[k]||[]).find(c=>c.email===meuEmail); return !!(upd&&(!meu||new Date(meu.quando)<new Date(upd))); }
+function sinoNaoLidos(){ const v=sinoVisto(); return sinoItens.filter(x=>!v||x.q>v).length+(sinoPendCiente()?1:0); }
+function atualizarSinoNum(){ const pt=document.getElementById("sinoPonto"); if(!pt) return; const n=sinoNaoLidos(); pt.textContent=n>9?"9+":(n||""); pt.style.display=n?"flex":"none"; const s=document.getElementById("btnSino"); if(s) s.setAttribute("aria-label",n?"Avisos, "+n+" novo(s)":"Avisos"); }
+function abrirSino(){
+  let p=document.getElementById("sinoPainel");
+  if(p){ p.remove(); return; }
+  const v=sinoVisto(), li=[];
+  if(sinoPendCiente()) li.push("<li class='novo' onclick=\"fecharSino();verAba('hoje')\"><span class='ic'>🔔</span><div><b>Falta o seu ciente</b><br>A escala desta semana foi atualizada. Toque para conferir e dar ciente.</div></li>");
+  sinoMostrados=sinoItens.slice();
+  sinoMostrados.forEach((x,i)=>li.push("<li class='"+(!v||x.q>v?"novo":"")+"' onclick='irSino("+i+")'><span class='ic'>"+x.ic+"</span><div>"+esc(x.tx)+"<small>"+new Date(x.q).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+"</small></div></li>"));
+  document.body.insertAdjacentHTML("beforeend","<div id='sinoPainel' class='sino-painel' role='dialog' aria-label='Avisos'><div class='sp-top'><b>Avisos</b><button onclick='fecharSino()' aria-label='Fechar'>✕</button></div>"+(li.length?"<ul>"+li.join("")+"</ul>":"<div class='sp-vazio'>Nenhum aviso nos últimos 14 dias.</div>")+"<div class='sp-pe'>Mostra os últimos 14 dias.</div></div>");
+  if(sinoItens.length) localStorage.setItem("escalaAP_sinoVisto",sinoItens[0].q);
+  atualizarSinoNum(); carregarSino(true).then(()=>{ if(document.getElementById("sinoPainel")) atualizarSinoNum(); });
+}
+function fecharSino(){ const p=document.getElementById("sinoPainel"); if(p) p.remove(); }
+function irSino(i){ const x=sinoMostrados[i]; fecharSino(); if(!x) return; if(x.sem){ inicio=segunda(new Date(x.sem+"T12:00:00")); localStorage.setItem("escalaAP_aba",x.ir); aba=x.ir; desenhar(); window.scrollTo(0,0); } else verAba(x.ir); }
+document.addEventListener("click",e=>{ const p=document.getElementById("sinoPainel"); if(p&&!p.contains(e.target)&&!e.target.closest("#btnSino")) fecharSino(); });
+setInterval(()=>{ if(document.visibilityState==="visible") carregarSino(); },120000);
+(function(){ const s=document.getElementById("btnSino"); if(s) s.setAttribute("onclick","abrirSino()");
+  const c=document.getElementById("btnConta"); if(c){ c.title="Configurações"; } })();
+const arrumarVisual_C4=arrumarVisual;
+arrumarVisual=function(){ arrumarVisual_C4.apply(this,arguments); const s=document.getElementById("btnSino"); if(s) s.style.display=meuEmail?"flex":"none"; atualizarSinoNum(); carregarSino(); };
+// Atenção: por semana, sem repetir, com sugestão do que fazer e botão para ver o dia
+function verDiaAtencao(i){ const vis=window.innerWidth>760; let el=null;
+  if(vis){ const tr=document.querySelectorAll("#tabela tr"); el=tr[i+1]; } else { const cs=document.querySelectorAll("#cards .card"); el=cs[i]; }
+  if(!el) return; const y=el.getBoundingClientRect().top+window.scrollY-(vis?140:90); window.scrollTo({top:y,behavior:"smooth"}); el.classList.add("pisca"); setTimeout(()=>el.classList.remove("pisca"),1800); }
+desenharSugestoes=function(){
+  const a=document.getElementById("alertas"); if(!a) return; const old=document.getElementById("sugest"); if(old) old.remove();
+  if(papel!=="editor"||!editando) return;
+  const brutos=sugestoes(carregar(inicio),carregar(new Date(inicio.getTime()-7*864e5)));
+  const txt=h=>h.replace(/<[^>]+>/g,"").trim(), jaErros=new Set([...a.querySelectorAll("li")].map(x=>txt(x.innerHTML))), vistos=new Set(), l=[];
+  const rod=[];
+  brutos.forEach(h=>{ const t=txt(h); if(vistos.has(t)||jaErros.has(t)) return; vistos.add(t); if(/rodízio das segundas/.test(t)){ rod.push(t.split(" trabalha")[0]); return; } l.push(h); });
+  if(rod.length) l.push("<b>"+(rod.length>1?rod.slice(0,-1).join(", ")+" e "+rod[rod.length-1]+"</b> trabalham":rod[0]+"</b> trabalha")+" segunda de novo (rodízio das segundas).");
+  if(!l.length) return;
+  const acao=h=>{ const t=txt(h); let dia=-1; DIAS.forEach((d,i)=>{ if(dia<0&&(t.indexOf(d+":")===0||t.toLowerCase().indexOf(d.toLowerCase())>=0)) dia=i; });
+    let s=""; if(/precisa de nutricionista/.test(t)) s="Sugestão: alguém sair mais tarde (ou entrar mais tarde) nesse dia.";
+    else if(/folgou no domingo/.test(t)){ s="Sugestão: passar a folga para segunda, se der."; dia=0; }
+    else if(/rodízio das segundas/.test(t)){ s="Sugestão: colocar outra pessoa na segunda."; dia=0; }
+    else if(/licença/.test(t)) s="Sugestão: tirar a Dayane desse dia.";
+    else if(/assume o refeitório/.test(t)) s="Sugestão: colocar o Danilo no refeitório.";
+    return (s?"<div class='sug-acao'>"+s+"</div>":"")+(dia>=0?"<button class='btn linha mini' onclick='verDiaAtencao("+dia+")'>Ver o dia</button>":""); };
+  const semErros=!a.classList.contains("ruim");
+  if(semErros){ const h=a.querySelector("h3"); if(h) h.textContent="✓ Regras obrigatórias ok"; const d=a.querySelector("div"); if(d) d.innerHTML="2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos e Dayane às 8h. Abaixo há "+l.length+" ponto(s) de atenção: são recomendações, não erros."; }
+  a.insertAdjacentHTML("afterend","<div class='sugest so-tela' id='sugest'><h3>💡 Atenção · semana de "+dmSemana(iso(inicio))+" ("+l.length+")</h3><div class='sug-sub'>Recomendações para esta semana. Não impedem de concluir.</div><ul>"+l.map(x=>"<li>"+x+acao(x)+"</li>").join("")+"</ul></div>");
+};
+(function(){ const st=document.createElement("style"); st.textContent=".circ .pt{min-width:18px;height:18px;width:auto;padding:0 4px;top:-3px;right:-3px;border-radius:9px;font:800 11px Nunito,system-ui,sans-serif;color:#fff;align-items:center;justify-content:center;box-sizing:border-box}"
+ +".sino-painel{position:fixed;top:64px;right:10px;left:10px;max-width:420px;margin-left:auto;max-height:70vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 12px 40px #0003;z-index:60;color:#1d2433}"
+ +".sino-painel .sp-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #eef0f5;font-size:16px;position:sticky;top:0;background:#fff}"
+ +".sino-painel .sp-top button{border:0;background:none;font-size:18px;cursor:pointer;padding:4px 8px}"
+ +".sino-painel ul{list-style:none;margin:0;padding:0}.sino-painel li{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid #f2f3f7;font-size:14px;cursor:pointer;line-height:1.35}"
+ +".sino-painel li.novo{background:#eef3ff}.sino-painel li .ic{font-size:18px}.sino-painel li small{display:block;color:#6b7280;font-size:12px;margin-top:2px}"
+ +".sino-painel .sp-vazio{padding:20px 16px;color:#6b7280;font-size:14px}.sino-painel .sp-pe{padding:8px 16px;color:#9aa1ad;font-size:12px}"
+ +".sug-sub{color:#6b7280;font-size:13px;margin:-4px 0 6px}.sug-acao{color:#1a3474;font-size:13px;margin-top:3px}.btn.mini{padding:4px 10px;font-size:13px;margin-top:4px}"
+ +".pisca{animation:piscaC4 1.8s}@keyframes piscaC4{0%,60%{box-shadow:0 0 0 3px #f5b400;background:#fff8dc}100%{box-shadow:none}}"
+ +"@media(min-width:761px){.sino-painel{top:74px;right:24px;left:auto;width:400px}}"; document.head.appendChild(st); })();
+
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
