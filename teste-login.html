@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#24418f">
+<meta name="theme-color" content="#1a3474">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Escala AP">
@@ -13,7 +13,7 @@
 <title>Escala dos Nutricionistas | Assembleia Paraense</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Open+Sans:wght@400;600;700&family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --azul:#24418f; --vermelho:#ba272d; --rosa:#e47c7c; --verde:#22a03a;
@@ -212,19 +212,126 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     h2{margin-top:0}
   }
+
+  /* ===== Visual novo 23/12: identidade AP (azul institucional, vermelho só de acento) ===== */
+  :root{--azul:#24418f;--azul-esc:#1a3474;--azulc:#eaf0fb;--ouro:#c9a24a;--verde:#16803c;--verdec:#e3f4e8;--fundo:#f3f5f9;--texto:#14213d;--cinza:#5f6b80;--linha:#e4e8f0;--sombra:0 1px 2px #14213d0d,0 4px 14px #14213d0f;--raio:14px}
+  body{font-family:Nunito,system-ui,sans-serif;background:var(--fundo);color:var(--texto);font-size:15px}
+  h1,h2,h3,.marca{font-family:Raleway,system-ui,sans-serif}
+  svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  header{background:radial-gradient(120% 140% at 100% 0%,#2a4a9c 0%,#1a3474 50%,#122658 100%);border:0;color:#fff;box-shadow:0 2px 10px #12265833}
+  header::after{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,var(--ouro) 30%,var(--ouro) 70%,transparent);opacity:.55}
+  .topo{padding:10px 16px;gap:12px}
+  .logo-ap{width:46px;height:46px;border-radius:50%;background:#f8f4f4;overflow:hidden;flex:none;box-shadow:0 0 0 3px #ffffff33;display:flex;align-items:center;justify-content:center}
+  .logo-ap img{width:100%;height:100%;object-fit:cover;transform:scale(1.18)}
+  .topo .marca{font-weight:800;font-size:18px;letter-spacing:0;text-transform:none;line-height:1.1}
+  .topo .marca small{display:block!important;color:#ffffffcc;font-family:Nunito,system-ui,sans-serif;font-weight:600;font-size:12px;letter-spacing:0}
+  .topo .marca i{display:block;font-style:normal;font-family:Nunito,system-ui,sans-serif;font-weight:700;font-size:9.5px;letter-spacing:.28em;color:#ffffffbb;margin-top:3px;padding-top:3px;border-top:1px solid #c9a24a99}
+  .topo nav{gap:8px}
+  .quem-sou{color:#fff;font-size:14px;font-weight:700;max-width:none}
+  .circ{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ffffff17;border:1px solid #ffffff33;color:#fff;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;position:relative;padding:0}
+  .circ .pt{display:none;position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:#ff4d55;border:2px solid #1a3474}
+  #btnEditar{background:#fff;color:var(--azul);border-radius:99px;font:800 13px Nunito,system-ui,sans-serif;letter-spacing:0;text-transform:none;padding:9px 16px}
+  .btn{font-family:Nunito,sans-serif;font-weight:800;font-size:14px;letter-spacing:0;text-transform:none;border-radius:12px;min-height:44px;padding:10px 16px;color:var(--azul)}
+  .btn.cheio{background:var(--azul);color:#fff;box-shadow:0 3px 10px #24418f33}
+  .btn.linha{background:#fff;border:1.5px solid #cdd6ea;color:var(--azul)}
+  .btn.zap{background:#fff;color:#128c4a;border:1.5px solid #bfe3cd}
+  main{padding:16px 16px 28px}
+  h2{font-family:Raleway,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:var(--texto);text-align:left;font-size:24px;font-weight:800;margin:6px 0 12px}
+  .risco{display:none}
+  .semana b{font-family:Raleway,system-ui,sans-serif;text-transform:none;font-size:16px}
+  .seta{background:#fff;border-color:#d8deea;color:var(--azul)}
+  /* abas: no computador fixas embaixo do cabeçalho; no celular fixas no rodapé */
+  .faixa{background:#fff;border-bottom:1px solid var(--linha);padding:0;justify-content:flex-start;gap:4px;position:sticky;top:68px;z-index:4;max-width:none}
+  .faixa .aba{flex:0 0 auto;background:none!important;color:var(--cinza);opacity:1;border-radius:0;margin:0;padding:14px 16px;font:700 15px Nunito,system-ui,sans-serif;letter-spacing:0;text-transform:none;display:flex;align-items:center;gap:8px;border-bottom:3px solid transparent;transform:none!important}
+  .faixa .aba.ativa{color:var(--azul);border-bottom-color:var(--azul)}
+  @media (min-width:761px){ .faixa{padding-left:max(16px,calc((100vw - 1180px)/2 + 6px))} }
+  @media (max-width:760px){
+    .topo .marca{font-size:16px} .quem-sou{display:none} .topo .marca i{letter-spacing:.14em;white-space:nowrap} .topo{gap:10px;padding:10px 12px}
+    #btnEditar{padding:8px 12px}
+    .faixa{position:fixed;top:auto;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--linha);border-bottom:0;padding:6px 2px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #14213d12;z-index:20}
+    .faixa .aba{flex-direction:column;gap:3px;padding:6px 0;font-size:12px;border:0;justify-content:center}
+    .faixa .aba svg{width:24px;height:24px}
+    .faixa .aba.ativa svg{fill:#24418f1f}
+    main{padding-bottom:96px}
+    #toast{bottom:86px}
+    h2{font-size:22px}
+  }
+  /* cartões e quadros */
+  .bloco,.alertas,.fech-form,.fech-hoje,.fech-item,.card,.previa-dia,.lista-minha .item,.relat,.quadro,.ciente,.sugest,.aviso-acessos,.aviso-offline{border-radius:var(--raio);box-shadow:var(--sombra)}
+  .bloco,.card,.fech-form,.lista-minha .item,.previa-dia,.quadro{background:#fff;border:1px solid #edf0f5}
+  .bloco h3,.alertas h3{font-family:Raleway,system-ui,sans-serif;text-transform:none;letter-spacing:0;font-size:16px;font-weight:800}
+  th{background:var(--azul-esc);font-family:Raleway,system-ui,sans-serif;text-transform:none;letter-spacing:0;font-size:13px}
+  .card .tit{background:var(--azul-esc);font-family:Raleway,system-ui,sans-serif;text-transform:none;letter-spacing:0;font-size:15px}
+  .card .tit.fechado{background:#5f6b80}
+  .card.hoje,.lista-minha .item.hoje{border:2px solid var(--azul)}
+  tr.hoje td{background:#f4f7fd} tr.hoje td.dia{box-shadow:inset 5px 0 0 var(--azul)}
+  .tag-hoje{background:var(--vermelho);font-weight:800}
+  .cel.manha{background:#eaf0fb}.cel.tarde{background:#f1ecfa}.cel.evento{background:#fdf3df}
+  .sub{font-family:Raleway,system-ui,sans-serif;text-transform:none;letter-spacing:0;font-size:19px;font-weight:800;color:var(--texto);margin:22px 2px 10px;display:flex;justify-content:space-between;align-items:baseline}
+  .sub span{font-family:Nunito,system-ui,sans-serif;font-size:13.5px;font-weight:700;color:var(--cinza)}
+  /* Hoje */
+  .ola-hoje{margin:4px 2px 14px}
+  .ola-hoje .ola{font-family:Raleway,system-ui,sans-serif;font-weight:800;font-size:28px}
+  .data-hoje{color:var(--cinza);font-size:14.5px}
+  .card-turno{background:#fff;border-radius:var(--raio);box-shadow:var(--sombra);border:1px solid #edf0f5;border-left:4px solid var(--azul);padding:16px 16px 14px 18px;position:relative;overflow:hidden;margin-bottom:6px}
+  .card-turno.agora{border-left-color:var(--verde)}
+  .card-turno .wm{position:absolute;right:-14px;top:-8px;color:#24418f14}.card-turno .wm svg{width:110px;height:110px;stroke-width:1.2}
+  .tag-dia{display:inline-flex;align-items:center;gap:6px;background:var(--verdec);color:var(--verde);font-weight:800;font-size:13px;padding:4px 10px;border-radius:99px;margin-bottom:10px}
+  .tag-dia svg{width:16px;height:16px}
+  .ct-l{display:flex;gap:14px;position:relative}
+  .qd{width:48px;height:48px;border-radius:12px;background:var(--azul);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.qd svg{width:24px;height:24px}
+  .card-turno.agora .qd{background:var(--verde)}
+  .rot{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--azul);text-transform:uppercase;display:inline-block;padding-bottom:3px;border-bottom:2px solid var(--ouro)}
+  .card-turno h3{margin:6px 0 0;font-size:23px;font-weight:800}
+  .inf{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:15px}.inf span{display:flex;align-items:center;gap:5px}.inf svg{width:17px;height:17px;color:var(--cinza)}
+  .faixa-info{margin-top:14px;background:var(--azulc);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#26355e}
+  .faixa-info svg{width:18px;height:18px}
+  .pessoas{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+  .pessoa{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #edf0f5;box-shadow:var(--sombra);padding:12px 14px}
+  .pessoa .av{width:46px;height:46px;border-radius:50%;background:var(--azulc);color:var(--azul);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:none}
+  .pessoa .pi{flex:1;min-width:0}
+  .pessoa .n{font-size:16px;font-weight:800}
+  .pessoa .h,.pessoa .s{display:flex;align-items:center;gap:5px;font-size:13.5px;color:var(--cinza);font-weight:600;margin-top:3px;text-transform:none;letter-spacing:0;font-family:Nunito,system-ui,sans-serif}
+  .pessoa .h svg,.pessoa .s svg{width:15px;height:15px}
+  .pessoa.folga{background:#fff;color:var(--texto)}
+  .selo{position:static;flex:none;font-size:12.5px;font-weight:800;text-transform:none;letter-spacing:0;padding:6px 11px;border-radius:99px;display:inline-flex;align-items:center;gap:6px}
+  .selo.agora{background:var(--verdec);color:var(--verde)}.selo.agora::before{content:"";width:8px;height:8px;border-radius:50%;background:#22a052}
+  .selo.depois{background:var(--azulc);color:var(--azul)} .selo.saiu{background:#eef1f6;color:var(--cinza)} .selo.folga{background:#eef1f6;color:#4d5870}
+  .natal{position:relative;max-width:none;margin:0 0 14px;border-radius:var(--raio);background:linear-gradient(135deg,#1a3474,#24418f 60%,#ba272d);text-align:left;padding:14px 44px 14px 18px}
+  .natal b{font-family:Raleway,system-ui,sans-serif;font-size:17px;letter-spacing:0;text-transform:none}
+  .natal span{font-size:14px}
+  .fechar-natal{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:14px;cursor:pointer}
+  /* Configurações */
+  .cfg-lista,#cfgChefia>.bloco,#cfgChefia>.aviso-acessos{background:#fff;border-radius:var(--raio);box-shadow:var(--sombra);border:1px solid #edf0f5}
+  .cfg-lista{overflow:hidden}
+  .cfg-it{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-top:1px solid #f0f2f6;background:#fff;font:700 15px Nunito,system-ui,sans-serif;color:var(--texto);text-align:left;cursor:pointer}
+  .cfg-it:first-child{border-top:0}
+  .cfg-it .ic{width:38px;height:38px;border-radius:10px;background:var(--azulc);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+  .cfg-it small{display:block;font-weight:400;color:var(--cinza);font-size:13px}
+  .seta-cfg{margin-left:auto;color:#a8b1c2;font-size:22px}
+  details.como{display:block}.como summary{display:flex;align-items:center;gap:14px;list-style:none;cursor:pointer}.como summary::-webkit-details-marker{display:none}
+  .como p{font-weight:400;color:var(--cinza);font-size:14px;margin:10px 0 0 52px}
+  .sec-tit{font-size:12.5px;font-weight:800;letter-spacing:.1em;color:var(--cinza);margin:24px 4px 10px;text-transform:uppercase}
+  .tag-chefia{font-size:10.5px;background:#fdf3df;color:#b7791f;border-radius:99px;padding:2px 8px;margin-left:6px}
+  #cfgChefia>*{margin-bottom:12px}
+  .ciente{background:#fff;border:1px solid #edf0f5;border-left:4px solid var(--ouro)}
+  .ciente .btn{min-height:40px}
+  .login-caixa{border-radius:18px;box-shadow:var(--sombra)}
+  .login-caixa h2{text-align:center;font-size:22px}
+  body.sem-login .circ{display:none!important}
+  @media print{ header{background:#fff!important;color:#000} header::after{display:none} .topo .marca,.topo .marca small,.topo .marca i{color:#000} #vConfig{display:none!important} body{background:#fff} }
 </style>
 </head>
 <body class="sem-login carregando">
 <header>
   <div class="topo">
-    <img src="https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png" alt="AP">
-    <div class="marca">Escala dos Nutricionistas<small>Assembleia Paraense · 5x2</small></div>
+    <div class="logo-ap"><img src="icone-192.png" alt="AP"></div>
+    <div class="marca"><small>Escala dos</small>Nutricionistas<i>ASSEMBLEIA PARAENSE</i></div>
     <nav>
-      <button class="btn" onclick="window.print()">Imprimir / PDF</button>
-      <button class="btn cheio" id="btnEditar" onclick="alternarEdicao()">Editar</button>
+      <button class="btn cheio" id="btnEditar" onclick="if(aba!=='semana'&&!editando){verAba('semana');} alternarEdicao()">Editar</button>
       <span class="quem-sou" id="quemSou"></span>
-      <button class="btn linha" id="btnSenha" onclick="abrirSenha(false)" title="Trocar minha senha" aria-label="Trocar minha senha">🔑</button>
-      <button class="btn linha" id="btnSair" onclick="sair()">Sair</button>
+      <button class="circ" id="btnSino" onclick="verAba('config')" title="Avisos" aria-label="Avisos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="pt" id="sinoPonto"></span></button>
+      <button class="circ" id="btnConta" onclick="verAba('config')" title="Configurações" aria-label="Configurações">··</button>
     </nav>
   </div>
 </header>
@@ -264,19 +371,20 @@
   </div>
 </div>
 <div class="faixa so-tela">
-  <button class="aba a1" data-v="hoje" onclick="verAba('hoje')"><span>☀</span>Hoje</button>
-  <button class="aba a2" data-v="semana" onclick="verAba('semana')"><span>▦</span>Semana</button>
-  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><span>☺</span>Minha<i class="so-pc"> escala</i></button>
-  <button class="aba a4" data-v="tarefas" onclick="verAba('tarefas')"><span>✓</span>Tarefas</button>
-  <button class="aba a5" data-v="fechamento" onclick="verAba('fechamento')"><span>🔒</span>Fechamento</button>
+  <button class="aba a1" data-v="hoje" onclick="verAba('hoje')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Hoje</button>
+  <button class="aba a2" data-v="semana" onclick="verAba('semana')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semana</button>
+  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Minha<i class="so-pc"> escala</i></button>
+  <button class="aba a4" data-v="tarefas" onclick="verAba('tarefas')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M9 12l2 2 4-4"/></svg>Tarefas</button>
+  <button class="aba a5" data-v="fechamento" onclick="verAba('fechamento')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Fechamento</button>
 </div>
 <main>
 <div id="avisoOffline" class="aviso-offline so-tela" style="display:none"></div>
 <div id="avisoAcessos" class="aviso-acessos so-tela" style="display:none"></div>
-<div class="natal" id="avisoNatal"><b>🎄 Feliz Natal! 🎄</b><span>Que a magia do Natal traga paz, saúde e muita alegria para toda a equipe da Nutrição AP. Boas festas! ✨</span></div>
+<div class="natal" id="avisoNatal"><button class="fechar-natal" onclick="localStorage.setItem('escalaAP_natalVisto','1');this.parentNode.style.display='none'" aria-label="Fechar">✕</button><b>🎄 Feliz Natal! 🎄</b><span>Que a magia do Natal traga paz, saúde e muita alegria para toda a equipe da Nutrição AP. Boas festas! ✨</span></div>
 <div id="avisoCiente"></div>
 <section id="vHoje">
-  <div class="hoje-box"><div class="data">Hoje</div><div class="grande" id="hojeData"></div><div class="relogio" id="hojeRelogio"></div></div>
+  <div class="ola-hoje"><div class="ola" id="olaHoje">Olá 👋</div><div class="data-hoje"><span id="hojeData"></span> · <span id="hojeRelogio"></span></div></div>
+  <div id="cardTurno"></div>
   <div id="hojeConteudo"></div>
   <div class="acoes"><button class="btn zap" onclick="zap('hoje')">Enviar hoje no WhatsApp</button><button class="btn linha" onclick="verAba('semana')">Ver semana inteira</button></div>
 </section>
@@ -341,6 +449,24 @@
   <div class="quadro-tar"><table class="tar" id="tabTar"></table></div>
   <div style="font-size:13px;color:var(--cinza);margin-top:8px" id="tarStatus">Toque num quadradinho e escolha quem faz. Salva sozinho e todo mundo vê.</div>
 </section>
+<section id="vConfig" class="oculto">
+  <h2>Configurações</h2>
+  <div class="cfg-lista">
+    <button class="cfg-it" id="btnSenha" onclick="abrirSenha(false)"><span class="ic">🔑</span><span>Trocar minha senha<small id="cfgSenhaSub">Para quem esqueceu: libere uma nova senha aqui</small></span><span class="seta-cfg">›</span></button>
+    <button class="cfg-it" onclick="ligarAvisos();verAba('fechamento')"><span class="ic">🔔</span><span>Avisos no celular<small>Receber aviso quando alguém registrar o fechamento</small></span><span class="seta-cfg">›</span></button>
+    <button class="cfg-it" onclick="verAba('semana');setTimeout(()=>window.print(),300)"><span class="ic">🖨️</span><span>Imprimir escala<small>Folha da semana em PDF</small></span><span class="seta-cfg">›</span></button>
+    <details class="cfg-it como"><summary><span class="ic">❔</span><span>Como funciona<small>Horários, intervalos e regras</small></span></summary>
+      <p>Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</p>
+      <p>Regras conferidas: 2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos e Dayane às 8h.</p>
+      <p>Sem internet, o site mostra a última escala salva no aparelho e envia o que você mudou quando a internet voltar.</p>
+    </details>
+    <button class="cfg-it" id="btnSair" onclick="sair()"><span class="ic">🚪</span><span>Sair</span><span class="seta-cfg">›</span></button>
+  </div>
+  <div class="so-chefia-bloco">
+    <div class="sec-tit">Coordenação <span class="tag-chefia">SÓ CHEFIA</span></div>
+    <div id="cfgChefia"></div>
+  </div>
+</section>
 <section id="vFechamento" class="oculto">
   <h2>Fechamento</h2><div class="risco"></div>
   <div id="fechHoje" class="fech-hoje"></div>
@@ -359,7 +485,7 @@
 </section>
 </main>
 <div id="toast"></div>
-<footer>Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</footer>
+<footer style="display:none">Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</footer>
 
 <script>
 // ===== Equipe e regras =====
@@ -571,13 +697,13 @@ function desenharExtras(){
     const trab=EQUIPE.filter(p=>trabalha(s.pessoas[p.nome][i])).sort((a,b)=>min(s.pessoas[a.nome][i].h)-min(s.pessoas[b.nome][i].h));
     const fol=EQUIPE.filter(p=>!trabalha(s.pessoas[p.nome][i]));
     // quem ainda está no turno que começou ontem (tarde/evento passa da meia-noite)
-    h+='<div class="sub">Trabalhando hoje ('+trab.length+")</div>";
+    h+='<div class="sub">Trabalhando hoje <span>'+trab.length+(trab.length===1?" pessoa":" pessoas")+'</span></div>';
     h+=trab.length?'<div class="pessoas">'+trab.map(p=>{ const c=s.pessoas[p.nome][i], e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c);
-      const selo=m<e?'<span class="selo depois">Entra '+ent(c.h)+"</span>":m<sa?'<span class="selo agora">● No clube</span>':'<span class="selo saiu">Já saiu</span>';
-      return '<div class="pessoa">'+selo+'<div class="n">'+p.nome+"</div><div class='h'>"+linhaHorario(c)+'</div><div class="s">'+esc(c.s||"")+"</div></div>"; }).join("")+"</div>"
+      const selo=m<e?'<span class="selo depois">Entra '+ent(c.h)+"</span>":m<sa?'<span class="selo agora">No clube</span>':'<span class="selo saiu">Já saiu</span>';
+      return '<div class="pessoa"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+"</div><div class='h'>"+IC.rel+hBR(e)+" às "+hBR(sa)+'</div><div class="s">'+IC.pin+esc(nomeSetor(c.s))+"</div></div>"+selo+"</div>"; }).join("")+"</div>"
       :'<div class="pessoa folga">Ninguém escalado hoje.</div>';
-    if(fol.length) h+='<div class="sub">De folga hoje</div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
-      return '<div class="pessoa folga"><div class="n">'+p.nome+'</div><div class="h">'+(c==="DSR"?"DSR "+numeroDSR(s.pessoas[p.nome],i):c==="FERIADO"?"Folga feriado":"Sem horário definido")+"</div></div>"; }).join("")+"</div>";
+    if(fol.length) h+='<div class="sub">De folga hoje <span>'+fol.length+(fol.length===1?" pessoa":" pessoas")+'</span></div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
+      return '<div class="pessoa folga"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+'</div><div class="h">'+(c==="DSR"?"Folga (DSR "+numeroDSR(s.pessoas[p.nome],i)+")":c==="FERIADO"?"Folga de feriado":"Sem horário definido")+'</div></div><span class="selo folga">Folga</span></div>'; }).join("")+"</div>";
   }
   const ev=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
   if(ev.length) h+='<div class="bloco"><h3>Eventos da semana</h3><ol>'+ev.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol></div>";
@@ -939,6 +1065,7 @@ async function depoisDeEntrar(){
   // Saudação só com nome, sem foto pessoal
   const qs=document.getElementById("quemSou");
   if(qs) qs.textContent=meuNome?("Olá, "+meuNome.split(" ")[0]+" 👋"):meuEmail;
+  const bc=document.getElementById("btnConta"); if(bc) bc.textContent=iniciais(meuNome||meuEmail);
   // Quem já foi reconhecido pelo login não precisa do "Quem é você?"
   const seletor=document.querySelector(".minha-topo");
   if(seletor&&meuNome&&papel!=="editor"&&daEquipeNome(meuNome)) seletor.style.display="none";
@@ -948,7 +1075,7 @@ async function depoisDeEntrar(){
   // Etapa 8: quem é da equipe já entra com a escala dele escolhida (ou pelo link ?eu=Nome)
   const pEu=new URLSearchParams(location.search).get("eu");
   const daEquipe=daEquipeNome(pEu||meuNome);
-  if(daEquipe){ localStorage.setItem("escalaAP_quem",daEquipe.nome); if(pEu||papel!=="editor"){ aba="minha"; } }
+  if(daEquipe){ localStorage.setItem("escalaAP_quem",daEquipe.nome); if(pEu){ aba="minha"; } }
   await Promise.all([carregarCientes(),carregarHistorico(),carregarTarefas()]);
 }
 
@@ -1136,7 +1263,7 @@ function baixarAgenda(){
 function alertaMinha(t){ const el=document.getElementById("minhasTarefas"); if(el) el.insertAdjacentHTML("afterbegin","<div class='relat'>"+esc(t)+"</div>"); }
 
 // a aba Tarefas não fica guardada no aparelho (o site antigo não tem essa aba)
-verAba=function(v){ aba=v; if(v!=="tarefas"&&v!=="fechamento") localStorage.setItem("escalaAP_aba",v); if(v==="hoje") inicio=segunda(new Date()); desenhar(); window.scrollTo(0,0); };
+verAba=function(v){ aba=v; if(v!=="tarefas"&&v!=="fechamento"&&v!=="config") localStorage.setItem("escalaAP_aba",v); if(v==="hoje") inicio=segunda(new Date()); desenhar(); window.scrollTo(0,0); };
 
 // ===== Fechamento: fotos dos termômetros e da porta =====
 let fechMes=null, fechDiaSel=null, fechLista=[], fechNovas={termometros:[],porta:[]};
@@ -1253,12 +1380,72 @@ desenhar=function(){
   desenharTarefas(); desenharMinhasTarefas(); desenharSugestoes(); desenharHistorico(); desenharCiente(); desenharFechamento();
 };
 
+
+// ===== Visual novo (23/12): próximo turno, Configurações, avisos uma vez só =====
+const IC={rel:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',pin:'<svg viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',sol:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',talher:'<svg viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 3c-2 0-3 2-3 6s1 5 3 5v7"/></svg>'};
+function iniciais(n){ n=(n||"").trim(); if(!n) return "··"; const p=n.split(/[\s@.]+/).filter(Boolean); return (p.length>1&&n.indexOf("@")<0?p[0][0]+p[1][0]:n.slice(0,2)).toUpperCase(); }
+function hBR(m){ m=((m%1440)+1440)%1440; const h=Math.floor(m/60), r=m%60; return (h===0?"00":String(h))+"h"+(r?String(r).padStart(2,"0"):""); }
+const SETOR_NOME={"PDV/CENT":"PDV / Centro","PDV/CENT/DEV.":"PDV / Centro / Dev.","PDV/CENT/DIREX":"PDV / Centro / Direx","REFEITÓRIO":"Refeitório","MAJESTIC":"Majestic","BUFF/PDV/CENT":"Buffet / PDV / Centro"};
+function nomeSetor(st){ return SETOR_NOME[st]||st||""; }
+function quemSouEu(){ const d=daEquipeNome(meuNome); if(d) return d.nome; if(papel==="editor"){ const q=localStorage.getItem("escalaAP_quem"); if(q&&daEquipeNome(q)) return q; } return ""; }
+function proximoTurno(nome){
+  const agora=new Date(), m=agora.getHours()*60+agora.getMinutes(), hoje0=new Date(agora); hoje0.setHours(12,0,0,0);
+  const celDia=d=>{ const s=carregar(segunda(d)), i=(d.getDay()+6)%7; if(s.fechado[i]) return {fechado:s.fechado[i]}; return {c:(s.pessoas[nome]||[])[i]}; };
+  // turno de ontem que passa da meia-noite
+  const ontem=new Date(hoje0.getTime()-864e5), co=celDia(ontem).c;
+  if(trabalha(co)&&!co.x){ const sa=saidaRel(co); if(sa>1440&&m<sa-1440) return {agora:true,c:co,dia:ontem,d:-1,sa:sa}; }
+  const hojeC=celDia(hoje0);
+  for(let d=0;d<21;d++){ const dt=new Date(hoje0.getTime()+d*864e5), x=celDia(dt), c=x.c;
+    if(!trabalha(c)) continue;
+    const e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c);
+    if(d===0&&m>=sa) continue;
+    return {agora:d===0&&m>=e,c:c,dia:dt,d:d,e:e,sa:sa,hoje:hojeC}; }
+  return {nada:true,hoje:hojeC};
+}
+function desenharCardTurno(){
+  const el=document.getElementById("cardTurno"); if(!el) return;
+  const ola=document.getElementById("olaHoje"); if(ola) ola.textContent="Olá"+(meuNome?", "+meuNome.split(" ")[0]:"")+" 👋";
+  const nome=quemSouEu(); if(!nome){ el.innerHTML=""; return; }
+  const t=proximoTurno(nome), hj=t.hoje||{}, hc=hj.c;
+  let tag="";
+  if(!t.agora&&!(t.d===0)){ if(hj.fechado) tag='<div class="tag-dia">'+IC.sol+'Clube fechado hoje: '+esc(hj.fechado)+'</div>'; else if(hc==="DSR") tag='<div class="tag-dia">'+IC.sol+'Hoje é sua folga</div>'; else if(hc==="FERIADO") tag='<div class="tag-dia">'+IC.sol+'Hoje é sua folga de feriado</div>'; else if(t.d!==0) tag='<div class="tag-dia">'+IC.sol+'Você não trabalha hoje</div>'; }
+  if(t.nada){ el.innerHTML='<div class="card-turno">'+tag+'<div class="ct-l"><div class="qd">'+IC.cal+'</div><div><div class="rot">Seu próximo turno</div><h3>Ainda não definido</h3><div class="inf">A escala das próximas semanas ainda não foi lançada.</div></div></div></div>'; return; }
+  const c=t.c, dt=t.dia, wd=DIAS[(dt.getDay()+6)%7].toLowerCase(), dd=dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+  const quando=t.agora?"Você está no turno agora":t.d===0?"Hoje, "+wd:t.d===1?"Amanhã, "+wd:wd.charAt(0).toUpperCase()+wd.slice(1)+", "+dd;
+  const e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c);
+  const horas=c.x?esc(c.x):(t.agora?"até "+hBR(sa):hBR(e)+" às "+hBR(sa));
+  let faixa="";
+  if(!c.x&&!c.semIv){ const iv=min(c.iv||(BATIDAS[c.h]?BATIDAS[c.h][0]:hm2(e+INTERVALO_APOS))); faixa="Intervalo "+hBR(iv)+" às "+hBR(iv+60); }
+  if(t.d>=2){ const pulou=[]; for(let k=1;k<t.d;k++){ const d2=new Date(dt.getTime()-k*864e5); const s2=carregar(segunda(d2)), i2=(d2.getDay()+6)%7; if(s2.fechado[i2]){ const f=s2.fechado[i2].toLowerCase(); pulou.push(DIAS[i2]+": "+f.charAt(0).toUpperCase()+f.slice(1)+", clube fechado"); } } if(pulou.length) faixa+=(faixa?" · ":"")+pulou[0]; }
+  el.innerHTML='<div class="card-turno'+(t.agora?" agora":"")+'"><div class="wm">'+IC.talher+'</div>'+tag+'<div class="ct-l"><div class="qd">'+IC.cal+'</div><div><div class="rot">'+(t.agora?"Turno de agora":"Seu próximo turno")+'</div><h3>'+quando+'</h3><div class="inf"><span>'+IC.rel+'<b>'+horas+'</b></span>'+(c.s?'<span>'+IC.pin+esc(nomeSetor(c.s))+'</span>':'')+'</div></div></div>'+(faixa?'<div class="faixa-info">'+IC.info+esc(faixa)+'</div>':'')+'</div>';
+}
+function arrumarVisual(){
+  // Configurações: leva os "bastidores" para fora da tela principal
+  const cfg=document.getElementById("cfgChefia");
+  if(cfg&&!cfg.dataset.ok){ ["avisoAcessos","cientesPainel","historicoPainel","zapPainel"].forEach(id=>{ const x=document.getElementById(id); if(x) cfg.appendChild(x); }); cfg.dataset.ok="1"; }
+  const vc=document.getElementById("vConfig"); if(vc) vc.classList.toggle("oculto",aba!=="config");
+  if(aba==="config"){ ["vHoje","vSemana","vMinha","vTarefas","vFechamento"].forEach(id=>{ const x=document.getElementById(id); if(x) x.classList.add("oculto"); }); }
+  document.querySelectorAll(".so-chefia-bloco").forEach(x=>x.style.display=papel==="editor"?"block":"none");
+  const sub=document.getElementById("cfgSenhaSub"); if(sub) sub.style.display=papel==="editor"?"block":"none";
+  // sino: só a chefia, com ponto vermelho quando tem aviso de acesso novo
+  const av=document.getElementById("avisoAcessos"), sino=document.getElementById("btnSino");
+  if(sino) sino.style.display=papel==="editor"?"flex":"none";
+  const pt=document.getElementById("sinoPonto"); if(pt) pt.style.display=av&&av.style.display!=="none"?"block":"none";
+  // avisos de cima só na tela Hoje
+  const na=document.getElementById("avisoNatal"); if(na) na.style.display=(aba==="hoje"&&!localStorage.getItem("escalaAP_natalVisto")&&new Date()<new Date(2026,11,27))?"block":"none";
+  const ci=document.getElementById("avisoCiente"); if(ci) ci.style.display=(aba==="hoje"||aba==="minha")?"":"none";
+  document.querySelectorAll(".aba").forEach(b=>b.classList.toggle("ativa",b.dataset.v===aba));
+  if(aba==="hoje") desenharCardTurno();
+}
+const desenharAntesVisual=desenhar;
+desenhar=function(){ desenharAntesVisual(); arrumarVisual(); };
+
 // ----- Etapa 9: funciona sem internet (guarda a página no celular) -----
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 // Para instalar como aplicativo no celular (Adicionar à tela inicial)
 document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:new URL("icone-192.png",location.href).href,sizes:"192x192",type:"image/png",purpose:"any"},{src:new URL("icone-512.png",location.href).href,sizes:"512x512",type:"image/png",purpose:"any"},{src:new URL("icone-512.png",location.href).href,sizes:"512x512",type:"image/png",purpose:"maskable"}]}));
-if(new Date()>=new Date(2026,11,27)) document.getElementById("avisoNatal").style.display="none"; // aviso de Natal some em 27/12
+// aviso de Natal: some em 27/12 ou quando a pessoa fecha (ver arrumarVisual)
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
