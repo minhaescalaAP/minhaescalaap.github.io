@@ -233,12 +233,13 @@
   <div class="login-caixa">
     <h2>Escala da Nutrição AP</h2>
     <div class="login-form">
-      <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha agora (pelo menos 6 letras ou números) e toque em Entrar.</p>
+      <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha agora e toque em Entrar. Dica: 6 números fáceis de lembrar (não use a senha do banco).</p>
       <input id="loginEmail" type="email" autocomplete="username" inputmode="email" placeholder="seu e-mail" onkeydown="if(event.key==='Enter') document.getElementById('loginSenha').focus()">
       <div class="campo-senha"><input id="loginSenha" type="password" autocomplete="current-password" placeholder="sua senha" onkeydown="if(event.key==='Enter') entrarComSenha()"><button type="button" class="ver-senha" onclick="verSenha('loginSenha',this)">mostrar</button></div>
       <button class="btn cheio" id="btnEntrar" onclick="entrarComSenha()">Entrar</button>
       <div class="ou">esqueceu a senha?</div>
       <button class="btn linha" id="btnLink" onclick="pedirLink()">Receber link no e-mail</button>
+      <div class="ou" style="margin-top:10px">Não chegou o e-mail ou precisa de ajuda? Fale com a coordenação da nutrição.</div>
     </div>
     <div id="loginMsg">Carregando…</div>
   </div>
