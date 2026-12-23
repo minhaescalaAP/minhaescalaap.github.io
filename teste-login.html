@@ -365,6 +365,8 @@
   .leg-fech{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--cinza);margin:-6px 0 12px} .leg-fech span{display:inline-flex;align-items:center;gap:4px} .leg-fech span::before{content:"";width:12px;height:12px;border-radius:4px;border:1px solid var(--linha);display:inline-block}
   .leg-fech .l-ok::before{background:#e9f7ee;border-color:#9fd5b0} .leg-fech .l-pend::before{background:#fdecec;border-color:#e8a3a5} .leg-fech .l-hj::before{border:2px solid var(--vermelho)} .leg-fech .l-fch::before{background:#eef0f4} .leg-fech .l-fut::before{opacity:.4}
   .leg-siglas{font-size:13px;color:var(--cinza);background:#f4f6fb;border-radius:12px;padding:10px 12px;margin:10px 0;line-height:1.5}
+  .mini-vid{display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;background:#eef2fb;color:var(--azul);font-size:22px;text-decoration:none;vertical-align:top;text-align:center;line-height:1.1}
+  .mini-vid small{font-size:10px;font-weight:700;margin-top:2px} .mini-vid.apagado{background:#f1f1f3;color:var(--cinza);cursor:default;font-size:16px} .mini-vid.apagado small{font-weight:600;padding:0 3px}
 </style>
 </head>
 <body class="sem-login carregando">
@@ -529,8 +531,8 @@
   <div id="fechHoje" class="fech-hoje"></div>
   <div class="fech-form">
     <h3>Registrar Fechamento</h3>
-    <div class="fech-foto"><label class="btn linha" for="fotoTerm">🌡️ Foto dos termômetros</label><input type="file" id="fotoTerm" accept="image/*" capture="environment" multiple onchange="escolherFotos('termometros',this)"><span id="prevTerm"></span></div>
-    <div class="fech-foto"><label class="btn linha" for="fotoPorta">🚪 Foto da porta trancada</label><input type="file" id="fotoPorta" accept="image/*" capture="environment" multiple onchange="escolherFotos('porta',this)"><span id="prevPorta"></span></div>
+    <div class="fech-foto"><label class="btn linha" for="fotoTerm">🌡️ Foto do termômetro e cooler</label><input type="file" id="fotoTerm" accept="image/*" capture="environment" multiple onchange="escolherFotos('termometros',this)"><span id="prevTerm"></span></div>
+    <div class="fech-foto"><label class="btn linha" for="fotoPorta">🚪 Foto ou vídeo da porta trancada</label><input type="file" id="fotoPorta" accept="image/*,video/*" multiple onchange="escolherFotos('porta',this)"><span id="prevPorta"></span></div>
     <textarea id="fechObs" placeholder="Observação (opcional)"></textarea>
     <button class="btn cheio" id="btnFech" onclick="enviarFechamento()">Enviar fechamento</button>
     <div id="fechMsg" style="margin-top:8px;font-size:14px;color:var(--azul)"></div>
@@ -1365,19 +1367,19 @@ async function escolherFotos(tipo,inp){
 }
 function mostrarPrevias(){
   [["termometros","prevTerm"],["porta","prevPorta"]].forEach(([t,id])=>{ const el=document.getElementById(id); if(!el) return;
-    el.innerHTML=fechNovas[t].map((b,i)=>"<img class='mini' src='"+URL.createObjectURL(b)+"' title='Tocar para tirar' onclick=\"fechNovas['"+t+"'].splice("+i+",1);mostrarPrevias()\">").join(""); });
+    el.innerHTML=fechNovas[t].map((b,i)=>miniPrevia(b,t,i)).join(""); });
 }
 async function enviarFechamento(){
   const m=document.getElementById("fechMsg"), b=document.getElementById("btnFech");
-  if(!fechNovas.termometros.length||!fechNovas.porta.length){ m.style.color="var(--vermelho)"; m.textContent="Tire pelo menos uma foto dos termômetros e uma da porta trancada."; return; }
+  if(!fechNovas.termometros.length||!fechNovas.porta.length){ m.style.color="var(--vermelho)"; m.textContent="Mande pelo menos uma foto do termômetro e cooler e uma foto ou vídeo da porta trancada."; return; }
   if(navigator.onLine===false||soSalvo){ m.style.color="var(--vermelho)"; m.textContent="Sem internet agora. As fotos continuam aqui: toque em Enviar de novo quando tiver sinal."; return; }
-  b.disabled=true; m.style.color="var(--azul)"; m.textContent="Enviando fotos…";
+  b.disabled=true; m.style.color="var(--azul)"; m.textContent="Enviando…";
   const data=fechAlvo||hojeBelem(), fotos=[];
   try{
     for(const t of ["termometros","porta"]) for(let i=0;i<fechNovas[t].length;i++){
-      const cam=data+"/"+Date.now()+"-"+t+"-"+i+".jpg";
-      const up=await sb.storage.from("fechamentos").upload(cam,fechNovas[t][i],{contentType:"image/jpeg"});
-      if(up.error) throw up.error; fotos.push({tipo:t,caminho:cam});
+      const arq=fechNovas[t][i], vid=ehVideo(arq), cam=data+"/"+Date.now()+"-"+t+"-"+i+"."+(vid?extVideo(arq):"jpg");
+      await subirArquivo(cam,arq,vid?(arq.type||"video/mp4"):"image/jpeg",m,vid);
+      fotos.push(vid?{tipo:t,caminho:cam,video:true,seg:arq._seg||null}:{tipo:t,caminho:cam});
     }
     const r=await sb.from("fechamentos").insert({data:data,email:meuEmail,nome:meuNome||"",fotos:fotos,obs:document.getElementById("fechObs").value.trim()||null});
     if(r.error) throw r.error;
@@ -1398,7 +1400,7 @@ async function pegarUrls(caminhos){
 }
 function htmlFech(f){
   return "<div class='fech-item'><b>🔒 Fechamento de "+esc(nomeFech(f))+"</b> · "+dataBR(f.data)+" às "+horaBelem(f.registrado_em)+(f.obs?"<div style='margin-top:4px'>"+esc(f.obs)+"</div>":"")+
-    "<div class='fotos'>"+(f.fotos||[]).map(x=>urlFoto[x.caminho]?"<a href='"+urlFoto[x.caminho]+"' target='_blank'><img class='mini' src='"+urlFoto[x.caminho]+"' alt='"+(x.tipo==="porta"?"porta":"termômetros")+"'></a>":"<span class='mini' style='display:inline-flex;align-items:center;justify-content:center;font-size:11px'>"+(x.tipo==="porta"?"🚪":"🌡️")+"</span>").join("")+"</div></div>";
+    "<div class='fotos'>"+(f.fotos||[]).map(x=>miniFech(x,f)).join("")+"</div></div>";
 }
 async function desenharFechamento(){
   const v=document.getElementById("vFechamento"); if(!v) return; v.classList.toggle("oculto",aba!=="fechamento"); if(aba!=="fechamento") return;
@@ -1752,7 +1754,7 @@ function desenharCfgAvisos(corpo){
   const e=estadoAvisos(), sub=document.getElementById("cfgAvisosSub"); if(sub) sub.innerHTML="Aviso de fechamento · <b>"+esc(e.t)+"</b>";
   const c=document.getElementById("cfgAvisosCorpo"); if(!c||!corpo) return;
   const dis=e.k==="indisp"?" disabled":"";
-  c.innerHTML="<p>Aviso quando alguém registrar o fechamento. Ele chega enquanto o site estiver aberto neste celular, mesmo minimizado. Com o site fechado, não chega.</p>"
+  c.innerHTML="<p>Aviso quando alguém registrar o fechamento. Por enquanto ele só aparece com o site aberto na tela. Com o site minimizado ou fechado, não chega (no iPhone o celular pausa o site).</p>"
     +"<p>Agora: <b>"+esc(e.t)+"</b></p>"
     +(e.k==="bloq"?"<p>Para liberar: abra os ajustes do navegador (ou do celular), procure Notificações deste site e escolha Permitir. Depois volte aqui.</p>":"")
     +"<div style='display:flex;gap:18px;margin:6px 0 10px'><label style='display:flex;align-items:center;gap:8px;margin:0;font-size:15px'><input type='radio' style='width:auto;margin:0' name='avf' value='sim'"+(e.k==="sim"?" checked":"")+dis+"> Ligado</label><label style='display:flex;align-items:center;gap:8px;margin:0;font-size:15px'><input type='radio' style='width:auto;margin:0' name='avf' value='nao'"+(e.k!=="sim"?" checked":"")+dis+"> Desligado</label></div>"
@@ -1794,9 +1796,9 @@ function arrumarFormFech(){
   const b=document.getElementById("btnFech"); if(!b) return;
   const ok=fechNovas.termometros.length&&fechNovas.porta.length;
   b.disabled=!ok; b.style.opacity=ok?"":"0.5";
-  const falta=[]; if(!fechNovas.termometros.length) falta.push("dos termômetros"); if(!fechNovas.porta.length) falta.push("da porta trancada");
+  const falta=[]; if(!fechNovas.termometros.length) falta.push("a foto do termômetro e cooler"); if(!fechNovas.porta.length) falta.push("a foto ou vídeo da porta trancada");
   let dica=document.getElementById("fechFalta"); if(!dica){ b.insertAdjacentHTML("beforebegin","<div id='fechFalta' style='font-size:13px;color:var(--cinza);margin:4px 0 6px'></div>"); dica=document.getElementById("fechFalta"); }
-  dica.textContent=ok?"":"Para enviar, falta a foto "+falta.join(" e a foto ")+".";
+  dica.textContent=ok?"":"Para enviar, falta "+falta.join(" e ")+".";
   let box=document.getElementById("fechAlvoBox"); if(!box){ dica.insertAdjacentHTML("beforebegin","<div id='fechAlvoBox' style='margin:6px 0'></div>"); box=document.getElementById("fechAlvoBox"); }
   const pend=pendentesFech(); if(fechAlvo&&pend.indexOf(fechAlvo)<0) fechAlvo=null;
   box.innerHTML=pend.length?"<label style='font-size:14px'>Fechamento de: <select onchange='fechAlvo=this.value||null;arrumarFormFech()' style='width:auto;display:inline-block'><option value=''>Hoje ("+dataBR(hojeBelem())+")</option>"+pend.map(k=>"<option value='"+k+"'"+(k===fechAlvo?" selected":"")+">"+SIG[idxDia(dDe(k))]+" "+dataBR(k)+" (ficou pendente)</option>").join("")+"</select></label>"
@@ -1900,6 +1902,49 @@ function arrumarNomes(){
   if(lm&&!document.getElementById("legMinha")) lm.insertAdjacentHTML("afterend","<div id='legMinha' class='leg-siglas'>"+LEG_DSR+"</div>");
 }
 const desenharAntesC8=desenhar; desenhar=function(){ desenharAntesC8(); arrumarNomes(); };
+// ===== Fechamento (23/12 noite): vídeo da porta trancada e "Termômetro e cooler" =====
+const VID_SEG=15, VID_MAX=50*1024*1024, VID_DIAS=30; // vídeo: até 15 s e 50 MB; apagado sozinho depois de 30 dias
+function ehVideo(f){ return !!f&&/^video\//.test(f.type||"")||/\.(mp4|mov|m4v|webm|3gp)$/i.test((f&&f.name)||""); }
+function extVideo(f){ const m=((f.name||"").match(/\.(mp4|mov|m4v|webm|3gp)$/i)||[])[1]; if(m) return m.toLowerCase(); return /webm/.test(f.type)?"webm":/quicktime/.test(f.type)?"mov":"mp4"; }
+function duracaoVideo(f){ return new Promise(res=>{ const v=document.createElement("video"), u=URL.createObjectURL(f); let ok=false; const fim=d=>{ if(ok) return; ok=true; URL.revokeObjectURL(u); res(d); };
+  v.preload="metadata"; v.muted=true; v.onloadedmetadata=()=>fim(isFinite(v.duration)?v.duration:null); v.onerror=()=>fim(null); setTimeout(()=>fim(null),6000); v.src=u; }); }
+function mb(n){ return (n/1048576).toFixed(n<10485760?1:0).replace(".",",")+" MB"; }
+escolherFotos=async function(tipo,inp){
+  const m=document.getElementById("fechMsg"), avisar=t=>{ if(m){ m.style.color="var(--vermelho)"; m.textContent=t; } };
+  if(m) m.textContent="";
+  for(const f of Array.from(inp.files||[])){
+    if(ehVideo(f)){
+      if(tipo!=="porta"){ avisar("Vídeo só na porta trancada. Para o termômetro e cooler, mande foto."); continue; }
+      if(f.size>VID_MAX){ avisar("Esse vídeo tem "+mb(f.size)+" e o limite é 50 MB. Grave de novo, com até 15 segundos."); continue; }
+      const seg=await duracaoVideo(f);
+      if(seg&&seg>VID_SEG+0.9){ avisar("Esse vídeo tem "+Math.round(seg)+" segundos e o limite é 15. Grave de novo, mais curto."); continue; }
+      f._seg=seg?Math.round(seg):null; fechNovas[tipo].push(f);
+    } else fechNovas[tipo].push(await encolherFoto(f));
+  }
+  inp.value=""; mostrarPrevias();
+};
+function miniPrevia(b,t,i){
+  const tirar=" title='Tocar para tirar' onclick=\"fechNovas['"+t+"'].splice("+i+",1);mostrarPrevias()\"";
+  return ehVideo(b)?"<span class='mini mini-vid'"+tirar+">🎬<small>"+(b._seg?b._seg+" s":"vídeo")+"</small></span>":"<img class='mini' src='"+URL.createObjectURL(b)+"'"+tirar+">";
+}
+async function subirArquivo(cam,arq,tipo,m,vid){
+  const ses=(await sb.auth.getSession()).data.session; if(!ses) throw new Error("entre de novo no site");
+  await new Promise((res,rej)=>{ const x=new XMLHttpRequest();
+    x.open("POST",SB_URL+"/storage/v1/object/fechamentos/"+cam.split("/").map(encodeURIComponent).join("/"));
+    x.setRequestHeader("Authorization","Bearer "+ses.access_token); x.setRequestHeader("apikey",SB_CHAVE); x.setRequestHeader("Content-Type",tipo); x.setRequestHeader("x-upsert","false");
+    if(vid&&m) x.upload.onprogress=e=>{ if(e.lengthComputable) m.textContent="Enviando vídeo… "+Math.round(e.loaded*100/e.total)+"% ("+mb(e.loaded)+" de "+mb(e.total)+")"; };
+    x.onload=()=>{ if(x.status>=200&&x.status<300) return res(); let t=""; try{ t=JSON.parse(x.responseText).message||""; }catch(e){} rej(new Error(/maximum allowed size|too large/i.test(t)?"arquivo grande demais":t||("erro "+x.status))); };
+    x.onerror=()=>rej(new Error("a internet caiu no meio do envio")); x.send(arq); });
+  if(vid&&m) m.textContent="Vídeo enviado ✓ Terminando…";
+}
+function videoVencido(f){ return f&&f.registrado_em&&(Date.now()-new Date(f.registrado_em).getTime())>VID_DIAS*864e5; }
+function miniFech(x,f){
+  if(x.video){
+    if(videoVencido(f)||(x.caminho in urlFoto&&!urlFoto[x.caminho])) return "<span class='mini mini-vid apagado'>🎬<small>vídeo apagado após 30 dias</small></span>";
+    return urlFoto[x.caminho]?"<a class='mini mini-vid' href='"+urlFoto[x.caminho]+"' target='_blank'>▶<small>vídeo"+(x.seg?" "+x.seg+" s":"")+"</small></a>":"<span class='mini mini-vid'>🎬<small>vídeo</small></span>";
+  }
+  return urlFoto[x.caminho]?"<a href='"+urlFoto[x.caminho]+"' target='_blank'><img class='mini' src='"+urlFoto[x.caminho]+"' alt='"+(x.tipo==="porta"?"porta":"termômetro e cooler")+"'></a>":"<span class='mini' style='display:inline-flex;align-items:center;justify-content:center;font-size:11px'>"+(x.tipo==="porta"?"🚪":"🌡️")+"</span>";
+}
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
