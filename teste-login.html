@@ -364,6 +364,7 @@
   .cal button.fch{background:#eef0f4;color:#8a92a6} .cal button.fut{opacity:.4;cursor:default}
   .leg-fech{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--cinza);margin:-6px 0 12px} .leg-fech span{display:inline-flex;align-items:center;gap:4px} .leg-fech span::before{content:"";width:12px;height:12px;border-radius:4px;border:1px solid var(--linha);display:inline-block}
   .leg-fech .l-ok::before{background:#e9f7ee;border-color:#9fd5b0} .leg-fech .l-pend::before{background:#fdecec;border-color:#e8a3a5} .leg-fech .l-hj::before{border:2px solid var(--vermelho)} .leg-fech .l-fch::before{background:#eef0f4} .leg-fech .l-fut::before{opacity:.4}
+  .leg-siglas{font-size:13px;color:var(--cinza);background:#f4f6fb;border-radius:12px;padding:10px 12px;margin:10px 0;line-height:1.5}
 </style>
 </head>
 <body class="sem-login carregando">
@@ -1876,6 +1877,29 @@ autorizarAuto=async function(){
   desenharTarefas(); desenharHistorico(); desenharMinhasTarefas();
   msg().textContent="Pronto! A equipe já vê a divisão.";
 };
+// ===== Correção 8 (23/12 tarde): nomes completos, DSR explicado e horário com "intervalo" =====
+SETOR_NOME["PDV/CENT"]="Ponto de Venda / Centrais"; SETOR_NOME["PDV/CENT/DEV."]="Ponto de Venda / Centrais / Dev."; SETOR_NOME["PDV/CENT/DIREX"]="Ponto de Venda / Centrais / Direx"; SETOR_NOME["BUFF/PDV/CENT"]="Buffet / Ponto de Venda / Centrais";
+function hLeg(t){ const p=String(t).trim().split(":"); const h=p[0], m=p[1]&&p[1]!=="00"?p[1]:""; return (h.length<2&&h==="0"?"00":h)+"h"+m; }
+function horarioLegivel(t){ // "8 – 11/12 – 17:24" -> "8h–11h · intervalo · 12h–17h24"
+  let m=String(t).match(/^(\d{1,2}(?::\d\d)?) – (\d{1,2}(?::\d\d)?)\/(\d{1,2}(?::\d\d)?) – (\d{1,2}:\d\d)$/);
+  if(m) return hLeg(m[1])+"–"+hLeg(m[2])+" · intervalo · "+hLeg(m[3])+"–"+hLeg(m[4]);
+  m=String(t).match(/^(\d{1,2}(?::\d\d)?) – (\d{1,2}:\d\d)$/); if(m) return hLeg(m[1])+"–"+hLeg(m[4]||m[2])+" (sem intervalo)";
+  return t;
+}
+const LEG_DSR="<b>DSR</b> = Descanso Semanal Remunerado, a folga da semana. Cada pessoa tem 2 por semana: <b>DSR 1</b> é a primeira folga e <b>DSR 2</b> a segunda.";
+function arrumarNomes(){
+  if(editando) return;
+  ["listaMinha","cards"].forEach(id=>{ const box=document.getElementById(id); if(!box) return;
+    box.querySelectorAll(".cel").forEach(c=>{ const h=c.querySelector(".hor"), st=c.querySelector(".set");
+      if(h&&!h.dataset.leg){ h.dataset.leg="1"; if(c.classList.contains("dsr")) h.textContent=h.textContent+" · folga da semana"; else h.textContent=horarioLegivel(h.textContent); }
+      if(st&&!st.dataset.leg){ st.dataset.leg="1"; st.textContent=nomeSetor(st.textContent.trim()); } }); });
+  const tb=document.getElementById("tabela"); if(tb) tb.querySelectorAll(".set").forEach(st=>{ st.title=nomeSetor(st.textContent.trim()); });
+  const q=document.querySelector("#vSemana .quadro");
+  if(q&&!document.getElementById("legSemana")) (document.getElementById("cards")||q).insertAdjacentHTML("afterend","<div id='legSemana' class='leg-siglas so-tela'><b>Siglas:</b> PDV = Ponto de Venda · CENT = Centrais · BUFF = Buffet.<br>"+LEG_DSR+"</div>");
+  const lm=document.getElementById("listaMinha");
+  if(lm&&!document.getElementById("legMinha")) lm.insertAdjacentHTML("afterend","<div id='legMinha' class='leg-siglas'>"+LEG_DSR+"</div>");
+}
+const desenharAntesC8=desenhar; desenhar=function(){ desenharAntesC8(); arrumarNomes(); };
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
