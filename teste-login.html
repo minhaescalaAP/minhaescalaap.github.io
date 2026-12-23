@@ -938,7 +938,7 @@ function abrirSenha(primeira){
   document.getElementById("caixaSenha").style.display="flex"; document.getElementById("novaSenha").focus();
   const lb=document.getElementById("liberarBox"); lb.style.display=(!primeira&&papel==="editor")?"block":"none"; document.getElementById("liberarMsg").textContent="";
   if(lb.style.display==="block"){ const L=Object.keys(nomesPorEmail).filter(e=>e!==(meuEmail||"").toLowerCase()).sort((a,b)=>nomesPorEmail[a].localeCompare(nomesPorEmail[b]));
-    document.getElementById("liberarQuem").innerHTML="<option value=''>Escolha a pessoa…</option>"+L.map(e=>"<option value=\""+esc(e)+"\">"+esc(nomesPorEmail[e])+" ("+esc(e)+")</option>").join(""); }
+    document.getElementById("liberarQuem").innerHTML="<option value=''>Escolha a pessoa…</option>"+L.map(e=>"<option value=\""+esc(e)+"\">"+esc(nomesPorEmail[e])+(nomesPorEmail[e]==="Administrador"?"":" ("+esc(e)+")")+"</option>").join(""); }
 }
 async function liberarSenha(){
   const e=document.getElementById("liberarQuem").value, m=document.getElementById("liberarMsg");
