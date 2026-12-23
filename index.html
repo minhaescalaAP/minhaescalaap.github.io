@@ -338,6 +338,7 @@ function celula(p,i,s,erro){
 function desenhar(){
   const s=carregar(inicio), ant=carregar(new Date(inicio.getTime()-7*864e5));
   const r=conferir(s,ant);
+  const verRegras=editando; if(!verRegras) r.marca.clear(); // avisos de regras só no modo Editar
   const datas=DIAS.map((_,i)=>{const d=new Date(inicio);d.setDate(d.getDate()+i);return d;});
   const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
   const dmes=d=>String(d.getDate()).padStart(2,"0")+" "+d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","").toUpperCase()+".";
@@ -373,6 +374,7 @@ function desenhar(){
   // Alertas
   const a=document.getElementById("alertas");
   a.className="alertas "+(r.erros.length?"ruim":"ok");
+  a.style.display=verRegras?"":"none";
   a.innerHTML=r.erros.length?"<h3>⚠ "+r.erros.length+" problema"+(r.erros.length>1?"s":"")+" na escala</h3><ul>"+r.erros.map(e=>"<li>"+e+"</li>").join("")+"</ul>"
     :"<h3>✓ Escala dentro das regras</h3><div>2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos e Dayane às 8h.</div>";
 
