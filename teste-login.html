@@ -359,6 +359,7 @@
   .da-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .da-acoes .btn{flex:1 1 180px}
   #daMsg{font-size:13.5px;color:var(--cinza);margin-top:8px;min-height:18px}
+  .trava{font-size:12px;margin-right:3px} .trava-txt{font-size:12px;color:var(--cinza);margin-top:4px}
 </style>
 </head>
 <body class="sem-login carregando">
@@ -686,7 +687,7 @@ function desenhar(){
   const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
   const dmes=d=>String(d.getDate()).padStart(2,"0")+" "+d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","").toUpperCase()+".";
   document.getElementById("titSemana").textContent="Semana do dia "+dm(datas[0])+" a "+dm(datas[6]);
-  document.getElementById("avisoModo").textContent=editando?"Modo edição: escolha o horário de cada pessoa e o setor. Para Natal ou outro dia com o clube fechado, escreva o nome do feriado embaixo do dia. A equipe só vê quando você tocar em Concluir.":"";
+  document.getElementById("avisoModo").textContent=editando?"Modo edição: escolha o horário de cada pessoa e o setor. Para Natal ou outro dia com o clube fechado, escreva o nome do feriado embaixo do dia. A equipe só vê quando você tocar em Concluir. Dias que já passaram ficam travados 🔒.":"";
   document.getElementById("btnEditar").textContent=editando?"Concluir":"Editar";
 
   // Tabela: dias nas linhas, nutricionistas nas colunas
@@ -694,7 +695,8 @@ function desenhar(){
   DIAS.forEach((d,i)=>{
     const ehHoje=iso(datas[i])===iso(new Date());
     h+='<tr'+(ehHoje?' class="hoje"':'')+'><td class="dia">'+dmes(datas[i])+(ehHoje?'<span class="tag-hoje">HOJE</span>':'')+"<small>"+SIG[i]+"</small>";
-    if(editando) h+='<div class="dia-ed">Clube fechado:<input value="'+esc(s.fechado[i])+'" placeholder="ex.: NATAL" onchange="alterarFechado('+i+',this.value)"></div>';
+    if(editando&&diaPassado(i)) h+='<div class="trava-txt">🔒 Dia já passou, travado</div>';
+    else if(editando) h+='<div class="dia-ed">Clube fechado:<input value="'+esc(s.fechado[i])+'" placeholder="ex.: NATAL" onchange="alterarFechado('+i+',this.value)"></div>';
     h+="</td>";
     if(s.fechado[i]&&!editando) h+='<td class="fechado" colspan="'+(EQUIPE.length+1)+'">'+esc(s.fechado[i])+"</td>";
     else { EQUIPE.forEach(p=>{ h+="<td>"+celula(p,i,s,r.marca.has(p.nome+"|"+i))+"</td>"; });
@@ -708,7 +710,8 @@ function desenhar(){
   document.getElementById("cards").innerHTML=DIAS.map((d,i)=>{
     const fech=s.fechado[i]&&!editando;
     let c='<div class="card'+(iso(datas[i])===iso(new Date())?" hoje":"")+'"><div class="tit'+(fech?" fechado":"")+'">'+d+" · "+dm(datas[i])+(fech?" · "+esc(s.fechado[i]):"")+"</div>";
-    if(editando) c+='<div class="lin"><b>Fechado?</b><input value="'+esc(s.fechado[i])+'" placeholder="ex.: NATAL" onchange="alterarFechado('+i+',this.value)"></div>';
+    if(editando&&diaPassado(i)) c+='<div class="lin trava-txt">🔒 Dia já passou, travado</div>';
+    else if(editando) c+='<div class="lin"><b>Fechado?</b><input value="'+esc(s.fechado[i])+'" placeholder="ex.: NATAL" onchange="alterarFechado('+i+',this.value)"></div>';
     if(iso(datas[i])===iso(new Date())) c=c.replace('</div>',' · HOJE</div>');
     if(!fech) c+=EQUIPE.map(p=>'<div class="lin"><b>'+p.nome+"</b>"+celula(p,i,s,r.marca.has(p.nome+"|"+i))+"</div>").join("");
     return c+"</div>";
@@ -1250,7 +1253,7 @@ function desenharTarefas(){
   const rel=relatorioDa(inicio); document.getElementById("relatorioSemana").innerHTML="<div class='relat'>📝 <b>Relatório semanal nº "+rel.num+"</b>: "+rel.nome+"</div>";
   if(diaTar===null||diaTar>6) diaTar=iso(segunda(new Date()))===iso(inicio)?idxDia(new Date()):0;
   document.getElementById("diasTar").innerHTML=DIAS.map((d,i)=>{ const dt=new Date(inicio); dt.setDate(dt.getDate()+i); return "<button class='"+(i===diaTar?"ativo":"")+"' onclick='diaTar="+i+";desenharTarefas();desenharCardsTarefas()'>"+SIG[i]+" "+dt.getDate()+"</button>"; }).join("");
-  const dt=new Date(inicio); dt.setDate(dt.getDate()+diaTar); const dia=iso(dt), quem=localStorage.getItem("escalaAP_quem")||"", ro=semanaPassada(inicio);
+  const dt=new Date(inicio); dt.setDate(dt.getDate()+diaTar); const dia=iso(dt), quem=localStorage.getItem("escalaAP_quem")||"", ro=semanaPassada(inicio)||dia<iso(new Date());
   let h="<tr><th>Local</th>"+COLUNAS.map(c=>"<th>"+c+"</th>").join("")+"</tr>";
   LOCAIS.forEach(l=>{ h+="<tr><td class='l'>"+l+"</td>"+COLUNAS.map(c=>{ const k=dia+"|"+l+"|"+c, val=tarefasSemana[k]||"";
     if(ro) return "<td"+(val&&val===quem?" class='minha'":"")+">"+esc(val)+"</td>";
@@ -1523,7 +1526,7 @@ const nomeLocal=l=>l==="TOCTOC"?"TocToc":l.charAt(0)+l.slice(1).toLowerCase();
 let verPassados=false;
 function desenharCardsTarefas(){
   const el=document.getElementById("cardsTar"); if(!el||aba!=="tarefas") return;
-  const dt=new Date(inicio); dt.setDate(dt.getDate()+(diaTar||0)); const dia=iso(dt), quem=localStorage.getItem("escalaAP_quem")||"", ro=semanaPassada(inicio);
+  const dt=new Date(inicio); dt.setDate(dt.getDate()+(diaTar||0)); const dia=iso(dt), quem=localStorage.getItem("escalaAP_quem")||"", ro=semanaPassada(inicio)||dia<iso(new Date());
   el.innerHTML=LOCAIS.map(l=>{ const def=COLUNAS.filter(c=>tarefasSemana[dia+"|"+l+"|"+c]).length;
     return '<div class="tar-card"><div class="tc-cab"><b>'+esc(nomeLocal(l))+'</b><small>'+def+' de '+COLUNAS.length+' definidas</small></div>'+COLUNAS.map(c=>{ const val=tarefasSemana[dia+"|"+l+"|"+c]||"";
       return '<div class="tc-lin'+(val&&val===quem?" minha":"")+'"><span>'+NOME_COL[c]+'</span>'+(ro?'<b>'+esc(val||"—")+'</b>':'<select onchange="salvarTarefa(\''+dia+'\',\''+l+'\',\''+c+'\',this.value)"><option value="">Escolher…</option>'+EQUIPE.map(p=>'<option'+(p.nome===val?" selected":"")+'>'+p.nome+'</option>').join("")+'</select>')+'</div>'; }).join("")+'</div>'; }).join("");
@@ -1602,7 +1605,7 @@ function desenharDivAuto(){
     h+=aut.depois.assinatura===sig?"<div class='da-ok'>✓ Autorizada por <b>"+esc(nomeDe(aut.por))+"</b> em "+q+".</div>":"<div class='da-alerta'>⚠ A escala mudou depois da autorização de "+esc(nomeDe(aut.por))+" ("+q+"). Confira a prévia e autorize de novo.</div>"; }
   const dias={}; Object.keys(autoPrev.t).forEach(x=>{ const q=x.split("|"); (dias[q[0]]=dias[q[0]]||{})[q[1]]=autoPrev.t[x]; });
   autoPrev.sem.forEach(x=>{ (dias[x.dia]=dias[x.dia]||{})[x.l]=null; });
-  const lista=Object.keys(dias).sort();
+  const lista=Object.keys(dias).sort().filter(d=>d>=iso(new Date())); // dias que já passaram ficam fora
   if(!lista.length){ h+="<div style='font-size:13.5px;color:var(--cinza)'>Nada novo para dividir: todos os locais abertos desta semana já têm alguém.</div>"; el.innerHTML=h+"<div id='daMsg'></div>"; return; }
   const s=carregar(inicio);
   h+="<div class='da-dias'>"+lista.map(dia=>{ const p=dia.split("-").map(Number), d=new Date(p[0],p[1]-1,p[2],12), i=idxDia(d);
@@ -1630,7 +1633,7 @@ async function autorizarAuto(){
   await carregarTarefas();
   const quando=new Date().toISOString();
   const ant=autoAnterior();
-  const linhas=Object.keys(autoPrev.t).filter(k=>livreAuto(k,ant)).map(k=>{ const q=k.split("|"); return {dia:q[0],local:q[1],coluna:q[2],pessoa:autoPrev.t[k],por:meuEmail,quando:quando}; });
+  const linhas=Object.keys(autoPrev.t).filter(k=>livreAuto(k,ant)&&k.split("|")[0]>=iso(new Date())).map(k=>{ const q=k.split("|"); return {dia:q[0],local:q[1],coluna:q[2],pessoa:autoPrev.t[k],por:meuEmail,quando:quando}; });
   if(linhas.length){ const r=await sb.from("tarefas").upsert(linhas); if(r.error){ msg().textContent="Não consegui salvar. Confira a internet e tente de novo."; return; } }
   linhas.forEach(x=>tarefasSemana[x.dia+"|"+x.local+"|"+x.coluna]=x.pessoa);
   localStorage.setItem("escalaAP_tar_"+iso(inicio),JSON.stringify(tarefasSemana));
@@ -1701,6 +1704,17 @@ desenhar=function(){
   if(entrou&&!editando&&tarDaSemana!==iso(inicio)) carregarTarefas().then(()=>{ if(tarDaSemana===iso(inicio)) desenhar(); }).catch(()=>{});
 };
 window.addEventListener("online",()=>setTimeout(desenharSync,1500));
+// ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
+const celulaAntesC2=celula;
+celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
+const alterarSetorAntesC2=alterarSetor; alterarSetor=function(pi,i,v){ if(diaPassado(i)) return desenhar(); alterarSetorAntesC2(pi,i,v); };
+const alterarFechadoAntesC2=alterarFechado; alterarFechado=function(i,v){ if(diaPassado(i)) return desenhar(); alterarFechadoAntesC2(i,v); };
+const salvarTarefaAntesC2=salvarTarefa;
+salvarTarefa=async function(dia,l,c,p){ if(dia<iso(new Date())){ const st=document.getElementById("tarStatus"); if(st) st.textContent="🔒 Dia já passou, travado. As tarefas desse dia não mudam mais."; desenharTarefas(); return; } return salvarTarefaAntesC2(dia,l,c,p); };
+const desenharTarefasAntesC2=desenharTarefas;
+desenharTarefas=function(){ desenharTarefasAntesC2(); const st=document.getElementById("tarStatus"); if(!st||aba!=="tarefas") return; const dt=new Date(inicio); dt.setDate(dt.getDate()+(diaTar||0));
+  if(!semanaPassada(inicio)&&iso(dt)<iso(new Date())) st.textContent="🔒 Dia já passou, travado. Só para consulta.";
+  else if(st.textContent.indexOf("🔒")===0) st.textContent="Toque num quadradinho e escolha quem faz. Salva sozinho e todo mundo vê."; };
 // ===== Correção 1 (23/12 tarde): durante a edição nada vai para o servidor; só no Concluir, se mudou de verdade =====
 const salvarOnline=salvar;
 salvar=function(d,s){ if(editando&&papel==="editor"){ salvarAparelho(d,s); return; } salvarOnline(d,s); };
