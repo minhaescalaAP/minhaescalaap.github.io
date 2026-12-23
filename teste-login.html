@@ -244,6 +244,7 @@
   .faixa{background:#fff;border-bottom:1px solid var(--linha);padding:0;justify-content:flex-start;gap:4px;position:sticky;top:68px;z-index:4;max-width:none}
   .faixa .aba{flex:0 0 auto;background:none!important;color:var(--cinza);opacity:1;border-radius:0;margin:0;padding:14px 16px;font:700 15px Nunito,system-ui,sans-serif;letter-spacing:0;text-transform:none;display:flex;align-items:center;gap:8px;border-bottom:3px solid transparent;transform:none!important}
   .faixa .aba.ativa{color:var(--azul);border-bottom-color:var(--azul)}
+  .faixa .aba i.so-pc{margin-left:-8px}
   @media (min-width:761px){ .faixa{padding-left:max(16px,calc((100vw - 1180px)/2 + 6px))} }
   @media (max-width:760px){
     .topo .marca{font-size:16px} .quem-sou{display:none} .topo .marca i{letter-spacing:.14em;white-space:nowrap} .topo{gap:10px;padding:10px 12px}
@@ -394,7 +395,7 @@
 <div class="faixa so-tela">
   <button class="aba a1" data-v="hoje" onclick="verAba('hoje')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Hoje</button>
   <button class="aba a2" data-v="semana" onclick="verAba('semana')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semana</button>
-  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Minha<i class="so-pc"> Escala</i></button>
+  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Minha<i class="so-pc">&nbsp;Escala</i></button>
   <button class="aba a4" data-v="tarefas" onclick="verAba('tarefas')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M9 12l2 2 4-4"/></svg>Tarefas</button>
   <button class="aba a5" data-v="fechamento" onclick="verAba('fechamento')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Fechamento</button>
 </div>
