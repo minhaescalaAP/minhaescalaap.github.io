@@ -2668,6 +2668,72 @@ const travarAcoes_B3=travarAcoesNaoPublicada; travarAcoesNaoPublicada=function()
  +".tr-dia{font-size:14px;margin-top:4px}.tr-mot,.tr-reg{font-size:13px;color:var(--cinza);margin-top:4px}.tr-aviso{font-size:13px;background:#fff3cd;color:#7a5b00;border-radius:10px;padding:6px 10px;margin:6px 0;width:100%}"
  +".tr-bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:8px}.tr-bt .btn{flex:none;min-height:44px}";
  document.head.appendChild(st); })();
+// ===== Bloco 4 (23/12 noite): dias especiais com selo igual em tudo, folga compensatória, turno fora do padrão, "em turno" =====
+const FERIADOS={"2026-12-25":"Natal","2027-01-01":"Confraternização Universal","2027-02-08":"Carnaval","2027-02-09":"Carnaval","2027-03-26":"Paixão de Cristo","2027-04-21":"Tiradentes","2027-05-01":"Dia do Trabalho","2027-05-27":"Corpus Christi","2027-08-15":"Adesão do Pará","2027-09-07":"Independência","2027-10-12":"N. Sra. Aparecida","2027-11-02":"Finados","2027-11-15":"Proclamação da República","2027-11-20":"Consciência Negra","2027-12-08":"N. Sra. da Conceição","2027-12-25":"Natal"};
+function isoDiaSem(base,i){ const d=new Date(base); d.setDate(d.getDate()+i); return iso(d); }
+function seloEspTxt(k,s,i){ const e=DIAS_ESPECIAIS[k]; if(!e) return "";
+  if(e.semServico) return "Sem serviço";
+  if(e.ate) return "Até "+e.ate.replace(":00","h").replace(":","h");
+  if(e.desde){ let t="A partir das "+e.desde.replace(":00","h").replace(":","h");
+    if(s){ const r=EQUIPE.filter(p=>{ const c=(s.pessoas[p.nome]||[])[i]; return trabalha(c)&&c.x; }).map(p=>p.nome); if(r.length) t+=" · Réveillon: "+r.join(" e "); }
+    return t; }
+  return ""; }
+function seloEspHTML(k,s,i){ const t=seloEspTxt(k,s,i); return t?" <span class='selo-esp'>"+esc(t)+"</span>":""; }
+function ehCompensatoria(k){ return !FERIADOS[k]&&!(DIAS_ESPECIAIS[k]||{}).semServico; }
+function foraPadrao(c,k){ if(!trabalha(c)) return ""; const e=DIAS_ESPECIAIS[k]||{}, m=[];
+  if(c.semIv) m.push("sem intervalo");
+  if(c.sai&&!c.x&&c.sai!==saidaPadrao(c.h)) m.push(c.sai===e.ate?"sai às "+c.sai.replace(":00","h")+" (dia especial)":"sai às "+c.sai+" (fora da tabela)");
+  if(c.ok) m.push("horário liberado pela coordenação");
+  if(c.x) m.push("evento externo, sem bater ponto no clube");
+  return m.join(" · "); }
+// regra: dia "sem serviço" é tratado como dia fechado na conferência (não cobra cobertura e folga ali não conta como DSR)
+const conferir_B4=conferir;
+conferir=function(s,ant){ const c=JSON.parse(JSON.stringify(s)); for(let i=0;i<7;i++){ const k=isoDiaSem(inicio,i); if((DIAS_ESPECIAIS[k]||{}).semServico&&!c.fechado[i]) c.fechado[i]="SEM SERVIÇO"; } return conferir_B4(c,ant); };
+// textos (WhatsApp, impressão, exportação): folga de feriado em dia comum = compensatória
+const celExport_B4=celExport; celExport=function(s,nome,i){ const t=celExport_B4(s,nome,i); return (t==="Folga de feriado"&&ehCompensatoria(isoDiaSem(inicio,i)))?"Folga compensatória (feriado)":t; };
+const textoCel_B4=textoCel; textoCel=function(s,nome,i){ const t=textoCel_B4(s,nome,i); return (/FERIADO|feriado/.test(t)&&ehCompensatoria(isoDiaSem(inicio,i)))?"Folga compensatória (feriado)":t; };
+// WhatsApp: dia especial ao lado da data
+const zapPrevia_B4=zapPrevia;
+zapPrevia=function(texto,titulo,dica){
+  Object.keys(DIAS_ESPECIAIS).forEach(k=>{ const p=k.split("-"), dm=p[2]+"/"+p[1], t=seloEspTxt(k); if(!t) return;
+    texto=String(texto).split(NL).map(l=>(l.indexOf(dm)>=0&&(/^\*/.test(l)||/^• /.test(l))&&l.indexOf(t)<0)?l.replace(/(\d\d\/\d\d(\/\d{4})?)/,"$1 ["+t+"]"):l).join(NL); });
+  return zapPrevia_B4(texto,titulo,dica);
+};
+function trocarFeriadoTxt(el){ if(!el) return; el.querySelectorAll(".cel.feriado .hor,.h").forEach(x=>{ if(/FOLGA FERIADO|Folga de feriado/.test(x.textContent)) x.textContent=x.textContent.replace(/FOLGA FERIADO/,"FOLGA COMPENSATÓRIA").replace(/Folga de feriado/,"Folga compensatória (feriado)"); }); }
+function arrumarBloco4(){
+  const s=carregar(inicio);
+  // Semana: tabela e cartões
+  const linhas=[...document.querySelectorAll("#tabela tr")].slice(1);
+  linhas.forEach((tr,i)=>{ const k=isoDiaSem(inicio,i), td=tr.querySelector("td.dia"); if(td&&!td.querySelector(".selo-esp")) td.insertAdjacentHTML("beforeend",seloEspHTML(k,s,i)); if(ehCompensatoria(k)) trocarFeriadoTxt(tr); });
+  [...document.querySelectorAll("#cards .card")].forEach((cd,i)=>{ const k=isoDiaSem(inicio,i), t=cd.querySelector(".tit"); if(t&&!t.querySelector(".selo-esp")) t.insertAdjacentHTML("beforeend",seloEspHTML(k,s,i)); if(ehCompensatoria(k)) trocarFeriadoTxt(cd);
+    if(!editando) cd.querySelectorAll(".lin").forEach(l=>{ const b=l.querySelector("b"); if(!b||l.querySelector(".fp")) return; const c=(s.pessoas[b.textContent]||[])[i], f=foraPadrao(c,k); if(f) l.insertAdjacentHTML("beforeend","<div class='fp'>⚠ "+esc(f)+"</div>"); }); });
+  // Minha
+  const quem=localStorage.getItem("escalaAP_quem")||"";
+  [...document.querySelectorAll("#listaMinha .item")].forEach((it,i)=>{ const k=isoDiaSem(inicio,i), d=it.querySelector(".d"); if(d&&!d.querySelector(".selo-esp")) d.insertAdjacentHTML("beforeend",seloEspHTML(k,s,i)); if(ehCompensatoria(k)) trocarFeriadoTxt(it);
+    const f=foraPadrao((s.pessoas[quem]||[])[i],k); if(f&&!it.querySelector(".fp")) (it.querySelector(".cel")||it).insertAdjacentHTML("beforeend","<div class='fp'>⚠ "+esc(f)+"</div>"); });
+  // Hoje
+  const ag=new Date(), seg=segunda(ag), hi=(ag.getDay()+6)%7, sh=carregar(seg), kh=iso(ag);
+  const hd=document.getElementById("hojeData"); if(hd&&!hd.parentNode.querySelector(".selo-esp")) hd.insertAdjacentHTML("afterend",seloEspHTML(kh,sh,hi));
+  const hc=document.getElementById("hojeConteudo"); if(!hc) return;
+  if(ehCompensatoria(kh)) trocarFeriadoTxt(hc);
+  hc.querySelectorAll(".sub").forEach(x=>{ if(/^Trabalhando Hoje/.test(x.textContent)) x.firstChild.textContent="Em turno hoje (pela escala) "; });
+  hc.querySelectorAll(".selo.agora").forEach(x=>{ if(x.textContent==="No clube") x.textContent="Em turno agora"; });
+  const ev=[]; hc.querySelectorAll(".pessoas .pessoa:not(.folga)").forEach(pc=>{ const n=(pc.querySelector(".n")||{}).textContent, c=(sh.pessoas[n]||[])[hi];
+    if(trabalha(c)&&c.x) ev.push(pc); else { const f=foraPadrao(c,kh); if(f&&!pc.querySelector(".fp")) (pc.querySelector(".pi")||pc).insertAdjacentHTML("beforeend","<div class='fp'>⚠ "+esc(f)+"</div>"); } });
+  if(ev.length&&!document.getElementById("hojeEvento")){
+    const sub=[...hc.querySelectorAll(".sub")].find(x=>/^Em turno hoje/.test(x.textContent)), lista=sub&&sub.nextElementSibling;
+    ev.forEach(pc=>{ const n=pc.querySelector(".n").textContent, c=sh.pessoas[n][hi]; const s2=pc.querySelector(".s"); if(s2) s2.textContent="📍 "+(c.x||"Evento externo"); });
+    if(sub){ const sp=sub.querySelector("span"); const rest=lista?lista.querySelectorAll(".pessoa").length-ev.length:0; if(sp) sp.textContent=rest+(rest===1?" pessoa":" pessoas"); }
+    const html="<div class='sub' id='hojeEvento'>Em evento externo hoje <span>"+ev.length+(ev.length===1?" pessoa":" pessoas")+"</span></div><div class='pessoas' id='hojeEventoLista'></div>";
+    (lista||sub||hc.firstChild).insertAdjacentHTML("afterend",html); const box=document.getElementById("hojeEventoLista"); ev.forEach(pc=>box.appendChild(pc));
+  }
+}
+const desenhar_B4=desenhar; desenhar=function(){ desenhar_B4(); try{ arrumarBloco4(); }catch(e){ console.error(e); } };
+(function(){ const st=document.createElement("style"); st.textContent=
+  ".selo-esp{display:inline-block;margin-left:6px;font:700 11.5px Nunito,system-ui,sans-serif;letter-spacing:0;text-transform:none;background:#fff3cd;color:#7a5b00;border:1px solid #e6c65c;border-radius:999px;padding:1px 8px;vertical-align:middle;white-space:nowrap}"
+ +"td.dia .selo-esp{display:block;margin:4px 0 0;width:max-content}.fp{font-size:12px;color:#8a5a00;margin-top:3px;font-weight:600}"
+ +"@media print{.selo-esp{border:1px solid #999;background:none;color:#000}.fp{display:none}}";
+ document.head.appendChild(st); })();
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
