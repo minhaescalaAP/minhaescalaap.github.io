@@ -338,7 +338,7 @@
 
 <section id="telaLogin">
   <div class="login-caixa">
-    <h2>Escala da Nutrição AP</h2>
+    <h2>Escala dos Nutricionistas</h2>
     <div class="login-form">
       <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha agora e toque em Entrar. Dica: 6 números fáceis de lembrar (não use a senha do banco).</p>
       <input id="loginEmail" type="email" autocomplete="username" inputmode="email" placeholder="seu e-mail" onkeydown="if(event.key==='Enter') document.getElementById('loginSenha').focus()">
@@ -373,7 +373,7 @@
 <div class="faixa so-tela">
   <button class="aba a1" data-v="hoje" onclick="verAba('hoje')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Hoje</button>
   <button class="aba a2" data-v="semana" onclick="verAba('semana')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semana</button>
-  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Minha<i class="so-pc"> escala</i></button>
+  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Minha<i class="so-pc"> Escala</i></button>
   <button class="aba a4" data-v="tarefas" onclick="verAba('tarefas')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M9 12l2 2 4-4"/></svg>Tarefas</button>
   <button class="aba a5" data-v="fechamento" onclick="verAba('fechamento')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Fechamento</button>
 </div>
@@ -389,7 +389,7 @@
   <div class="acoes"><button class="btn zap" onclick="zap('hoje')">Enviar hoje no WhatsApp</button><button class="btn linha" onclick="verAba('semana')">Ver semana inteira</button></div>
 </section>
 <section id="vMinha">
-  <h2>Minha escala</h2><div class="risco"></div>
+  <h2>Minha Escala</h2><div class="risco"></div>
   <div class="minha-topo"><span>Quem é você?</span><select id="quem" onchange="escolherPessoa(this.value)"></select></div>
   <div class="semana"><button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button><b id="titSemana2"></b><button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button></div>
   <div class="lista-minha" id="listaMinha"></div>
@@ -442,7 +442,7 @@
   <div class="acoes"><button class="btn zap" onclick="zap('semana')">Enviar semana no WhatsApp</button><button class="btn linha" onclick="window.print()">Imprimir / PDF</button></div>
 </section>
 <section id="vTarefas" class="oculto">
-  <h2>Divisão de tarefas</h2><div class="risco"></div>
+  <h2>Divisão de Tarefas</h2><div class="risco"></div>
   <div class="semana"><button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button><b id="titSemana3"></b><button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button></div>
   <div id="relatorioSemana"></div>
   <div class="dias-tar" id="diasTar"></div>
@@ -452,10 +452,10 @@
 <section id="vConfig" class="oculto">
   <h2>Configurações</h2>
   <div class="cfg-lista">
-    <button class="cfg-it" id="btnSenha" onclick="abrirSenha(false)"><span class="ic">🔑</span><span>Trocar minha senha<small id="cfgSenhaSub">Para quem esqueceu: libere uma nova senha aqui</small></span><span class="seta-cfg">›</span></button>
-    <button class="cfg-it" onclick="ligarAvisos();verAba('fechamento')"><span class="ic">🔔</span><span>Avisos no celular<small>Receber aviso quando alguém registrar o fechamento</small></span><span class="seta-cfg">›</span></button>
-    <button class="cfg-it" onclick="verAba('semana');setTimeout(()=>window.print(),300)"><span class="ic">🖨️</span><span>Imprimir escala<small>Folha da semana em PDF</small></span><span class="seta-cfg">›</span></button>
-    <details class="cfg-it como"><summary><span class="ic">❔</span><span>Como funciona<small>Horários, intervalos e regras</small></span></summary>
+    <button class="cfg-it" id="btnSenha" onclick="abrirSenha(false)"><span class="ic">🔑</span><span>Trocar Minha Senha<small id="cfgSenhaSub">Para quem esqueceu: libere uma nova senha aqui</small></span><span class="seta-cfg">›</span></button>
+    <button class="cfg-it" onclick="ligarAvisos();verAba('fechamento')"><span class="ic">🔔</span><span>Avisos no Celular<small>Receber aviso quando alguém registrar o fechamento</small></span><span class="seta-cfg">›</span></button>
+    <button class="cfg-it" onclick="verAba('semana');setTimeout(()=>window.print(),300)"><span class="ic">🖨️</span><span>Imprimir Escala<small>Folha da semana em PDF</small></span><span class="seta-cfg">›</span></button>
+    <details class="cfg-it como"><summary><span class="ic">❔</span><span>Como Funciona<small>Horários, intervalos e regras</small></span></summary>
       <p>Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</p>
       <p>Regras conferidas: 2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos e Dayane às 8h.</p>
       <p>Sem internet, o site mostra a última escala salva no aparelho e envia o que você mudou quando a internet voltar.</p>
@@ -471,7 +471,7 @@
   <h2>Fechamento</h2><div class="risco"></div>
   <div id="fechHoje" class="fech-hoje"></div>
   <div class="fech-form">
-    <h3>Registrar fechamento</h3>
+    <h3>Registrar Fechamento</h3>
     <div class="fech-foto"><label class="btn linha" for="fotoTerm">🌡️ Foto dos termômetros</label><input type="file" id="fotoTerm" accept="image/*" capture="environment" multiple onchange="escolherFotos('termometros',this)"><span id="prevTerm"></span></div>
     <div class="fech-foto"><label class="btn linha" for="fotoPorta">🚪 Foto da porta trancada</label><input type="file" id="fotoPorta" accept="image/*" capture="environment" multiple onchange="escolherFotos('porta',this)"><span id="prevPorta"></span></div>
     <textarea id="fechObs" placeholder="Observação (opcional)"></textarea>
@@ -614,7 +614,7 @@ function desenharPrevia(){
   const s=carregar(prox);
   const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
   const fim=new Date(prox.getTime()+6*864e5);
-  let h="<h3>Semana seguinte · "+dm(prox)+" a "+dm(fim)+" <span class='selo-previa'>PRÉVIA — pode mudar</span></h3>";
+  let h="<h3>Semana Seguinte · "+dm(prox)+" a "+dm(fim)+" <span class='selo-previa'>PRÉVIA — pode mudar</span></h3>";
   DIAS.forEach((d,i)=>{
     const data=new Date(prox.getTime()+i*864e5);
     h+="<div class='previa-dia'><div class='tit'>"+d+" · "+dm(data)+(s.fechado[i]?" · "+esc(s.fechado[i]):"")+"</div>";
@@ -663,15 +663,15 @@ function desenhar(){
   const a=document.getElementById("alertas");
   a.className="alertas "+(r.erros.length?"ruim":"ok");
   a.innerHTML=r.erros.length?"<h3>⚠ "+r.erros.length+" problema"+(r.erros.length>1?"s":"")+" na escala</h3><ul>"+r.erros.map(e=>"<li>"+e+"</li>").join("")+"</ul>"
-    :"<h3>✓ Escala dentro das regras</h3><div>2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos e Dayane às 8h.</div>";
+    :"<h3>✓ Escala Dentro das Regras</h3><div>2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos e Dayane às 8h.</div>";
 
   // Eventos externos e observação
   const ev=document.getElementById("eventos");
   if(editando){
-    ev.innerHTML='<h3>Eventos externos</h3><textarea placeholder="Um evento por linha. Ex.: Quarta-feira 23/12 – Confraternização do CESUPA – Majestic – 12h" onchange="alterarTexto(0,this.value)">'+esc(s.eventos)+'</textarea><h3 style="margin-top:12px">Observação</h3><input value="'+esc(s.obs)+'" onchange="alterarTexto(1,this.value)">';
+    ev.innerHTML='<h3>Eventos Externos</h3><textarea placeholder="Um evento por linha. Ex.: Quarta-feira 23/12 – Confraternização do CESUPA – Majestic – 12h" onchange="alterarTexto(0,this.value)">'+esc(s.eventos)+'</textarea><h3 style="margin-top:12px">Observação</h3><input value="'+esc(s.obs)+'" onchange="alterarTexto(1,this.value)">';
   } else {
     const l=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
-    ev.innerHTML="<h3>Eventos externos</h3>"+(l.length?"<ol>"+l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol>":'<div style="color:var(--cinza)">Nenhum evento nesta semana.</div>')+(s.obs?'<div class="obs"><b>Observação:</b> '+esc(s.obs)+"</div>":"");
+    ev.innerHTML="<h3>Eventos Externos</h3>"+(l.length?"<ol>"+l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol>":'<div style="color:var(--cinza)">Nenhum evento nesta semana.</div>')+(s.obs?'<div class="obs"><b>Observação:</b> '+esc(s.obs)+"</div>":"");
   }
   desenharPrevia();
   desenharExtras();
@@ -697,16 +697,16 @@ function desenharExtras(){
     const trab=EQUIPE.filter(p=>trabalha(s.pessoas[p.nome][i])).sort((a,b)=>min(s.pessoas[a.nome][i].h)-min(s.pessoas[b.nome][i].h));
     const fol=EQUIPE.filter(p=>!trabalha(s.pessoas[p.nome][i]));
     // quem ainda está no turno que começou ontem (tarde/evento passa da meia-noite)
-    h+='<div class="sub">Trabalhando hoje <span>'+trab.length+(trab.length===1?" pessoa":" pessoas")+'</span></div>';
+    h+='<div class="sub">Trabalhando Hoje <span>'+trab.length+(trab.length===1?" pessoa":" pessoas")+'</span></div>';
     h+=trab.length?'<div class="pessoas">'+trab.map(p=>{ const c=s.pessoas[p.nome][i], e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c);
       const selo=m<e?'<span class="selo depois">Entra '+ent(c.h)+"</span>":m<sa?'<span class="selo agora">No clube</span>':'<span class="selo saiu">Já saiu</span>';
       return '<div class="pessoa"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+"</div><div class='h'>"+IC.rel+hBR(e)+" às "+hBR(sa)+'</div><div class="s">'+IC.pin+esc(nomeSetor(c.s))+"</div></div>"+selo+"</div>"; }).join("")+"</div>"
       :'<div class="pessoa folga">Ninguém escalado hoje.</div>';
-    if(fol.length) h+='<div class="sub">De folga hoje <span>'+fol.length+(fol.length===1?" pessoa":" pessoas")+'</span></div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
+    if(fol.length) h+='<div class="sub">De Folga Hoje <span>'+fol.length+(fol.length===1?" pessoa":" pessoas")+'</span></div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
       return '<div class="pessoa folga"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+'</div><div class="h">'+(c==="DSR"?"Folga (DSR "+numeroDSR(s.pessoas[p.nome],i)+")":c==="FERIADO"?"Folga de feriado":"Sem horário definido")+'</div></div><span class="selo folga">Folga</span></div>'; }).join("")+"</div>";
   }
   const ev=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
-  if(ev.length) h+='<div class="bloco"><h3>Eventos da semana</h3><ol>'+ev.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol></div>";
+  if(ev.length) h+='<div class="bloco"><h3>Eventos da Semana</h3><ol>'+ev.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol></div>";
   document.getElementById("hojeConteudo").innerHTML=h;
   // Minha escala
   const quem=localStorage.getItem("escalaAP_quem")||"";
@@ -749,7 +749,7 @@ function painelZap(){
   const c=configZap(), el=document.getElementById("zapPainel"); if(!el) return;
   el.classList.toggle("oculto",!editando);
   if(!editando) return;
-  el.innerHTML='<h3>Aviso automático no WhatsApp (teste)</h3><div style="font-size:13px;color:var(--cinza);margin-bottom:8px">Quando você tocar em Concluir, o WhatsApp abre com a lista do que mudou na escala, já pronta. É só tocar em enviar. A chave é opcional: com ela, o aviso vai sozinho.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="zapTel" style="max-width:220px" placeholder="Telefone com DDD, ex.: +5591999999999" value="'+esc(c.tel)+'"><input id="zapChave" style="max-width:160px" placeholder="Chave (opcional)" value="'+esc(c.chave)+'"><button class="btn cheio" onclick="salvarZap()">Salvar</button><button class="btn linha" onclick="testarZap()">Enviar teste</button></div><div id="zapStatus" style="font-size:13px;margin-top:6px;color:var(--azul)"></div>';
+  el.innerHTML='<h3>Aviso Automático no WhatsApp (teste)</h3><div style="font-size:13px;color:var(--cinza);margin-bottom:8px">Quando você tocar em Concluir, o WhatsApp abre com a lista do que mudou na escala, já pronta. É só tocar em enviar. A chave é opcional: com ela, o aviso vai sozinho.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="zapTel" style="max-width:220px" placeholder="Telefone com DDD, ex.: +5591999999999" value="'+esc(c.tel)+'"><input id="zapChave" style="max-width:160px" placeholder="Chave (opcional)" value="'+esc(c.chave)+'"><button class="btn cheio" onclick="salvarZap()">Salvar</button><button class="btn linha" onclick="testarZap()">Enviar teste</button></div><div id="zapStatus" style="font-size:13px;margin-top:6px;color:var(--azul)"></div>';
 }
 function enviarZap(texto){
   const c=configZap(); if(!c.tel||!c.chave) return false;
@@ -1056,7 +1056,7 @@ async function verAcessos(){
   const linhas=Object.values(grupos).map(g=>{ const nome=nomeDe(g.email);
     return g.tipo==="primeira_senha"?"<li>"+nome+" criou a senha e entrou pela 1ª vez ("+hora(g.quando)+").</li>"
       :"<li class=\"ruim\">"+nome+" errou a senha "+g.n+(g.n>1?" vezes":" vez")+" (última: "+hora(g.quando)+")"+(g.n>=5?". Confira com a pessoa.":".")+"</li>"; });
-  box.innerHTML="<b>🔔 Avisos de acesso</b><ul>"+linhas.join("")+"</ul><button onclick=\"localStorage.setItem('escalaAP_acessosVisto','"+r.data[0].quando+"');document.getElementById('avisoAcessos').style.display='none'\">Já vi, esconder</button>";
+  box.innerHTML="<b>🔔 Avisos de Acesso</b><ul>"+linhas.join("")+"</ul><button onclick=\"localStorage.setItem('escalaAP_acessosVisto','"+r.data[0].quando+"');document.getElementById('avisoAcessos').style.display='none'\">Já vi, esconder</button>";
   box.style.display="block";
 }
 async function depoisDeEntrar(){
@@ -1135,8 +1135,8 @@ async function carregarHistorico(){
 function desenharHistorico(){
   const el=document.getElementById("historicoPainel"); if(!el) return;
   const k=iso(inicio), l=historicoSemana.filter(x=>x.semana===k).slice(0,10);
-  if(!l.length){ el.innerHTML="<h3>Histórico de mudanças</h3><div style='color:var(--cinza)'>Nenhuma mudança registrada nesta semana.</div>"; return; }
-  el.innerHTML="<h3>Histórico de mudanças</h3><ul class='hist'>"+l.map(x=>{ const q=new Date(x.quando).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  if(!l.length){ el.innerHTML="<h3>Histórico de Mudanças</h3><div style='color:var(--cinza)'>Nenhuma mudança registrada nesta semana.</div>"; return; }
+  el.innerHTML="<h3>Histórico de Mudanças</h3><ul class='hist'>"+l.map(x=>{ const q=new Date(x.quando).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
     return "<li><small>"+q+" · "+esc(nomeDe(x.por))+"</small><br>"+esc(x.descricao||"").split(NL).join("<br>")+(papel==="editor"&&x.antes&&!semanaPassada(inicio)?" <button class='btn linha' style='padding:4px 8px' onclick='desfazerHistorico("+x.id+")'>↶ Desfazer</button>":"")+"</li>"; }).join("")+"</ul>";
 }
 const nomesPorEmail={};
@@ -1199,7 +1199,7 @@ function desenharMinhasTarefas(){
   if(!quem){ el.innerHTML=""; return; }
   const l=[]; Object.keys(tarefasSemana).sort().forEach(k=>{ if(tarefasSemana[k]!==quem) return; const q=k.split("|"), p=q[0].split("-").map(Number), d=new Date(p[0],p[1]-1,p[2],12); l.push(SIG[idxDia(d)]+" "+String(p[2]).padStart(2,"0")+"/"+String(p[1]).padStart(2,"0")+": "+q[1]+" – "+q[2]); });
   const rel=relatorioDa(inicio);
-  el.innerHTML="<div class='bloco'><h3>Minhas tarefas</h3>"+(l.length?"<ul>"+l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"<div style='color:var(--cinza)'>Nenhuma tarefa sua nesta semana no quadro de divisão.</div>")+(rel.nome===quem?"<div class='relat'>📝 Nesta semana o <b>relatório semanal nº "+rel.num+"</b> é seu.</div>":"")+"</div>";
+  el.innerHTML="<div class='bloco'><h3>Minhas Tarefas</h3>"+(l.length?"<ul>"+l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"<div style='color:var(--cinza)'>Nenhuma tarefa sua nesta semana no quadro de divisão.</div>")+(rel.nome===quem?"<div class='relat'>📝 Nesta semana o <b>relatório semanal nº "+rel.num+"</b> é seu.</div>":"")+"</div>";
 }
 
 // ----- Etapa 6: alertas novos -----
@@ -1238,7 +1238,7 @@ function desenharCiente(){
   const cp=document.getElementById("cientesPainel"); if(!cp) return;
   if(papel!=="editor"){ cp.style.display="none"; return; }
   const ks=iso(inicio), u=localStorage.getItem("escalaAP_upd_"+ks)||"", l=(cientes[ks]||[]).filter(c=>!u||new Date(c.quando)>=new Date(u));
-  cp.style.display="block"; cp.innerHTML="<h3>Quem já deu ciente nesta semana</h3>"+(l.length?l.map(c=>esc(nomeDe(c.email))+" <small style='color:var(--cinza)'>"+new Date(c.quando).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+"</small>").join("<br>"):"<div style='color:var(--cinza)'>Ninguém ainda, depois da última mudança.</div>");
+  cp.style.display="block"; cp.innerHTML="<h3>Quem Já Deu Ciente Nesta Semana</h3>"+(l.length?l.map(c=>esc(nomeDe(c.email))+" <small style='color:var(--cinza)'>"+new Date(c.quando).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+"</small>").join("<br>"):"<div style='color:var(--cinza)'>Ninguém ainda, depois da última mudança.</div>");
 }
 function pedirTroca(){
   const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
@@ -1409,7 +1409,7 @@ function desenharCardTurno(){
   const t=proximoTurno(nome), hj=t.hoje||{}, hc=hj.c;
   let tag="";
   if(!t.agora&&!(t.d===0)){ if(hj.fechado) tag='<div class="tag-dia">'+IC.sol+'Clube fechado hoje: '+esc(hj.fechado)+'</div>'; else if(hc==="DSR") tag='<div class="tag-dia">'+IC.sol+'Hoje é sua folga</div>'; else if(hc==="FERIADO") tag='<div class="tag-dia">'+IC.sol+'Hoje é sua folga de feriado</div>'; else if(t.d!==0) tag='<div class="tag-dia">'+IC.sol+'Você não trabalha hoje</div>'; }
-  if(t.nada){ el.innerHTML='<div class="card-turno">'+tag+'<div class="ct-l"><div class="qd">'+IC.cal+'</div><div><div class="rot">Seu próximo turno</div><h3>Ainda não definido</h3><div class="inf">A escala das próximas semanas ainda não foi lançada.</div></div></div></div>'; return; }
+  if(t.nada){ el.innerHTML='<div class="card-turno">'+tag+'<div class="ct-l"><div class="qd">'+IC.cal+'</div><div><div class="rot">Seu Próximo Turno</div><h3>Ainda não definido</h3><div class="inf">A escala das próximas semanas ainda não foi lançada.</div></div></div></div>'; return; }
   const c=t.c, dt=t.dia, wd=DIAS[(dt.getDay()+6)%7].toLowerCase(), dd=dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
   const quando=t.agora?"Você está no turno agora":t.d===0?"Hoje, "+wd:t.d===1?"Amanhã, "+wd:wd.charAt(0).toUpperCase()+wd.slice(1)+", "+dd;
   const e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c);
@@ -1417,7 +1417,7 @@ function desenharCardTurno(){
   let faixa="";
   if(!c.x&&!c.semIv){ const iv=min(c.iv||(BATIDAS[c.h]?BATIDAS[c.h][0]:hm2(e+INTERVALO_APOS))); faixa="Intervalo "+hBR(iv)+" às "+hBR(iv+60); }
   if(t.d>=2){ const pulou=[]; for(let k=1;k<t.d;k++){ const d2=new Date(dt.getTime()-k*864e5); const s2=carregar(segunda(d2)), i2=(d2.getDay()+6)%7; if(s2.fechado[i2]){ const f=s2.fechado[i2].toLowerCase(); pulou.push(DIAS[i2]+": "+f.charAt(0).toUpperCase()+f.slice(1)+", clube fechado"); } } if(pulou.length) faixa+=(faixa?" · ":"")+pulou[0]; }
-  el.innerHTML='<div class="card-turno'+(t.agora?" agora":"")+'"><div class="wm">'+IC.talher+'</div>'+tag+'<div class="ct-l"><div class="qd">'+IC.cal+'</div><div><div class="rot">'+(t.agora?"Turno de agora":"Seu próximo turno")+'</div><h3>'+quando+'</h3><div class="inf"><span>'+IC.rel+'<b>'+horas+'</b></span>'+(c.s?'<span>'+IC.pin+esc(nomeSetor(c.s))+'</span>':'')+'</div></div></div>'+(faixa?'<div class="faixa-info">'+IC.info+esc(faixa)+'</div>':'')+'</div>';
+  el.innerHTML='<div class="card-turno'+(t.agora?" agora":"")+'"><div class="wm">'+IC.talher+'</div>'+tag+'<div class="ct-l"><div class="qd">'+IC.cal+'</div><div><div class="rot">'+(t.agora?"Turno de Agora":"Seu Próximo Turno")+'</div><h3>'+quando+'</h3><div class="inf"><span>'+IC.rel+'<b>'+horas+'</b></span>'+(c.s?'<span>'+IC.pin+esc(nomeSetor(c.s))+'</span>':'')+'</div></div></div>'+(faixa?'<div class="faixa-info">'+IC.info+esc(faixa)+'</div>':'')+'</div>';
 }
 function arrumarVisual(){
   // Configurações: leva os "bastidores" para fora da tela principal
