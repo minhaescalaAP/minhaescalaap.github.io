@@ -360,6 +360,10 @@
   .da-acoes .btn{flex:1 1 180px}
   #daMsg{font-size:13.5px;color:var(--cinza);margin-top:8px;min-height:18px}
   .trava{font-size:12px;margin-right:3px} .trava-txt{font-size:12px;color:var(--cinza);margin-top:4px}
+  .cal button.pend{background:#fdecec;border-color:#e8a3a5} .cal button.pend::after{content:"!";position:absolute;top:1px;right:5px;font-size:10px;color:var(--vermelho);font-weight:800}
+  .cal button.fch{background:#eef0f4;color:#8a92a6} .cal button.fut{opacity:.4;cursor:default}
+  .leg-fech{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--cinza);margin:-6px 0 12px} .leg-fech span{display:inline-flex;align-items:center;gap:4px} .leg-fech span::before{content:"";width:12px;height:12px;border-radius:4px;border:1px solid var(--linha);display:inline-block}
+  .leg-fech .l-ok::before{background:#e9f7ee;border-color:#9fd5b0} .leg-fech .l-pend::before{background:#fdecec;border-color:#e8a3a5} .leg-fech .l-hj::before{border:2px solid var(--vermelho)} .leg-fech .l-fch::before{background:#eef0f4} .leg-fech .l-fut::before{opacity:.4}
 </style>
 </head>
 <body class="sem-login carregando">
@@ -1367,7 +1371,7 @@ async function enviarFechamento(){
   if(!fechNovas.termometros.length||!fechNovas.porta.length){ m.style.color="var(--vermelho)"; m.textContent="Tire pelo menos uma foto dos termômetros e uma da porta trancada."; return; }
   if(navigator.onLine===false||soSalvo){ m.style.color="var(--vermelho)"; m.textContent="Sem internet agora. As fotos continuam aqui: toque em Enviar de novo quando tiver sinal."; return; }
   b.disabled=true; m.style.color="var(--azul)"; m.textContent="Enviando fotos…";
-  const data=hojeBelem(), fotos=[];
+  const data=fechAlvo||hojeBelem(), fotos=[];
   try{
     for(const t of ["termometros","porta"]) for(let i=0;i<fechNovas[t].length;i++){
       const cam=data+"/"+Date.now()+"-"+t+"-"+i+".jpg";
@@ -1767,6 +1771,63 @@ const avisarFechamentoAntesAv=avisarFechamento;
 avisarFechamento=function(f){ if(localStorage.getItem(AV_CHAVE)==="nao"){ mostrarToast("🔒 Fechamento de "+nomeFech(f)+" · "+dataBR(f.data)+" às "+horaBelem(f.registrado_em)); return; } avisarFechamentoAntesAv(f); };
 const desenharAntesAv=desenhar;
 desenhar=function(){ desenharAntesAv(); desenharCfgAvisos(false); };
+// ===== Correção 5 (23/12 tarde): fechamento confiável =====
+let fechAlvo=null; const FECH_INICIO="2026-12-23"; // antes disso o fechamento ainda não existia no site
+function dDe(k){ const p=k.split("-").map(Number); return new Date(p[0],p[1]-1,p[2],12); }
+function infoDiaFech(k){ // {fechado:true} | {sem:true} (sem escala) | {resp,sai,folga:Set}
+  const d=dDe(k), seg=segunda(d); if(!localStorage.getItem(chave(seg))) return {sem:true};
+  const s=carregar(seg), i=idxDia(d), esp=DIAS_ESPECIAIS[k]||{};
+  if(s.fechado[i]||esp.semServico) return {fechado:true};
+  let resp=null, sai=-1; const folga=new Set();
+  EQUIPE.forEach(e=>{ const c=s.pessoas[e.nome][i]; if(!trabalha(c)){ folga.add(e.nome); return; } if(c.x||/REFEIT/i.test(c.s||"")) return; const sa=saidaRel(c); if(sa>sai){ sai=sa; resp=e.nome; } });
+  return {resp:resp,sai:sai,folga:folga};
+}
+function pendentesFech(){
+  const hoje=hojeBelem(), feitos=new Set(fechLista.map(f=>f.data)), out=[];
+  for(let k=1;k<=7;k++){ const d=dDe(hoje); d.setDate(d.getDate()-k); const kk=iso(d);
+    if(!fechMes||d.getMonth()!==fechMes.getMonth()||d.getFullYear()!==fechMes.getFullYear()) continue;
+    const inf=infoDiaFech(kk); if(kk<FECH_INICIO||inf.sem||inf.fechado||feitos.has(kk)) continue; out.push(kk); }
+  return out;
+}
+function arrumarFormFech(){
+  const b=document.getElementById("btnFech"); if(!b) return;
+  const ok=fechNovas.termometros.length&&fechNovas.porta.length;
+  b.disabled=!ok; b.style.opacity=ok?"":"0.5";
+  const falta=[]; if(!fechNovas.termometros.length) falta.push("dos termômetros"); if(!fechNovas.porta.length) falta.push("da porta trancada");
+  let dica=document.getElementById("fechFalta"); if(!dica){ b.insertAdjacentHTML("beforebegin","<div id='fechFalta' style='font-size:13px;color:var(--cinza);margin:4px 0 6px'></div>"); dica=document.getElementById("fechFalta"); }
+  dica.textContent=ok?"":"Para enviar, falta a foto "+falta.join(" e a foto ")+".";
+  let box=document.getElementById("fechAlvoBox"); if(!box){ dica.insertAdjacentHTML("beforebegin","<div id='fechAlvoBox' style='margin:6px 0'></div>"); box=document.getElementById("fechAlvoBox"); }
+  const pend=pendentesFech(); if(fechAlvo&&pend.indexOf(fechAlvo)<0) fechAlvo=null;
+  box.innerHTML=pend.length?"<label style='font-size:14px'>Fechamento de: <select onchange='fechAlvo=this.value||null;arrumarFormFech()' style='width:auto;display:inline-block'><option value=''>Hoje ("+dataBR(hojeBelem())+")</option>"+pend.map(k=>"<option value='"+k+"'"+(k===fechAlvo?" selected":"")+">"+SIG[idxDia(dDe(k))]+" "+dataBR(k)+" (ficou pendente)</option>").join("")+"</select></label>"
+    +(fechAlvo?"<div style='font-size:13px;color:var(--vermelho);margin-top:4px'>Dia que já passou: escreva na observação por que ficou para depois (obrigatório).</div>":""):"";
+}
+const mostrarPreviasAntesC5=mostrarPrevias; mostrarPrevias=function(){ mostrarPreviasAntesC5(); arrumarFormFech(); };
+const enviarFechamentoAntesC5=enviarFechamento;
+enviarFechamento=async function(){
+  const o=document.getElementById("fechObs"), m=document.getElementById("fechMsg");
+  if(fechAlvo){ const mot=o.value.trim(); if(!mot){ m.style.color="var(--vermelho)"; m.textContent="Escreva o motivo na observação: é obrigatório para registrar um dia que já passou."; o.focus(); return; }
+    if(mot.indexOf("Registrado depois")!==0) o.value="Registrado depois (dia "+dataBR(fechAlvo)+"). Motivo: "+mot; }
+  await enviarFechamentoAntesC5(); if(!fechNovas.termometros.length) fechAlvo=null; arrumarFormFech();
+};
+const desenharFechamentoAntesC5=desenharFechamento;
+desenharFechamento=async function(){
+  await desenharFechamentoAntesC5(); if(aba!=="fechamento"&&!document.getElementById("fechCal")) return;
+  const hoje=hojeBelem(), inf=infoDiaFech(hoje), eu=quemSouEu(), fh=document.getElementById("fechHoje"), feito=fechLista.some(f=>f.data===hoje);
+  if(fh){ let ex="";
+    if(inf.fechado) ex="<br><small>Hoje o clube não tem serviço: não há fechamento para fazer.</small>";
+    else if(inf.resp) ex="<br><small>Responsável hoje: <b>"+esc(inf.resp)+"</b> (sai às "+hm2(inf.sai)+")"+(eu&&inf.folga&&inf.folga.has(eu)?". Você está de folga hoje, não precisa fazer nada.":"")+"</small>";
+    if(inf.fechado&&!feito){ fh.className="fech-hoje ok"; fh.innerHTML="🏖️ Clube sem serviço hoje ("+dataBR(hoje)+")."+ex.replace("<br>","<br>"); }
+    else fh.innerHTML+=ex; }
+  // calendário com estados
+  const cal=document.getElementById("fechCal"); if(cal&&fechMes){ const feitos=new Set(fechLista.map(f=>f.data));
+    [...cal.querySelectorAll("button")].forEach((bt,idx)=>{ const k=iso(new Date(fechMes.getFullYear(),fechMes.getMonth(),idx+1,12)), i2=infoDiaFech(k);
+      if(k>hoje){ bt.classList.add("fut"); bt.disabled=true; bt.title="Ainda não chegou"; }
+      else if(feitos.has(k)) bt.title="Feito";
+      else if(i2.fechado){ bt.classList.add("fch"); bt.title="Clube sem serviço"; }
+      else if(!i2.sem&&k<hoje&&k>=FECH_INICIO){ bt.classList.add("pend"); bt.title="Ficou pendente"; } });
+    if(!document.getElementById("fechLeg")) cal.insertAdjacentHTML("afterend","<div id='fechLeg' class='leg-fech'><span class='l-ok'>✓ Feito</span><span class='l-pend'>! Pendente</span><span class='l-hj'>Hoje</span><span class='l-fch'>Clube sem serviço</span><span class='l-fut'>Ainda não chegou</span></div>"); }
+  arrumarFormFech();
+};
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
