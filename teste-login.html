@@ -1539,12 +1539,14 @@ function gerarDivisao(seed){
   for(let i=0;i<7;i++){
     const dt=new Date(inicio); dt.setDate(dt.getDate()+i); const dia=iso(dt);
     if(dia<hoje||s.fechado[i]) continue;
+    const esp=DIAS_ESPECIAIS[dia]||{}; if(esp.semServico) continue; // dia especial do cartaz
     // só quem está no clube no dia; quem está no refeitório fica de fora; quem está em evento só pega o EVENTO
     const pes=EQUIPE.map(p=>({n:p.nome,c:s.pessoas[p.nome][i]})).filter(x=>trabalha(x.c)&&!/REFEIT/i.test(x.c.s||""));
     const doDia={}; pes.forEach(x=>doDia[x.n]=0);
     const locs=LOCAIS.map(l=>{ let cand;
       if(l==="EVENTO") cand=pes.filter(x=>x.c.x).map(x=>({n:x.n,ov:60}));
-      else { const hr=H_LOCAL[l]&&H_LOCAL[l][i]; if(!hr) return null; const a=hr[0]*60, b=hr[1]*60;
+      else { const hr=H_LOCAL[l]&&H_LOCAL[l][i]; if(!hr) return null; let a=hr[0]*60, b=hr[1]*60;
+        if(esp.ate) b=Math.min(b,min(esp.ate)); if(esp.desde) a=Math.max(a,min(esp.desde)); if(b-a<60) return null;
         cand=pes.filter(x=>!x.c.x).map(x=>({n:x.n,ov:Math.min(b,saidaRel(x.c))-Math.max(a,min(x.c.h))})).filter(y=>y.ov>=60); }
       const vaz=COLUNAS.filter(c=>livreAuto(dia+"|"+l+"|"+c,ant));
       if(!vaz.length) return null;
