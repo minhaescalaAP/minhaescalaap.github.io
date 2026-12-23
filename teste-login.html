@@ -171,6 +171,8 @@
   .aviso-acessos{background:#fff8e1;border:1px solid #f0c36d;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px}
   .aviso-acessos b{color:var(--azul)} .aviso-acessos ul{margin:6px 0 0;padding-left:18px} .aviso-acessos li.ruim{color:var(--vermelho)}
   .aviso-acessos button{margin-top:8px;background:none;border:0;color:var(--azul);text-decoration:underline;cursor:pointer;font-size:13px;padding:0}
+  .aviso-offline{background:#eef2fb;border:1px solid #b9c6ea;color:var(--azul);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px}
+  .aviso-offline.conflito{background:#fdecec;border-color:#e8a3a5;color:var(--vermelho)}
   .senha-msg{margin-top:10px;font-size:14px;color:var(--vermelho);min-height:18px}
   body.sem-login #btnSenha{display:none}
   body.carregando .login-form{display:none}
@@ -241,6 +243,7 @@
   <button class="aba a4" data-v="tarefas" onclick="verAba('tarefas')"><span>✓</span>Tarefas</button>
 </div>
 <main>
+<div id="avisoOffline" class="aviso-offline so-tela" style="display:none"></div>
 <div id="avisoAcessos" class="aviso-acessos so-tela" style="display:none"></div>
 <div class="natal" id="avisoNatal"><b>🎄 Feliz Natal! 🎄</b><span>Que a magia do Natal traga paz, saúde e muita alegria para toda a equipe da Nutrição AP. Boas festas! ✨</span></div>
 <div id="avisoCiente"></div>
@@ -729,24 +732,90 @@ async function salvarSenha(){
   sb.rpc("marcar_senha_criada").then(()=>{});
   m.style.color="var(--azul)"; m.textContent="Senha salva! ✓"; setTimeout(fecharSenha,1200);
 }
-async function sair(){ await sb.auth.signOut(); limparCache(); mostrarLogin("Você saiu."); }
+async function sair(){ if(filaNet().length&&!confirm("Há mudanças feitas sem internet que ainda não foram enviadas. Se sair agora, elas se perdem. Sair mesmo assim?")) return; await sb.auth.signOut({scope:"local"}).catch(()=>{}); Object.keys(localStorage).filter(k=>k.indexOf("sb-")===0).forEach(k=>localStorage.removeItem(k)); limparCache(); guardarPendentes([]); localStorage.removeItem("escalaAP_cientes"); localStorage.removeItem("escalaAP_nome"); Object.keys(localStorage).filter(k=>k.indexOf("escalaAP_tar_")===0).forEach(k=>localStorage.removeItem(k)); mostrarLogin("Você saiu."); }
 async function baixarEscalas(){
+  if(soSalvo) throw new Error("sem internet");
   const r=await sb.from("escalas").select("semana,dados,atualizado_em");
   if(r.error) throw r.error;
-  Object.keys(localStorage).filter(k=>k.indexOf("escalaAP3_")===0).forEach(k=>localStorage.removeItem(k));
-  r.data.forEach(l=>{ localStorage.setItem("escalaAP3_"+l.semana,JSON.stringify(l.dados)); localStorage.setItem("escalaAP_upd_"+l.semana,l.atualizado_em||""); });
+  const pend=filaNet().filter(x=>x.t==="escala").map(x=>x.semana); // mudanças feitas sem internet ainda não enviadas: não apaga
+  Object.keys(localStorage).filter(k=>k.indexOf("escalaAP3_")===0&&pend.indexOf(k.slice(10))<0).forEach(k=>localStorage.removeItem(k));
+  r.data.forEach(l=>{ if(pend.indexOf(l.semana)>-1) return; localStorage.setItem("escalaAP3_"+l.semana,JSON.stringify(l.dados)); localStorage.setItem("escalaAP_upd_"+l.semana,l.atualizado_em||""); });
+  localStorage.setItem("escalaAP_baixadoEm",new Date().toISOString()); semNet=false;
 }
+// ----- Sem internet: fila de mudanças para enviar quando a internet voltar -----
+let semNet=false, soSalvo=false, avisoConflito=""; // soSalvo: entrou sem conseguir falar com o servidor; só mostra o que está no aparelho
+function filaNet(){ try{ return JSON.parse(localStorage.getItem("escalaAP_pendentes")||"[]"); }catch(e){ return []; } }
+function guardarPendentes(L){ localStorage.setItem("escalaAP_pendentes",JSON.stringify(L)); }
+function porNaFila(item){ let L=filaNet();
+  if(item.t==="escala") L=L.filter(x=>!(x.t==="escala"&&x.semana===item.semana));
+  if(item.t==="tarefa") L=L.filter(x=>!(x.t==="tarefa"&&x.dia===item.dia&&x.local===item.local&&x.coluna===item.coluna));
+  if(item.t==="ciente") L=L.filter(x=>!(x.t==="ciente"&&x.semana===item.semana));
+  L.push(item); guardarPendentes(L); semNet=true; mostrarAvisoOffline(); }
+function quandoBR(q){ return q?new Date(q).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—"; }
+function mostrarAvisoOffline(){
+  const el=document.getElementById("avisoOffline"); if(!el) return; const n=filaNet().length;
+  if(avisoConflito){ el.className="aviso-offline so-tela conflito"; el.innerHTML=avisoConflito+" <button class='link-senha' style='margin:0' onclick='avisoConflito=\"\";mostrarAvisoOffline()'>ok</button>"; el.style.display="block"; return; }
+  el.className="aviso-offline so-tela";
+  if(!semNet&&navigator.onLine!==false&&!n){ el.style.display="none"; return; }
+  el.innerHTML=(semNet||navigator.onLine===false?"📴 <b>Sem internet.</b> Mostrando a escala salva neste aparelho (atualizada em "+quandoBR(localStorage.getItem("escalaAP_baixadoEm"))+").":"🔄 Enviando mudanças…")+(n?" "+n+(n>1?" mudanças feitas aqui serão enviadas":" mudança feita aqui será enviada")+" quando a internet voltar.":"");
+  el.style.display="block";
+}
+async function enviarPendentes(){
+  let L=filaNet(); if(!L.length||!entrou) return; const resto=[], conflitos=[];
+  for(const x of L){
+    try{
+      if(x.t==="escala"){
+        const r=await sb.from("escalas").select("atualizado_em,atualizado_por").eq("semana",x.semana).maybeSingle();
+        if(r.error){ resto.push(x); continue; }
+        if(r.data&&x.base&&new Date(r.data.atualizado_em)>new Date(x.base)&&(r.data.atualizado_por||"")!==meuEmail){ conflitos.push(x.semana.split("-").reverse().slice(0,2).join("/")); localStorage.setItem("escalaAP_conflito_"+x.semana,JSON.stringify(x.dados)); continue; }
+        const u=await sb.from("escalas").upsert({semana:x.semana,dados:x.dados,atualizado_em:new Date().toISOString(),atualizado_por:meuEmail}); if(u.error) resto.push(x);
+      } else if(x.t==="tarefa"){
+        const r=await sb.from("tarefas").select("quando").eq("dia",x.dia).eq("local",x.local).eq("coluna",x.coluna).maybeSingle();
+        if(r.error){ resto.push(x); continue; }
+        if(r.data&&r.data.quando&&new Date(r.data.quando)>new Date(x.quando)) continue; // alguém mudou depois: vale o mais novo
+        const u=x.pessoa?await sb.from("tarefas").upsert({dia:x.dia,local:x.local,coluna:x.coluna,pessoa:x.pessoa,por:meuEmail,quando:x.quando}):await sb.from("tarefas").delete().match({dia:x.dia,local:x.local,coluna:x.coluna});
+        if(u.error) resto.push(x);
+      } else if(x.t==="ciente"){
+        const u=await sb.from("cientes").upsert({semana:x.semana,email:meuEmail,quando:x.quando}); if(u.error) resto.push(x);
+      } else if(x.t==="historico"){
+        const u=await sb.from("historico").insert(x.linhas); if(u.error) resto.push(x);
+      }
+    }catch(e){ resto.push(x); }
+  }
+  guardarPendentes(resto);
+  if(conflitos.length) avisoConflito="⚠️ Enquanto você estava sem internet, outra pessoa mudou a escala da semana de "+conflitos.join(", ")+". Para não apagar a mudança dela, a sua não foi enviada. Confira a escala e refaça o que for preciso.";
+}
+async function voltouInternet(){
+  if(!entrou) return;
+  if(!sb.auth) return;
+  if(soSalvo){
+    const rr=await sb.auth.refreshSession().catch(e=>({error:e}));
+    if(rr.error||!rr.data||!rr.data.session){
+      const msg=String((rr.error&&rr.error.message)||"").toLowerCase();
+      if(msg&&msg.indexOf("fetch")<0&&msg.indexOf("network")<0&&msg.indexOf("failed")<0){ entrou=false; soSalvo=false; mostrarLogin("Faz tempo que você não entra. Entre de novo com o seu e-mail e senha."); }
+      else mostrarAvisoOffline();
+      return; }
+    soSalvo=false;
+  }
+  await enviarPendentes();
+  try{ await baixarEscalas(); }catch(e){ semNet=true; mostrarAvisoOffline(); return; }
+  if(!editando){ await carregarTarefas(); await carregarCientes(); desenhar(); }
+  mostrarAvisoOffline();
+}
+window.addEventListener("online",()=>setTimeout(voltouInternet,1500));
+window.addEventListener("offline",()=>{ semNet=true; mostrarAvisoOffline(); });
 async function entrar(sessao){
   if(entrou) return; entrou=true;
   // Limpa o token do endereço para ninguém copiar a chave de acesso
   if(location.hash.indexOf("access_token")>-1){ history.replaceState(null,"",location.pathname+location.search); }
   meuEmail=(sessao.user.email||"").toLowerCase();
   localStorage.setItem("escalaAP_email",meuEmail);
-  const r=await sb.rpc("meu_papel");
+  const r=soSalvo?{error:1}:await sb.rpc("meu_papel");
   if(r.error){ papel=localStorage.getItem("escalaAP_papel"); } // sem internet: usa o que já estava salvo
   else { papel=r.data||null; if(papel) localStorage.setItem("escalaAP_papel",papel); }
   if(!papel){ await sb.auth.signOut(); limparCache(); mostrarLogin("O e-mail "+meuEmail+" ainda não está liberado. Confira se escreveu certo ou peça para a coordenação liberar."); return; }
-  try{ await baixarEscalas(); }catch(e){ /* sem internet: mostra a última escala salva no aparelho */ }
+  if(filaNet().length&&!soSalvo&&navigator.onLine!==false) await enviarPendentes();
+  try{ await baixarEscalas(); }catch(e){ semNet=true; /* sem internet: mostra a última escala salva no aparelho */ }
   document.getElementById("quemSou").textContent=meuEmail;
   document.body.classList.remove("sem-login","carregando");
   document.body.classList.toggle("editor",papel==="editor");
@@ -754,25 +823,34 @@ async function entrar(sessao){
   desenhar();
   if(veioDoLink) abrirSenha(true);
   verAcessos();
+  mostrarAvisoOffline();
 }
 // Ao salvar uma mudança: guarda no aparelho e manda para o banco (só coordenação/supervisão)
 const salvarAparelho=salvar;
 salvar=function(d,s){
   salvarAparelho(d,s);
   if(papel!=="editor") return;
-  sb.from("escalas").upsert({semana:iso(d),dados:s,atualizado_em:new Date().toISOString(),atualizado_por:meuEmail}).then(r=>{
-    const el=document.getElementById("avisoModo"); if(!el) return;
-    if(r.error) el.textContent="Atenção: a mudança ficou só neste aparelho, não foi salva online ("+r.error.message+").";
-  });
+  const k=iso(d), base=localStorage.getItem("escalaAP_upd_"+k)||"";
+  if(filaNet().some(x=>x.t==="escala"&&x.semana===k)||navigator.onLine===false){ porNaFila({t:"escala",semana:k,dados:s,base:(filaNet().find(x=>x.t==="escala"&&x.semana===k)||{}).base||base}); return; }
+  sb.from("escalas").upsert({semana:k,dados:s,atualizado_em:new Date().toISOString(),atualizado_por:meuEmail}).then(r=>{
+    if(r.error){ porNaFila({t:"escala",semana:k,dados:s,base:base}); return; }
+    if(r.data===null) localStorage.setItem("escalaAP_upd_"+k,new Date().toISOString());
+  }).catch(()=>porNaFila({t:"escala",semana:k,dados:s,base:base}));
 };
+// Já entrou antes neste aparelho e está sem internet? Entra com o que ficou salvo (só para ver).
+function podeEntrarSemNet(){ return !!(localStorage.getItem("escalaAP_papel")&&localStorage.getItem("escalaAP_email")&&Object.keys(localStorage).some(k=>k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0)); }
 sb.auth.onAuthStateChange((ev,sessao)=>{
   setTimeout(()=>{
     if(sessao&&(ev==="INITIAL_SESSION"||ev==="SIGNED_IN")) entrar(sessao);
+    else if(ev==="INITIAL_SESSION"&&podeEntrarSemNet()){ semNet=true; soSalvo=true; entrar({user:{email:localStorage.getItem("escalaAP_email")}}); }
+    else if(ev==="SIGNED_OUT"&&entrou&&soSalvo) return;
     else if(ev==="INITIAL_SESSION"||ev==="SIGNED_OUT") mostrarLogin("");
   },0);
 });
 // Quando o app volta para a tela, busca a escala mais nova
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&entrou&&!editando) baixarEscalas().then(desenhar).catch(()=>{}); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&entrou&&!editando) voltouInternet().catch(()=>{}); });
+// Sem internet ou com mudanças guardadas: tenta de novo a cada minuto
+setInterval(()=>{ if(entrou&&(semNet||soSalvo||filaNet().length)&&navigator.onLine!==false) voltouInternet().catch(()=>{}); },60000);
 // ===== Etapas 3 a 9 =====
 let meuNome="", cientes={}, historicoSemana=[], tarefasSemana={}, diaTar=null, desfazerUltimo=null;
 const NL=String.fromCharCode(10);
@@ -797,8 +875,8 @@ async function verAcessos(){
   box.style.display="block";
 }
 async function depoisDeEntrar(){
-  const c=await sb.from("autorizados").select("nome").eq("email",meuEmail).maybeSingle();
-  meuNome=(c.data&&c.data.nome)||"";
+  const c=soSalvo?{error:1}:await sb.from("autorizados").select("nome").eq("email",meuEmail).maybeSingle();
+  meuNome=c.error?(localStorage.getItem("escalaAP_nome")||""):((c.data&&c.data.nome)||""); if(!c.error) localStorage.setItem("escalaAP_nome",meuNome);
   // Saudação só com nome, sem foto pessoal
   const qs=document.getElementById("quemSou");
   if(qs) qs.textContent=meuNome?("Olá, "+meuNome.split(" ")[0]+" 👋"):meuEmail;
@@ -806,7 +884,7 @@ async function depoisDeEntrar(){
   const seletor=document.querySelector(".minha-topo");
   if(seletor&&meuNome&&papel!=="editor"&&daEquipeNome(meuNome)) seletor.style.display="none";
   // Nomes para o "ciente" e o histórico (a coordenação vê todos; cada um vê o próprio)
-  const t=await sb.from("autorizados").select("email,nome");
+  const t=soSalvo?{error:1}:await sb.from("autorizados").select("email,nome");
   if(!t.error) t.data.forEach(x=>{ if(x.nome) nomesPorEmail[(x.email||"").toLowerCase()]=x.nome; });
   // Etapa 8: quem é da equipe já entra com a escala dele escolhida (ou pelo link ?eu=Nome)
   const pEu=new URLSearchParams(location.search).get("eu");
@@ -860,7 +938,7 @@ alternarEdicao=function(){
       if(JSON.stringify(antes.fechado)!==JSON.stringify(depois.fechado)) lin.push("Dias de clube fechado alterados");
       if((antes.eventos||"")!==(depois.eventos||"")||(antes.obs||"")!==(depois.obs||"")) lin.push("Eventos/observação alterados");
       L.push({semana:k,antes:antes,depois:depois,descricao:lin.join(NL)||"Alteração",por:meuEmail}); });
-    if(L.length) sb.from("historico").insert(L).then(()=>carregarHistorico().then(desenharHistorico));
+    if(L.length) sb.from("historico").insert(L).then(r=>{ if(r.error){ porNaFila({t:"historico",linhas:L}); return; } carregarHistorico().then(desenharHistorico); }).catch(()=>porNaFila({t:"historico",linhas:L}));
   }
   alternarEdicaoBase();
 };
@@ -897,8 +975,14 @@ const RODIZIO_RELATORIO=["Rayssa","Hemilly","Luiz"]; // nº 171 = semana de 14/1
 function relatorioDa(seg){ const n=Math.round((segunda(seg).getTime()-new Date(2026,11,14,12).getTime())/(7*864e5)); return {num:171+n,nome:RODIZIO_RELATORIO[((n%3)+3)%3]}; }
 async function carregarTarefas(){
   if(!entrou) return; const ate=new Date(inicio); ate.setDate(ate.getDate()+6);
-  const r=await sb.from("tarefas").select("dia,local,coluna,pessoa").gte("dia",iso(inicio)).lte("dia",iso(ate));
-  tarefasSemana={}; if(!r.error) r.data.forEach(t=>{ tarefasSemana[t.dia+"|"+t.local+"|"+t.coluna]=t.pessoa; });
+  const r=soSalvo?{error:1}:await sb.from("tarefas").select("dia,local,coluna,pessoa").gte("dia",iso(inicio)).lte("dia",iso(ate));
+  const ck="escalaAP_tar_"+iso(inicio);
+  tarefasSemana={};
+  if(!r.error){ r.data.forEach(t=>{ tarefasSemana[t.dia+"|"+t.local+"|"+t.coluna]=t.pessoa; }); }
+  else { try{ tarefasSemana=JSON.parse(localStorage.getItem(ck)||"{}"); }catch(e){} semNet=true; }
+  // mudanças de tarefa ainda não enviadas aparecem já aplicadas
+  filaNet().filter(x=>x.t==="tarefa").forEach(x=>{ const k=x.dia+"|"+x.local+"|"+x.coluna; if(x.pessoa) tarefasSemana[k]=x.pessoa; else delete tarefasSemana[k]; });
+  localStorage.setItem(ck,JSON.stringify(tarefasSemana));
 }
 function desenharTarefas(){
   const v=document.getElementById("vTarefas"); if(!v) return;
@@ -916,9 +1000,12 @@ function desenharTarefas(){
 }
 async function salvarTarefa(dia,local,coluna,pessoa){
   const k=dia+"|"+local+"|"+coluna, st=document.getElementById("tarStatus");
-  const r=pessoa?await sb.from("tarefas").upsert({dia:dia,local:local,coluna:coluna,pessoa:pessoa,por:meuEmail,quando:new Date().toISOString()}):await sb.from("tarefas").delete().match({dia:dia,local:local,coluna:coluna});
-  if(r.error){ st.textContent="Não salvou ("+r.error.message+"). Confira a internet."; return; }
+  const quando=new Date().toISOString();
+  let r={error:{message:"sem internet"}};
+  if(navigator.onLine!==false){ try{ r=pessoa?await sb.from("tarefas").upsert({dia:dia,local:local,coluna:coluna,pessoa:pessoa,por:meuEmail,quando:quando}):await sb.from("tarefas").delete().match({dia:dia,local:local,coluna:coluna}); }catch(e){} }
   if(pessoa) tarefasSemana[k]=pessoa; else delete tarefasSemana[k];
+  localStorage.setItem("escalaAP_tar_"+iso(inicio),JSON.stringify(tarefasSemana));
+  if(r.error){ porNaFila({t:"tarefa",dia:dia,local:local,coluna:coluna,pessoa:pessoa||"",quando:quando}); st.textContent="Sem internet: ficou guardado neste aparelho e será enviado quando a internet voltar."; desenharTarefas(); return; }
   st.textContent="Salvo ✓"; desenharTarefas();
 }
 function desenharMinhasTarefas(){
@@ -953,8 +1040,11 @@ function desenharSugestoes(){
 // ----- Etapa 7: WhatsApp só com mudanças, CIENTE e Pedir troca -----
 const resumoMudancasBase=resumoMudancas;
 resumoMudancas=function(){ const t=resumoMudancasBase(); return t?t.replace(location.href.split("#")[0],"Responda *CIENTE* ou toque em Ciente no app:"+NL+location.href.split("#")[0].split("?")[0]):t; };
-async function carregarCientes(){ const r=await sb.from("cientes").select("semana,email,quando"); cientes={}; if(!r.error) r.data.forEach(c=>{ (cientes[c.semana]=cientes[c.semana]||[]).push(c); }); }
-async function darCiente(){ const k=iso(segunda(new Date())); const r=await sb.from("cientes").upsert({semana:k,email:meuEmail,quando:new Date().toISOString()}); if(!r.error){ await carregarCientes(); desenhar(); } }
+async function carregarCientes(){ const r=soSalvo?{error:1}:await sb.from("cientes").select("semana,email,quando"); if(r.error){ try{ cientes=JSON.parse(localStorage.getItem("escalaAP_cientes")||"{}"); }catch(e){} }
+  else { cientes={}; r.data.forEach(c=>{ (cientes[c.semana]=cientes[c.semana]||[]).push(c); }); }
+  filaNet().filter(x=>x.t==="ciente").forEach(x=>{ const l=(cientes[x.semana]=cientes[x.semana]||[]); if(!l.some(c=>c.email===meuEmail&&c.quando>=x.quando)) l.push({semana:x.semana,email:meuEmail,quando:x.quando}); });
+  localStorage.setItem("escalaAP_cientes",JSON.stringify(cientes)); }
+async function darCiente(){ const k=iso(segunda(new Date())), q=new Date().toISOString(); let r={error:1}; if(navigator.onLine!==false){ try{ r=await sb.from("cientes").upsert({semana:k,email:meuEmail,quando:q}); }catch(e){} } if(r.error) porNaFila({t:"ciente",semana:k,quando:q}); await carregarCientes(); desenhar(); }
 function desenharCiente(){
   const el=document.getElementById("avisoCiente"); if(!el) return; const k=iso(segunda(new Date())), upd=localStorage.getItem("escalaAP_upd_"+k)||"";
   const meu=(cientes[k]||[]).find(c=>c.email===meuEmail);
