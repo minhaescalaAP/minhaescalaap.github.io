@@ -798,7 +798,7 @@ function textoCel(s,nome,i){ const c=celulaDe(s,nome,i); if(c==="FECHADO") retur
 function zap(tipoMsg){
   const L=String.fromCharCode(10); const s=carregar(tipoMsg==="hoje"?segunda(new Date()):inicio); let t="";
   const base=tipoMsg==="hoje"?segunda(new Date()):inicio;
-  const dt=k=>{const d=new Date(base);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+  const dt=k=>{const d=new Date(base);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"});};
   if(tipoMsg==="hoje"){ const i=(new Date().getDay()+6)%7;
     t="*Escala da Nutrição – hoje, "+DIAS[i].toLowerCase()+" "+dt(i)+"*"+L+L+EQUIPE.map(p=>"• "+p.nome+": "+textoCel(s,p.nome,i)).join(L);
   } else if(tipoMsg==="minha"){ const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
@@ -2288,7 +2288,7 @@ function eventosDoDia(s,dt){ const k=String(dt.getDate()).padStart(2,"0")+"/"+St
 function diasFuturos(base){ const hj=hojeBelem(), out=[]; for(let i=0;i<7;i++){ const d=new Date(base); d.setDate(d.getDate()+i); if(iso(d)>=hj) out.push(i); } return out; }
 zap=function(tipoMsg){
   const L=NL, base=tipoMsg==="hoje"?segunda(new Date()):inicio, s=carregar(base);
-  const dt=k=>{const d=new Date(base);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+  const dt=k=>{const d=new Date(base);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"});};
   const leg=(nome,i)=>celExport(s,nome,i);
   let t="", tit="Enviar no WhatsApp";
   if(tipoMsg==="hoje"){ const i=(new Date().getDay()+6)%7, d=new Date(base); d.setDate(d.getDate()+i);
@@ -2303,7 +2303,7 @@ zap=function(tipoMsg){
     const ev=(s.eventos||"").split(L).map(x=>x.trim()).filter(Boolean); if(ev.length) t+=L+"*Eventos externos*"+L+ev.map((x,n)=>(n+1)+". "+x).join(L)+L;
     if(s.obs) t+=L+"_"+s.obs+"_"; tit="Enviar a semana";
   }
-  t+=L+L+location.href.split("#")[0].split("?")[0];
+  t+=L+L+"Escala completa: "+LINK_OFICIAL;
   zapPrevia(t,tit);
 };
 pedirTroca=function(){
@@ -2364,7 +2364,7 @@ baixarAgenda=function(){
   if(!fut.length){ mostrarToast("Você não tem turnos futuros nesta semana."); return; }
   const v=document.getElementById("zapModal"); if(v) v.remove();
   document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Agenda'><div class='zm-caixa'><div class='zm-top'><b>📅 Pôr na agenda do celular</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
-   +"<div class='zm-dica'>Escolha os turnos. Cada um entra na agenda com lembrete 1 hora antes. Se a escala mudar, baixe de novo.</div>"
+   +"<div class='zm-dica'>Escolha os turnos (dias que já passaram não aparecem).<br><b>Atenção:</b> é uma <b>cópia</b> da escala de hoje. Se a escala mudar, a agenda <b>não</b> muda sozinha: apague os turnos antigos e baixe de novo, senão podem ficar repetidos.</div><label class='ag-l'><input type='checkbox' id='agLembrete' checked> <span>Lembrete 1 hora antes de cada turno</span></label>"
    +fut.map(i=>"<label class='ag-l'><input type='checkbox' class='agChk' value='"+i+"' checked> <span><b>"+DIAS[i]+" "+dt(i)+"</b><br>"+esc(celExport(s,q,i))+"</span></label>").join("")
    +"<div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove()\">Cancelar</button><button class='btn cheio' onclick='agendaBaixarEscolhidos()'>Baixar</button></div></div></div>");
 };
@@ -2528,6 +2528,145 @@ function imprimirAgora(){
  +"@media print{.so-papel{display:block!important;break-before:page;page-break-before:always}.so-papel .quadro{display:block!important}"
  +"#avisoNatal,.natal,.volta-sem,.nao-pub,#sinoPainel,#alertas,.alertas,#avisoOffline,#avisoAcessos,.pular-dia,.zap-modal,#zapModal,.aviso-modo,#legSemana,#divAuto,.topo button,.abas,nav{display:none!important}"
  +"#vSemana{zoom:.84}header .topo{padding:2px 8px}#vSemana .quadro{break-inside:avoid;page-break-inside:avoid}.imp-tit{font-size:16px;margin:0 0 8px}}";
+ document.head.appendChild(st); })();
+// ===== Bloco 3 (23/12 noite): troca pelo app, agenda e WhatsApp =====
+const LINK_OFICIAL="https://minhaescalaap.github.io/";
+// 7) troca de turno dentro do app: pede -> colega aceita -> coordenação aprova -> escala muda sozinha
+let trocasLista=[], trocasEm=0;
+const ESTADO_TR={colega:"Aguardando a colega responder",chefia:"Aguardando a coordenação aprovar",aprovada:"Aprovada ✓",recusada:"Recusada",cancelada:"Cancelada"};
+const ERROS_TR={sem_permissao:"Você não tem permissão para isso.",fora_da_escala:"Só quem está na escala pode pedir troca.",colega_errada:"Escolha com quem quer trocar.",voce_mesmo:"Escolha outra pessoa.",dia_errado:"Escolha um ou dois dias da semana.",dia_passado:"Esse dia já passou.",sem_escala:"Essa semana ainda não foi publicada.",dia_fechado:"Nesse dia o clube está fechado.",iguais:"Vocês duas estão iguais nesse dia: não há o que trocar.",muitas:"Você já tem 5 pedidos abertos. Espere a resposta de algum.",nao_achou:"Esse pedido não existe mais.",ja_respondida:"Esse pedido já foi respondido.",propria:"Quem pediu a troca não pode aprovar o próprio pedido. Outra pessoa da coordenação aprova.",escala_mudou:"A escala desses dias mudou depois do pedido. Recuse e peça para fazer um pedido novo."};
+function meuNomeEscala(){ const p=daEquipeNome(meuNome); return p?p.nome:""; }
+function dataSem(sem,i){ const p=sem.split("-").map(Number), d=new Date(p[0],p[1]-1,p[2]+i,12); return d; }
+function diaTxtTr(sem,i){ const d=dataSem(sem,i); return DIAS[i]+" "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}); }
+async function carregarTrocas(forcar){
+  if(!entrou||soSalvo||!sb) return;
+  if(!forcar&&Date.now()-trocasEm<30000) return;
+  trocasEm=Date.now();
+  const r=await sb.from("trocas").select("*").order("id",{ascending:false}).limit(60);
+  if(!r.error){ trocasLista=r.data||[]; desenharTrocas(); }
+}
+function linhaCelTroca(t,quem,i,n){ const s=carregar(dataSem(t.semana,0)); const minha=quem===t.pedinte?"pedinte":"colega", outra=minha==="pedinte"?"colega":"pedinte", outraNome=t[outra];
+  const igual=(x,y)=>JSON.stringify(x||"")===JSON.stringify(y||"");
+  const so=c=>{ const v=Array(7).fill(""); v[i]=c; return celExport({pessoas:{x:v},fechado:[]},"x",i).replace(/DSR \d/,"DSR")||"—"; };
+  const a=igual((s.pessoas[quem]||[])[i],t.celulas[minha][n])?celExport(s,quem,i):so(t.celulas[minha][n]);
+  const b=igual((s.pessoas[outraNome]||[])[i],t.celulas[outra][n])?celExport(s,outraNome,i):so(t.celulas[outra][n]);
+  return "<div class='tr-dia'><b>"+diaTxtTr(t.semana,i)+"</b> · "+esc(quem)+": "+esc(a)+" → <b>"+esc(b)+"</b></div>"; }
+function cartaoTroca(t,modo){
+  const eu=meuNomeEscala(), souPed=eu===t.pedinte, souCol=eu===t.colega;
+  let h="<div class='tr-card tr-"+t.estado+"'><div class='tr-cab'><b>🔁 "+esc(t.pedinte)+" ↔ "+esc(t.colega)+"</b><span class='tr-est'>"+(t.estado==="colega"?"Aguardando "+esc(t.colega):ESTADO_TR[t.estado])+"</span></div>";
+  t.dias.forEach((i,n)=>{ h+=linhaCelTroca(t,t.pedinte,i,n)+linhaCelTroca(t,t.colega,i,n); });
+  if(t.motivo) h+="<div class='tr-mot'>Motivo: "+esc(t.motivo)+"</div>";
+  const quando=x=>x?new Date(x).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  let reg="Pedido em "+quando(t.criado_em);
+  if(t.colega_resp_em) reg+=" · "+esc(t.colega)+(t.estado==="recusada"&&!t.decidido_em?" recusou":" aceitou")+" em "+quando(t.colega_resp_em);
+  if(t.decidido_em&&t.estado!=="cancelada") reg+=" · "+(t.estado==="aprovada"?"Aprovada":"Recusada")+" por "+esc(nomeDe(t.decidido_por))+" em "+quando(t.decidido_em);
+  if(t.estado==="cancelada") reg+=" · Cancelada em "+quando(t.decidido_em);
+  h+="<div class='tr-reg'>"+reg+(t.obs?" · Obs.: "+esc(t.obs):"")+"</div><div class='tr-bt'>";
+  if(souCol&&t.estado==="colega") h+="<button class='btn linha' onclick='responderTroca("+t.id+",false)'>Recusar</button><button class='btn cheio' onclick='responderTroca("+t.id+",true)'>Aceitar</button>";
+  if(souPed&&(t.estado==="colega"||t.estado==="chefia")) h+="<button class='btn linha' onclick='cancelarTroca("+t.id+")'>Desistir do pedido</button>";
+  if(papel==="editor"&&!souPed&&(t.estado==="colega"||t.estado==="chefia")){
+    if(t.estado==="colega") h+="<div class='tr-aviso'>"+esc(t.colega)+" ainda não respondeu no app. Só aprove se ela já concordou.</div>";
+    h+="<button class='btn linha' onclick='decidirTroca("+t.id+",false)'>Recusar</button><button class='btn cheio' onclick='decidirTroca("+t.id+",true)'>Aprovar e mudar a escala</button>";
+  }
+  return h+"</div></div>";
+}
+function desenharTrocas(){
+  const eu=meuNomeEscala(), abertas=t=>t.estado==="colega"||t.estado==="chefia";
+  // Hoje: só o que precisa de uma ação minha
+  const acao=trocasLista.filter(t=>abertas(t)&&((t.colega===eu&&t.estado==="colega")||(papel==="editor"&&t.pedinte!==eu)));
+  let h=document.getElementById("trocasHoje"); const vh=document.getElementById("vHoje");
+  if(vh&&!h){ const ct=document.getElementById("cardTurno"); (ct||vh.firstElementChild).insertAdjacentHTML("afterend","<div id='trocasHoje'></div>"); h=document.getElementById("trocasHoje"); }
+  if(h) h.innerHTML=acao.length?"<div class='tr-box'><div class='tr-tit'>🔁 Troca esperando você ("+acao.length+")</div>"+acao.map(t=>cartaoTroca(t)).join("")+"</div>":"";
+  // Minha: tudo o que é meu (últimos pedidos)
+  let m=document.getElementById("trocasMinha"); const vm=document.getElementById("vMinha");
+  if(vm&&!m){ const ac=vm.querySelector(".acoes"); ac.insertAdjacentHTML("afterend","<div id='trocasMinha'></div>"); m=document.getElementById("trocasMinha"); }
+  const minhas=trocasLista.filter(t=>t.pedinte===eu||t.colega===eu).slice(0,8);
+  if(m) m.innerHTML=minhas.length?"<div class='tr-box'><div class='tr-tit'>🔁 Minhas trocas</div>"+minhas.map(t=>cartaoTroca(t)).join("")+"</div>":"";
+}
+async function rpcTroca(nome,args,ok){
+  if(!entrou||soSalvo||navigator.onLine===false){ mostrarToast("Sem internet agora. Tente de novo quando tiver sinal."); return null; }
+  const r=await sb.rpc(nome,args); const v=r.error?"erro":String(r.data||"");
+  if(v==="ok"||v.indexOf("ok:")===0){ if(ok) mostrarToast(ok); await carregarTrocas(true); return v; }
+  mostrarToast(ERROS_TR[v]||("Não deu certo ("+(r.error&&r.error.message||v)+")."));
+  return null;
+}
+async function responderTroca(id,aceita){ if(!aceita&&!confirm("Recusar esse pedido de troca?")) return; await rpcTroca("troca_responder",{p_id:id,p_aceita:aceita},aceita?"Você aceitou. Agora a coordenação aprova.":"Você recusou o pedido."); }
+async function cancelarTroca(id){ if(!confirm("Desistir desse pedido de troca?")) return; await rpcTroca("troca_cancelar",{p_id:id},"Pedido cancelado."); }
+async function decidirTroca(id,aprova){
+  const t=trocasLista.find(x=>x.id===id); if(!t) return;
+  let obs=null;
+  if(aprova){ if(!confirm("Aprovar a troca "+t.pedinte+" ↔ "+t.colega+" ("+t.dias.map(i=>diaTxtTr(t.semana,i)).join(" e ")+")? A escala muda na hora e fica no Histórico (dá para desfazer).")) return; }
+  else { obs=prompt("Recusar a troca. Quer deixar um motivo? (opcional)",""); if(obs===null) return; }
+  const v=await rpcTroca("troca_decidir",{p_id:id,p_aprova:aprova,p_obs:obs},aprova?"Troca aprovada ✓ A escala já mudou e a equipe recebe o aviso.":"Troca recusada.");
+  if(v&&aprova){ try{ await baixarEscalas(); }catch(e){} if(typeof carregarHistorico==="function") await carregarHistorico(); desenhar(); }
+}
+// formulário novo de pedir troca (no app; WhatsApp continua como opção)
+pedirTroca=function(){
+  const q=localStorage.getItem("escalaAP_quem")||meuNomeEscala(); if(!q){ document.getElementById("quem").focus(); return; }
+  const eu=meuNomeEscala();
+  const s=carregar(inicio), fut=diasFuturos(inicio).filter(i=>!s.fechado[i]&&!diaPassado(i));
+  if(!fut.length){ mostrarToast("Não há dias futuros nesta semana para trocar. Vá para a próxima semana."); return; }
+  const dt=k=>{const d=new Date(inicio);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  const opDia=fut.map(i=>"<option value='"+i+"'>"+DIAS[i]+" "+dt(i)+" · "+esc(celExport(s,q,i))+"</option>").join("");
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Pedir troca'><div class='zm-caixa'><div class='zm-top'><b>🔁 Pedir troca</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
+   +(eu&&eu===q?"":"<div class='tr-aviso'>"+(eu?"Você está vendo a escala de "+esc(q)+". O pedido sai no seu nome ("+esc(eu)+").":"Só quem está na escala pode pedir troca pelo app. Use o WhatsApp abaixo.")+"</div>")
+   +"<label class='zm-l'>Qual dia?<select id='trDia' onchange='trocaPreviaApp()'>"+opDia+"</select></label>"
+   +"<label class='zm-l'>Trocar também outro dia? <small>(opcional, ex.: trocar folgas)</small><select id='trDia2' onchange='trocaPreviaApp()'><option value=''>Não</option>"+opDia+"</select></label>"
+   +"<label class='zm-l'>Com quem?<select id='trCom' onchange='trocaPreviaApp()'><option value=''>Escolher…</option>"+EQUIPE.filter(p=>p.nome!==(eu||q)&&!p.saiu).map(p=>"<option>"+esc(p.nome)+"</option>").join("")+"</select></label>"
+   +"<label class='zm-l'>Motivo <small>(opcional; não precisa dar detalhes)</small><input id='trMot' maxlength='200' placeholder='ex.: compromisso de família'></label>"
+   +"<div id='trPrev' class='zm-dica'>Escolha o dia e a colega para ver como fica.</div>"
+   +"<div class='zm-bt'><button class='btn linha' onclick='trocaPeloZap()'>Mandar pelo WhatsApp</button><button class='btn cheio' id='trEnviar' onclick='enviarTrocaApp()'"+(eu?"":" disabled")+">Enviar pedido no app</button></div></div></div>");
+  window.__trocaCtx={q:eu||q,dt:dt,s:s};
+};
+function trocaDiasEscolhidos(){ const a=document.getElementById("trDia").value, b=document.getElementById("trDia2").value; const L=[+a]; if(b!==""&&+b!==+a) L.push(+b); return L.sort((x,y)=>x-y); }
+function trocaPreviaApp(){
+  const c=window.__trocaCtx, com=document.getElementById("trCom").value, el=document.getElementById("trPrev"); if(!el) return;
+  if(!com){ el.innerHTML="Escolha a colega para ver como fica."; return; }
+  const ds=trocaDiasEscolhidos();
+  el.innerHTML="<b>Como fica se for aprovada:</b>"+ds.map(i=>"<div class='tr-dia'><b>"+DIAS[i]+" "+c.dt(i)+"</b><br>"+esc(c.q)+": "+esc(celExport(c.s,c.q,i))+" → <b>"+esc(celExport(c.s,com,i))+"</b><br>"+esc(com)+": "+esc(celExport(c.s,com,i))+" → <b>"+esc(celExport(c.s,c.q,i))+"</b></div>").join("")
+   +"<div style='margin-top:6px'>Caminho: "+esc(com)+" aceita no app → a coordenação aprova → a escala muda sozinha e todos recebem o aviso.</div>";
+}
+async function enviarTrocaApp(){
+  const com=document.getElementById("trCom").value; if(!com){ document.getElementById("trCom").focus(); mostrarToast("Escolha com quem quer trocar."); return; }
+  const b=document.getElementById("trEnviar"); b.disabled=true;
+  const v=await rpcTroca("troca_pedir",{p_semana:iso(inicio),p_dias:trocaDiasEscolhidos(),p_colega:com,p_motivo:document.getElementById("trMot").value.trim()||null},"Pedido enviado ✓ "+com+" recebe o aviso para responder.");
+  if(v){ document.getElementById("zapModal").remove(); verAba("minha"); } else b.disabled=false;
+}
+function trocaPeloZap(){
+  const c=window.__trocaCtx, ds=trocaDiasEscolhidos(), com=document.getElementById("trCom").value, mot=document.getElementById("trMot").value.trim();
+  let t="*Pedido de troca – "+c.q+"*"+NL+NL+ds.map(i=>"• "+DIAS[i]+" "+c.dt(i)+"/"+dataSem(iso(inicio),i).getFullYear()+": eu "+celExport(c.s,c.q,i)+(com?" · "+com+" "+celExport(c.s,com,i):"")).join(NL)+NL;
+  if(com) t+="• Com: "+com+NL; if(mot) t+="• Motivo: "+mot+NL;
+  t+=NL+"_A troca só vale depois que a coordenação aprovar._"+NL+LINK_OFICIAL;
+  zapPrevia(t,"Pedido de troca pelo WhatsApp","<b>Para quem vai?</b> Mande para "+(com?"<b>"+esc(com)+"</b> e para ":"")+"a <b>coordenação</b>.<label class='ag-l'><input type='checkbox' id='zapConf' onchange=\"document.getElementById('zapAbrir').disabled=!this.checked\"> <span>Confirmo que vou escolher "+(com?esc(com)+" e ":"")+"a coordenação no WhatsApp</span></label>");
+  const bt=document.querySelector("#zapModal .btn.zap"); if(bt){ bt.id="zapAbrir"; bt.disabled=true; }
+}
+// carregar e redesenhar trocas junto com a tela
+const desenhar_B3=desenhar; desenhar=function(){ desenhar_B3(); if(entrou&&!soSalvo){ desenharTrocas(); carregarTrocas(false); } };
+// 8) agenda: lembrete opcional e aviso de que é uma cópia
+agendaBaixarEscolhidos=function(){
+  const q=localStorage.getItem("escalaAP_quem"), ok=new Set([...document.querySelectorAll(".agChk:checked")].map(x=>+x.value)), lembrete=!!(document.getElementById("agLembrete")||{}).checked;
+  if(!ok.size){ mostrarToast("Marque pelo menos um turno."); return; }
+  document.getElementById("zapModal").remove();
+  const s=carregar(inicio), CR=String.fromCharCode(13,10), f=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
+  const ev=[];
+  [...ok].sort().forEach(i=>{ const c=s.pessoas[q][i]; if(s.fechado[i]||!trabalha(c)) return; const dia=new Date(inicio); dia.setDate(dia.getDate()+i);
+    const e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c), ini=new Date(dia.getFullYear(),dia.getMonth(),dia.getDate(),0,e), fim=new Date(dia.getFullYear(),dia.getMonth(),dia.getDate(),0,sa);
+    const L=["BEGIN:VEVENT","UID:escalaap-"+q+"-"+iso(dia)+"@minhaescalaap","DTSTAMP:"+f(new Date()),"DTSTART:"+f(ini),"DTEND:"+f(fim),"SUMMARY:Escala AP – "+(c.x||c.s||"Trabalho"),"DESCRIPTION:"+linhaHorario(c)+" (cópia da escala de "+f(new Date()).slice(6,8)+"/"+f(new Date()).slice(4,6)+")"];
+    if(lembrete) L.push("BEGIN:VALARM","TRIGGER:-PT1H","ACTION:DISPLAY","DESCRIPTION:Turno em 1 hora","END:VALARM");
+    L.push("END:VEVENT"); ev.push(L.join(CR)); });
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Escala AP//PT-BR","CALSCALE:GREGORIAN"].concat(ev).concat(["END:VCALENDAR"]).join(CR);
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"})); a.download="escala-"+q+"-"+iso(inicio)+".ics"; document.body.appendChild(a); a.click(); a.remove();
+  mostrarToast("Arquivo baixado. Abra ele para pôr "+ev.length+" turno(s) na agenda"+(lembrete?", com lembrete 1 hora antes":"")+".");
+};
+// 6) (complemento) relatório da semana some quando a semana não foi publicada
+const travarAcoes_B3=travarAcoesNaoPublicada; travarAcoesNaoPublicada=function(){ travarAcoes_B3(); const r=document.getElementById("relatorioSemana"); if(r) r.style.display=(!publicada(inicio)&&!editando)?"none":""; };
+(function(){ const st=document.createElement("style"); st.textContent=
+  ".tr-box{background:#fff;border-radius:var(--raio);box-shadow:var(--sombra);padding:12px 14px;margin:12px 0}.tr-tit{font:700 15px Raleway,system-ui,sans-serif;margin-bottom:6px}"
+ +".tr-card{border-top:1px solid var(--linha);padding:10px 0}.tr-card:first-of-type{border-top:0}.tr-cab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}"
+ +".tr-est{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;background:#fff3cd;color:#7a5b00}.tr-aprovada .tr-est{background:var(--verdec);color:var(--verde)}.tr-recusada .tr-est,.tr-cancelada .tr-est{background:#f1f2f5;color:var(--cinza)}"
+ +".tr-dia{font-size:14px;margin-top:4px}.tr-mot,.tr-reg{font-size:13px;color:var(--cinza);margin-top:4px}.tr-aviso{font-size:13px;background:#fff3cd;color:#7a5b00;border-radius:10px;padding:6px 10px;margin:6px 0;width:100%}"
+ +".tr-bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:8px}.tr-bt .btn{flex:none;min-height:44px}";
  document.head.appendChild(st); })();
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
