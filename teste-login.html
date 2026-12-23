@@ -555,11 +555,12 @@
 <script>
 // ===== Equipe e regras =====
 const EQUIPE = [
-  {nome:"Hemilly", mat:"6946"},
-  {nome:"Rayssa",  mat:"7200"},
-  {nome:"Dayane",  mat:"7036", fixo:"08:00", setor:"REFEITÓRIO"},
-  {nome:"Luiz",    mat:"7360"},
-  {nome:"Danilo",  mat:"7510"},
+  // nomes de reserva: a lista oficial (com matrículas) vem do banco, tabela "equipe"
+  {nome:"Hemilly"},
+  {nome:"Rayssa"},
+  {nome:"Dayane", fixo:"08:00", setor:"REFEITÓRIO"},
+  {nome:"Luiz"},
+  {nome:"Danilo"},
 ];
 const HORARIOS = [
   {v:"08:00",t:"manha"},{v:"09:00",t:"manha"},{v:"10:00",t:"manha"},{v:"11:00",t:"manha"},{v:"12:00",t:"manha"},
@@ -704,7 +705,7 @@ function desenhar(){
   document.getElementById("btnEditar").textContent=editando?"Concluir":"Editar";
 
   // Tabela: dias nas linhas, nutricionistas nas colunas
-  let h='<tr><th style="text-align:left;padding-left:14px">Data</th>'+EQUIPE.map(p=>"<th>"+p.nome+"<small>Mat. "+p.mat+"</small></th>").join("")+'<th style="background:#5a5a5a">De folga</th></tr>';
+  let h='<tr><th style="text-align:left;padding-left:14px">Data</th>'+EQUIPE.map(p=>"<th>"+p.nome+(p.mat?"<small>Mat. "+p.mat+"</small>":"")+"</th>").join("")+'<th style="background:#5a5a5a">De folga</th></tr>';
   DIAS.forEach((d,i)=>{
     const ehHoje=iso(datas[i])===iso(new Date());
     h+='<tr'+(ehHoje?' class="hoje"':'')+'><td class="dia">'+dmes(datas[i])+(ehHoje?'<span class="tag-hoje">HOJE</span>':'')+"<small>"+SIG[i]+"</small>";
@@ -2092,6 +2093,93 @@ desenharSugestoes=function(){
  +".sug-sub{color:#6b7280;font-size:13px;margin:-4px 0 6px}.sug-acao{color:#1a3474;font-size:13px;margin-top:3px}.btn.mini{padding:4px 10px;font-size:13px;margin-top:4px}"
  +".pisca{animation:piscaC4 1.8s}@keyframes piscaC4{0%,60%{box-shadow:0 0 0 3px #f5b400;background:#fff8dc}100%{box-shadow:none}}"
  +"@media(min-width:761px){.sino-painel{top:74px;right:24px;left:auto;width:400px}}"; document.head.appendChild(st); })();
+
+// ===== Equipe no banco (23/12 noite): nomes da escala vêm do banco; só a gestão (Susiane + Administrador) adiciona e desativa =====
+let EQUIPE_TODOS=[], souGestor=false, acessosLista=[];
+try{ EQUIPE_TODOS=JSON.parse(localStorage.getItem("escalaAP_equipe")||"[]"); }catch(e){ EQUIPE_TODOS=[]; }
+function semanaTemDados(nome){ try{ const g=JSON.parse(localStorage.getItem(chave(inicio))||"null"); const l=g&&g.pessoas&&g.pessoas[nome]; return !!(l&&l.some(c=>c)); }catch(e){ return false; } }
+function ajustarEquipe(){
+  if(!EQUIPE_TODOS.length) return;
+  const ini=new Date(inicio); ini.setHours(0,0,0,0);
+  const fimS=new Date(ini); fimS.setDate(fimS.getDate()+7);
+  const l=EQUIPE_TODOS.filter(p=>!(p.criado_em&&p.criado_por!=="migracao"&&new Date(p.criado_em)>=fimS&&!semanaTemDados(p.nome))).filter(p=>p.ativo||(p.desativado_em&&new Date(p.desativado_em)>ini)||semanaTemDados(p.nome)).sort((a,b)=>a.ordem-b.ordem)
+    .map(p=>{ const o={nome:p.nome}; if(p.matricula) o.mat=p.matricula; if(p.fixo) o.fixo=p.fixo; if(p.setor) o.setor=p.setor; if(!p.ativo) o.saiu=true; return o; });
+  if(JSON.stringify(l)===JSON.stringify(EQUIPE)) return;
+  EQUIPE.length=0; l.forEach(x=>EQUIPE.push(x));
+}
+async function carregarEquipe(){
+  if(soSalvo) return;
+  const r=await sb.from("equipe").select("nome,matricula,fixo,setor,ordem,ativo,desativado_em,criado_em,criado_por").order("ordem");
+  if(!r.error&&r.data&&r.data.length){ EQUIPE_TODOS=r.data; localStorage.setItem("escalaAP_equipe",JSON.stringify(r.data)); }
+  const g=await sb.from("autorizados").select("gestor").eq("email",meuEmail).maybeSingle();
+  souGestor=!!(!g.error&&g.data&&g.data.gestor);
+  if(papel==="editor"){
+    const s=await sb.from("autorizados_saida").select("email,nome"); if(!s.error&&s.data) s.data.forEach(x=>{ const e=(x.email||"").toLowerCase(); if(x.nome&&!nomesPorEmail[e]) nomesPorEmail[e]=x.nome; });
+    if(souGestor){ const a=await sb.from("autorizados").select("email,nome,papel,gestor"); acessosLista=a.error?[]:(a.data||[]); }
+  }
+}
+ajustarEquipe();
+const depoisDeEntrar_C14=depoisDeEntrar;
+depoisDeEntrar=async function(){ await depoisDeEntrar_C14.apply(this,arguments); try{ await carregarEquipe(); }catch(e){} ajustarEquipe(); };
+const desenhar_C14=desenhar;
+desenhar=function(){ ajustarEquipe(); return desenhar_C14.apply(this,arguments); };
+// Painel "Equipe" em Configurações (só gestão)
+function desenharEquipe(){
+  let box=document.getElementById("cfgEquipe");
+  if(!souGestor){ if(box) box.style.display="none"; return; }
+  if(!box){ const ls=document.querySelector("#vConfig .cfg-lista"); if(!ls) return; const sair=document.getElementById("btnSair");
+    ls.insertAdjacentHTML("beforeend","<details class='cfg-it como' id='cfgEquipe' ontoggle='if(this.open) desenharEquipeCorpo()'><summary><span class='ic'>👥</span><span>Equipe<small>Adicionar ou desativar pessoas (só a gestão vê)</small></span></summary><div id='cfgEquipeCorpo'></div></details>");
+    box=document.getElementById("cfgEquipe"); if(sair) ls.appendChild(sair); }
+  box.style.display="";
+  if(box.open) desenharEquipeCorpo();
+}
+function desenharEquipeCorpo(){
+  const c=document.getElementById("cfgEquipeCorpo"); if(!c||c.contains(document.activeElement)&&document.activeElement.tagName==="INPUT") return;
+  const ativos=EQUIPE_TODOS.filter(p=>p.ativo), sairam=EQUIPE_TODOS.filter(p=>!p.ativo);
+  const eu=(meuEmail||"").toLowerCase();
+  const nomeEsc=n=>esc(n).replace(/'/g,"&#39;");
+  let h="<div class='eq-sec'><b>Na escala ("+ativos.length+")</b>"+ativos.map(p=>{ const em=emailsDe(p.nome); return "<div class='eq-lin'><span>"+esc(p.nome)+(p.matricula?" <small>Mat. "+esc(p.matricula)+"</small>":"")+"<small>"+(em.length?em.length+" acesso(s) ao site":"sem acesso ao site ainda")+"</small></span><button class='btn linha mini' onclick=\"desativarPessoa('"+nomeEsc(p.nome)+"','')\">Desativar</button></div>"; }).join("")+"</div>";
+  const soAcesso=acessosLista.filter(a=>!daEquipeNome(a.nome));
+  h+="<div class='eq-sec'><b>Chefia e suporte (acesso sem estar na escala)</b>"+(soAcesso.length?soAcesso.map(a=>"<div class='eq-lin'><span>"+esc(a.nome)+"<small>"+(a.gestor?"Gestão (cuida da equipe)":a.papel==="editor"?"Chefia (edita a escala)":"Nutricionista")+(a.email.toLowerCase()===eu?" · você":"")+"</small></span>"+(a.email.toLowerCase()===eu?"":"<button class='btn linha mini' onclick=\"desativarPessoa('','"+esc(a.email)+"')\">Desativar</button>")+"</div>").join(""):"<div class='eq-vazio'>Ninguém.</div>")+"</div>";
+  if(sairam.length) h+="<div class='eq-sec'><b>Saíram</b>"+sairam.map(p=>"<div class='eq-lin saiu'><span>"+esc(p.nome)+"<small>desde "+(p.desativado_em?new Date(p.desativado_em).toLocaleDateString("pt-BR"):"")+" · continua nas escalas antigas</small></span><button class='btn linha mini' onclick=\"document.getElementById('eqNome').value='"+nomeEsc(p.nome)+"';document.getElementById('eqNome').focus()\">Trazer de volta</button></div>").join("")+"</div>";
+  h+="<div class='eq-sec eq-form'><b>Adicionar pessoa</b>"
+   +"<label>Nome<input id='eqNome' placeholder='ex.: Maria' autocomplete='off'></label>"
+   +"<label>E-mail para entrar no site <small>(opcional, pode pôr depois)</small><input id='eqEmail' type='email' placeholder='nome@gmail.com' autocomplete='off'></label>"
+   +"<label>Função<select id='eqTipo' onchange=\"document.getElementById('eqEscala').checked=this.value==='nutri'\"><option value='nutri'>Nutricionista</option><option value='editor'>Chefia (supervisão ou coordenação: edita a escala)</option></select></label>"
+   +"<label class='eq-chk'><input type='checkbox' id='eqEscala' checked> Aparece na escala (tem horário)</label>"
+   +"<label>Matrícula <small>(opcional)</small><input id='eqMat' inputmode='numeric' autocomplete='off'></label>"
+   +"<button class='btn cheio' onclick='adicionarPessoa()'>Adicionar</button><div id='eqMsg' class='eq-msg'></div></div>"
+   +"<div class='eq-nota'>Desativar tira o acesso ao site e os avisos no celular, mas o nome continua nas escalas antigas e no Histórico. Ninguém consegue desativar a si mesmo nem a última pessoa da gestão.</div>";
+  c.innerHTML=h;
+}
+const ERROS_EQ={sem_permissao:"Só a gestão pode mexer na equipe.",nome_vazio:"Escreva o nome (pelo menos 2 letras).",tipo_errado:"Escolha a função.",email_errado:"Esse e-mail parece errado. Confira.",nada:"Coloque um e-mail ou marque \"Aparece na escala\".",voce_mesmo:"Você não pode desativar nem mudar o seu próprio cadastro aqui.",ultimo_gestor:"Essa é a última pessoa da gestão. Cadastre outra antes.",ultimo_editor:"Essa é a última pessoa da chefia. Cadastre outra antes."};
+async function adicionarPessoa(){
+  const n=document.getElementById("eqNome").value.trim(), e=document.getElementById("eqEmail").value.trim().toLowerCase(), t=document.getElementById("eqTipo").value, na=document.getElementById("eqEscala").checked, m=document.getElementById("eqMat").value.trim(), msg=document.getElementById("eqMsg");
+  if(n.length<2){ msg.textContent=ERROS_EQ.nome_vazio; return; } if(!e&&!na){ msg.textContent=ERROS_EQ.nada; return; }
+  if(!confirm("Adicionar "+n+"?"+NL+NL+"• Função: "+(t==="editor"?"Chefia (edita a escala)":"Nutricionista")+NL+"• "+(na?"Aparece na escala":"Não aparece na escala")+NL+"• "+(e?"Entra no site com "+e:"Ainda sem acesso ao site")+NL+NL+"Fica registrado no Histórico.")) return;
+  msg.textContent="Salvando…";
+  const r=await sb.rpc("equipe_adicionar",{p_nome:n,p_email:e||null,p_papel:t,p_na_escala:na,p_matricula:m||null});
+  if(r.error){ msg.textContent="Não deu certo (sem internet?). Tente de novo."; return; }
+  if(r.data!=="ok"){ msg.textContent=ERROS_EQ[r.data]||("Não deu certo: "+r.data); return; }
+  if(e) nomesPorEmail[e]=n.replace(/\b\w/g,x=>x.toUpperCase());
+  await carregarEquipe(); ajustarEquipe(); carregarHistorico().then(desenharHistorico); desenhar(); desenharEquipeCorpo();
+  const m2=document.getElementById("eqMsg"); if(m2){ m2.style.color="var(--verde,#1f9d55)"; m2.textContent="✓ "+n+" adicionado(a)."+(e?" Para o primeiro acesso, use \"Liberar nova senha\" e passe o código a ela.":""); }
+}
+async function desativarPessoa(nome,email){
+  const emails=email?[email]:emailsDe(nome), quem=nome||nomesPorEmail[email]||email;
+  if(!confirm("Desativar "+quem+"?"+NL+NL+"• Perde o acesso ao site"+(emails.length>1?" ("+emails.length+" e-mails)":"")+" e para de receber avisos."+NL+(nome?"• Sai da escala a partir desta semana. As escalas antigas continuam mostrando o nome."+NL:"")+"• Fica registrado no Histórico.")) return;
+  let res="ok";
+  if(!emails.length){ const r=await sb.rpc("equipe_desativar",{p_nome:nome,p_email:null}); res=r.error?"erro":r.data; }
+  for(let k=0;k<emails.length&&res==="ok";k++){ const r=await sb.rpc("equipe_desativar",{p_nome:k===0?(nome||null):null,p_email:emails[k]}); res=r.error?"erro":r.data; }
+  if(res!=="ok"){ alert(res==="erro"?"Não deu certo (sem internet?). Tente de novo.":(ERROS_EQ[res]||res)); }
+  await carregarEquipe(); ajustarEquipe(); carregarHistorico().then(desenharHistorico); desenhar(); desenharEquipeCorpo();
+}
+const arrumarVisual_C14=arrumarVisual;
+arrumarVisual=function(){ arrumarVisual_C14.apply(this,arguments); if(aba==="config") desenharEquipe(); };
+(function(){ const st=document.createElement("style"); st.textContent=".eq-sec{padding:10px 0;border-top:1px solid #eef0f5}.eq-sec>b{display:block;margin-bottom:6px;color:#1a3474}"
+ +".eq-lin{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}.eq-lin small{display:block;color:#6b7280;font-size:12px}.eq-lin.saiu{opacity:.75}.eq-lin .btn{flex:none;height:auto;min-height:0;padding:6px 12px;font-size:13px;white-space:nowrap}.eq-vazio{color:#6b7280;font-size:14px}"
+ +".eq-form label{display:block;margin:8px 0;font-size:14px}.eq-form input:not([type=checkbox]),.eq-form select{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #d5d9e2;border-radius:10px;font:inherit;font-size:16px}"
+ +".eq-form .eq-chk input{margin-right:6px}.eq-msg{margin-top:8px;font-size:14px;color:#b42318}.eq-nota{font-size:12px;color:#6b7280;padding-top:8px}"; document.head.appendChild(st); })();
 
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
