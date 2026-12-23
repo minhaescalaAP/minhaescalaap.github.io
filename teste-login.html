@@ -686,7 +686,7 @@ function desenhar(){
   const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
   const dmes=d=>String(d.getDate()).padStart(2,"0")+" "+d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","").toUpperCase()+".";
   document.getElementById("titSemana").textContent="Semana do dia "+dm(datas[0])+" a "+dm(datas[6]);
-  document.getElementById("avisoModo").textContent=editando?"Modo edição: escolha o horário de cada pessoa e o setor. Para Natal ou outro dia com o clube fechado, escreva o nome do feriado embaixo do dia. Salva sozinho.":"";
+  document.getElementById("avisoModo").textContent=editando?"Modo edição: escolha o horário de cada pessoa e o setor. Para Natal ou outro dia com o clube fechado, escreva o nome do feriado embaixo do dia. A equipe só vê quando você tocar em Concluir.":"";
   document.getElementById("btnEditar").textContent=editando?"Concluir":"Editar";
 
   // Tabela: dias nas linhas, nutricionistas nas colunas
@@ -1701,6 +1701,33 @@ desenhar=function(){
   if(entrou&&!editando&&tarDaSemana!==iso(inicio)) carregarTarefas().then(()=>{ if(tarDaSemana===iso(inicio)) desenhar(); }).catch(()=>{});
 };
 window.addEventListener("online",()=>setTimeout(desenharSync,1500));
+// ===== Correção 1 (23/12 tarde): durante a edição nada vai para o servidor; só no Concluir, se mudou de verdade =====
+const salvarOnline=salvar;
+salvar=function(d,s){ if(editando&&papel==="editor"){ salvarAparelho(d,s); return; } salvarOnline(d,s); };
+const alternarEdicaoAntesC1=alternarEdicao;
+function semanaDe(k){ const p=k.split("-").map(Number); return new Date(p[0],p[1]-1,p[2],12); }
+const baixarEscalasAntesC1=baixarEscalas;
+baixarEscalas=async function(){ const g=editando?Object.keys(fotos).map(k=>[k,localStorage.getItem(chave(semanaDe(k)))]):[]; await baixarEscalasAntesC1(); g.forEach(x=>{ if(x[1]!==null) localStorage.setItem(chave(semanaDe(x[0])),x[1]); }); };
+alternarEdicao=function(){
+  if(!editando) return alternarEdicaoAntesC1();
+  const av=document.getElementById("avisoModo");
+  const mud=Object.keys(fotos).filter(k=>JSON.stringify(fotos[k])!==JSON.stringify(carregar(semanaDe(k))));
+  if(!mud.length){ fotos={}; editando=false; desenhar(); av.textContent="Nada mudou. A escala continua igual e ninguém precisa dar ciente de novo."; return; }
+  const copia=JSON.parse(JSON.stringify(fotos)), L=[];
+  mud.forEach(k=>{ const antes=copia[k], depois=carregar(semanaDe(k)), lin=[];
+    EQUIPE.forEach(pe=>{ for(let i=0;i<7;i++) if(JSON.stringify(antes.pessoas[pe.nome][i])!==JSON.stringify(depois.pessoas[pe.nome][i])) lin.push(pe.nome+", "+SIG[i]+": "+textoCel(antes,pe.nome,i)+" → "+textoCel(depois,pe.nome,i)); });
+    if(JSON.stringify(antes.fechado)!==JSON.stringify(depois.fechado)) lin.push("Dias de clube fechado alterados");
+    if((antes.eventos||"")!==(depois.eventos||"")||(antes.obs||"")!==(depois.obs||"")) lin.push("Eventos/observação alterados");
+    L.push({semana:k,antes:antes,depois:depois,descricao:lin.join(NL)||"Alteração",por:meuEmail}); });
+  const t=resumoMudancas();
+  if(!confirm("Confira o que mudou:"+NL+NL+L.map(x=>x.descricao).join(NL).slice(0,900)+NL+NL+"OK: publicar, registrar no Histórico e pedir ciente da equipe."+NL+"Cancelar: continuar editando.")){ fotos=copia; return; }
+  editando=false;
+  mud.forEach(k=>salvarOnline(semanaDe(k),carregar(semanaDe(k))));
+  sb.from("historico").insert(L).then(r=>{ if(r.error){ porNaFila({t:"historico",linhas:L}); return; } carregarHistorico().then(desenharHistorico); }).catch(()=>porNaFila({t:"historico",linhas:L}));
+  const auto=t?enviarZap(t):false; if(t&&!auto) abrirZap(t);
+  desenhar();
+  av.textContent="Publicado e registrado no Histórico. A equipe vai ver o aviso para dar ciente."+(t?(auto?" Aviso enviado no WhatsApp.":" Envie a mensagem que abriu no WhatsApp."):"");
+};
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
