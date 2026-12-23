@@ -394,10 +394,11 @@
 <div id="caixaSenha" class="caixa-senha" style="display:none">
   <div class="login-caixa">
     <h2 id="caixaSenhaTit">Crie a sua senha</h2>
-    <p>Use pelo menos 6 letras ou números. Nas próximas vezes você entra com o e-mail e essa senha.</p>
-    <div class="campo-senha"><input id="novaSenha" type="password" autocomplete="new-password" placeholder="nova senha"><button type="button" class="ver-senha" onclick="verSenha('novaSenha',this)">mostrar</button></div>
-    <div class="campo-senha"><input id="novaSenha2" type="password" autocomplete="new-password" placeholder="repita a nova senha" onkeydown="if(event.key==='Enter') salvarSenha()"><button type="button" class="ver-senha" onclick="verSenha('novaSenha2',this)">mostrar</button></div>
-    <button class="btn cheio" onclick="salvarSenha()">Salvar senha</button>
+    <p>Use pelo menos 8 letras ou números. Nas próximas vezes você entra com o e-mail e essa senha.</p>
+    <div class="campo-senha" id="campoAtual"><input id="senhaAtual" type="password" autocomplete="current-password" placeholder="senha atual" oninput="validarSenha()"><button type="button" class="ver-senha" onclick="verSenha('senhaAtual',this)">mostrar</button></div>
+    <div class="campo-senha"><input id="novaSenha" oninput="validarSenha()" type="password" autocomplete="new-password" placeholder="nova senha"><button type="button" class="ver-senha" onclick="verSenha('novaSenha',this)">mostrar</button></div>
+    <div class="campo-senha"><input id="novaSenha2" oninput="validarSenha()" type="password" autocomplete="new-password" placeholder="repita a nova senha" onkeydown="if(event.key==='Enter') salvarSenha()"><button type="button" class="ver-senha" onclick="verSenha('novaSenha2',this)">mostrar</button></div>
+    <button class="btn cheio" id="btnSalvarSenha" onclick="salvarSenha()">Salvar senha</button>
     <button class="link-senha" onclick="fecharSenha()">Agora não</button>
     <div id="senhaMsg" class="senha-msg"></div>
     <div id="liberarBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid #e3dede;text-align:left">
@@ -450,6 +451,7 @@
     <button class="btn linha" id="btn2Semanas" onclick="verSemanas(2)">2 semanas</button>
   </div>
   <div class="aviso-modo" id="avisoModo"></div>
+  <button class="btn linha so-tela" id="btnDesfazerEd" style="display:none;margin:6px 0" onclick="desfazerEdicao()">↶ Desfazer minhas mudanças desta edição</button>
   <div class="assistente" id="assistente" style="display:none">
     <b>✍️ Assistente da escala</b>
     <small>Escreva as mudanças do jeito que você fala, uma por linha. Exemplos: "Luiz folga terça" · "Rayssa entra 10h quarta no Majestic" · "troca a folga do LF de segunda para quarta". Os dias da semana valem para a semana que está aparecendo.</small>
@@ -493,6 +495,7 @@
 </section>
 <section id="vConfig" class="oculto">
   <h2>Configurações</h2>
+  <div id="cfgPapel" style="margin:-4px 0 12px;font-size:15px;color:#3a4256"></div>
   <div class="cfg-lista">
     <button class="cfg-it" id="btnSenha" onclick="abrirSenha(false)"><span class="ic">🔑</span><span>Trocar Minha Senha<small id="cfgSenhaSub">Para quem esqueceu: libere uma nova senha aqui</small></span><span class="seta-cfg">›</span></button>
     <button class="cfg-it" onclick="ligarAvisos();verAba('fechamento')"><span class="ic">🔔</span><span>Avisos no Celular<small>Receber aviso quando alguém registrar o fechamento</small></span><span class="seta-cfg">›</span></button>
@@ -631,7 +634,7 @@ function conferir(s, ant){
 function numeroDSR(v,i){ let n=0; for(let k=0;k<=i;k++) if(v[k]==="DSR") n++; return n; }
 function celula(p,i,s,erro){
   const c=s.pessoas[p.nome][i];
-  if(editando){
+  if(editando&&!diaPassado(i)){
     const atual=trabalha(c)?c.h:c;
     let o='<option value="">—</option><option value="DSR"'+(atual==="DSR"?" selected":"")+'>DSR (folga)</option><option value="FERIADO"'+(atual==="FERIADO"?" selected":"")+'>Folga feriado</option>';
     HORARIOS.filter(x=>!p.fixo||x.v===p.fixo).forEach(x=>{ o+='<option value="'+x.v+'"'+(x.v===atual?" selected":"")+">"+ent(x.v)+" → sai "+saidaPadrao(x.v)+(x.t==="evento"?" (evento)":"")+"</option>"; });
@@ -819,14 +822,16 @@ function resumoMudancas(){
 }
 
 function mexer(f){ const k=iso(inicio); if(!fotos[k]) fotos[k]=carregar(inicio); const s=carregar(inicio); f(s); salvar(inicio,s); desenhar(); }
-function alterar(pi,i,v){ if(v==="MANTER") return; const nome=EQUIPE[pi].nome; mexer(s=>{ const c=s.pessoas[nome][i]; const p=EQUIPE.find(x=>x.nome===nome);
+function diaPassado(i){ const d=new Date(inicio); d.setDate(d.getDate()+i); return iso(d)<iso(new Date()); }
+function desfazerEdicao(){ const k=iso(inicio); if(!fotos[k]) return; if(!confirm("Voltar a escala desta semana para como estava quando você tocou em Editar?")) return; salvar(inicio,JSON.parse(JSON.stringify(fotos[k]))); desenhar(); }
+function alterar(pi,i,v){ if(v==="MANTER"||diaPassado(i)) return; const nome=EQUIPE[pi].nome; mexer(s=>{ const c=s.pessoas[nome][i]; const p=EQUIPE.find(x=>x.nome===nome);
   s.pessoas[nome][i]=(v===""||v==="DSR"||v==="FERIADO")?v:{h:v,s:trabalha(c)?c.s:(p.setor||"")}; }); }
 function alterarSetor(pi,i,v){ const nome=EQUIPE[pi].nome; mexer(s=>{ if(trabalha(s.pessoas[nome][i])) s.pessoas[nome][i].s=v.toUpperCase(); }); }
 function alterarFechado(i,v){ mexer(s=>{ s.fechado[i]=v.trim().toUpperCase(); }); }
 function alterarTexto(k,v){ k=k?"obs":"eventos"; mexer(s=>{ s[k]=v; }); }
 function mudarSemana(n){ inicio=new Date(inicio.getTime()+n*864e5); desenhar(); }
 function alternarEdicao(){
-  if(editando){ const t=resumoMudancas(); if(t){ const auto=enviarZap(t); if(!auto) abrirZap(t); editando=false; desenhar(); document.getElementById("avisoModo").textContent=auto?"Alterações salvas e aviso enviado no WhatsApp.":"Alterações salvas. Envie a mensagem que abriu no WhatsApp."; return; } }
+  if(editando){ const t=resumoMudancas(); if(t){ if(!confirm("Confira o que mudou:"+NL+NL+t.slice(0,700)+NL+NL+"OK: concluir e avisar a equipe. Cancelar: continuar editando.")) return; const auto=enviarZap(t); if(!auto) abrirZap(t); editando=false; desenhar(); document.getElementById("avisoModo").textContent=auto?"Alterações salvas e aviso enviado no WhatsApp.":"Alterações salvas. Envie a mensagem que abriu no WhatsApp."; return; } }
   else fotos={};
   editando=!editando; desenhar(); }
 
@@ -917,7 +922,7 @@ async function entrarComSenha(){
   let r=await sb.auth.signInWithPassword({email:e,password:sen});
   if(r.error&&(r.error.message||"").toLowerCase().indexOf("invalid")>-1){
     // Primeira vez? Se o e-mail está liberado e ainda não tem senha, esta vira a senha da pessoa.
-    if(sen.length<6){ b.disabled=false; m.textContent="A senha precisa ter pelo menos 6 letras ou números."; return; }
+    if(sen.length<8){ b.disabled=false; m.textContent="Senha errada. Se é a sua primeira vez, crie uma senha com pelo menos 8 letras ou números."; return; }
     const p=await sb.rpc("primeira_senha",{p_email:e,p_senha:sen});
     if(!p.error&&p.data==="criada"){ m.textContent="Senha criada! Entrando…"; r=await sb.auth.signInWithPassword({email:e,password:sen}); }
     else if(!p.error&&p.data==="ja_tem"){ sb.rpc("registrar_senha_errada",{p_email:e}).then(()=>{}); }
@@ -936,7 +941,8 @@ function verSenha(id,b){ const i=document.getElementById(id); const ver=i.type==
 function abrirSenha(primeira){
   document.getElementById("caixaSenhaTit").textContent=primeira?"Crie a sua senha":"Trocar a minha senha";
   document.getElementById("novaSenha").value=""; document.getElementById("novaSenha2").value=""; document.getElementById("senhaMsg").textContent="";
-  document.getElementById("caixaSenha").style.display="flex"; document.getElementById("novaSenha").focus();
+  document.getElementById("senhaAtual").value=""; document.getElementById("campoAtual").style.display=primeira?"none":""; validarSenha();
+  document.getElementById("caixaSenha").style.display="flex"; document.getElementById(primeira?"novaSenha":"senhaAtual").focus();
   const lb=document.getElementById("liberarBox"); lb.style.display=(!primeira&&papel==="editor")?"block":"none"; document.getElementById("liberarMsg").textContent="";
   if(lb.style.display==="block"){ const L=Object.keys(nomesPorEmail).filter(e=>e!==(meuEmail||"").toLowerCase()).sort((a,b)=>nomesPorEmail[a].localeCompare(nomesPorEmail[b]));
     document.getElementById("liberarQuem").innerHTML="<option value=''>Escolha a pessoa…</option>"+L.map(e=>"<option value=\""+esc(e)+"\">"+esc(nomesPorEmail[e])+(nomesPorEmail[e]==="Administrador"?"":" ("+esc(e)+")")+"</option>").join(""); }
@@ -944,17 +950,24 @@ function abrirSenha(primeira){
 async function liberarSenha(){
   const e=document.getElementById("liberarQuem").value, m=document.getElementById("liberarMsg");
   if(!e){ m.textContent="Escolha a pessoa primeiro."; return; }
+  if(!confirm("Liberar senha nova para "+(nomesPorEmail[e]||e)+"? No próximo acesso ela cria uma senha nova.")) return;
   if(soSalvo||!navigator.onLine){ m.textContent="Precisa de internet para liberar."; return; }
   m.style.color="var(--azul)"; m.textContent="Liberando…";
   const r=await sb.rpc("liberar_senha",{p_email:e}); m.style.color="";
   if(r.error||r.data!=="ok"){ m.textContent=r.data==="sem_permissao"?"Só a coordenação pode liberar.":"Não deu para liberar agora. Tente de novo."; return; }
+  sb.from("historico").insert({semana:iso(inicio),antes:null,depois:{tipo:"senha_liberada"},descricao:"Senha nova liberada para "+(nomesPorEmail[e]||"uma pessoa"),por:meuEmail}).then(()=>{});
   m.style.color="var(--azul)"; m.textContent="Pronto! Avise "+(nomesPorEmail[e]||e).split(" ")[0]+": é só digitar o e-mail, escolher uma senha nova e tocar em Entrar.";
 }
 function fecharSenha(){ document.getElementById("caixaSenha").style.display="none"; }
+const SENHA_MIN=8; // vale para senhas novas; quem já tem senha continua entrando com ela
+function pedeAtual(){ return document.getElementById("campoAtual").style.display!=="none"; }
+function validarSenha(){ const a=document.getElementById("novaSenha").value, b=document.getElementById("novaSenha2").value; const ok=a.length>=SENHA_MIN&&a===b&&(!pedeAtual()||document.getElementById("senhaAtual").value.length>0); document.getElementById("btnSalvarSenha").disabled=!ok; return ok; }
+async function senhaAtualCerta(s){ try{ const r=await fetch(SB_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SB_CHAVE,"Content-Type":"application/json"},body:JSON.stringify({email:meuEmail,password:s})}); return r.ok; }catch(e){ return null; } }
 async function salvarSenha(){
   const a=document.getElementById("novaSenha").value, b=document.getElementById("novaSenha2").value, m=document.getElementById("senhaMsg");
-  if(a.length<6){ m.textContent="A senha precisa ter pelo menos 6 letras ou números."; return; }
+  if(a.length<SENHA_MIN){ m.textContent="A senha nova precisa ter pelo menos 8 letras ou números."; return; }
   if(a!==b){ m.textContent="As duas senhas não estão iguais."; return; }
+  if(pedeAtual()){ m.style.color="var(--azul)"; m.textContent="Conferindo a senha atual…"; const ok=await senhaAtualCerta(document.getElementById("senhaAtual").value); m.style.color=""; if(ok===null){ m.textContent="Precisa de internet para trocar a senha."; return; } if(!ok){ m.textContent="A senha atual está errada."; return; } }
   m.style.color="var(--azul)"; m.textContent="Salvando…";
   const r=await sb.auth.updateUser({password:a});
   m.style.color="";
@@ -1475,6 +1488,8 @@ function arrumarVisual(){
   if(aba==="config"){ ["vHoje","vSemana","vMinha","vTarefas","vFechamento"].forEach(id=>{ const x=document.getElementById(id); if(x) x.classList.add("oculto"); }); }
   document.querySelectorAll(".so-chefia-bloco").forEach(x=>x.style.display=papel==="editor"?"block":"none");
   const sub=document.getElementById("cfgSenhaSub"); if(sub) sub.style.display=papel==="editor"?"block":"none";
+  const cp=document.getElementById("cfgPapel"); if(cp) cp.innerHTML="Você é: <b>"+(papel==="editor"?"Coordenação (pode editar a escala)":"Nutricionista")+"</b>";
+  const bd=document.getElementById("btnDesfazerEd"); if(bd){ const k=iso(inicio); bd.style.display=(editando&&fotos[k]&&JSON.stringify(fotos[k])!==JSON.stringify(carregar(inicio)))?"inline-block":"none"; }
   // sino: só a chefia, com ponto vermelho quando tem aviso de acesso novo
   const av=document.getElementById("avisoAcessos"), sino=document.getElementById("btnSino");
   if(sino) sino.style.display=papel==="editor"?"flex":"none";
@@ -1596,6 +1611,8 @@ function redistribuirAuto(){
 async function autorizarAuto(){
   const msg=()=>document.getElementById("daMsg");
   if(navigator.onLine===false||soSalvo){ msg().textContent="Precisa de internet para autorizar."; return; }
+  const tt=Object.keys((autoPrev&&autoPrev.t)||{}), nd=new Set(tt.map(k=>k.split("|")[0])).size;
+  if(!confirm("Mostrar esta divisão para a equipe?"+NL+tt.length+" tarefas em "+nd+" dia(s). Quadradinhos que alguém escolheu à mão não mudam. Fica registrado que foi você.")) return;
   msg().textContent="Salvando…";
   await carregarTarefas();
   const quando=new Date().toISOString();
