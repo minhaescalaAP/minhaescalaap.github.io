@@ -2803,6 +2803,125 @@ eventosDoDia=function(s,dt){ const r=eventosDoDia_B4b(s,dt); if(!s.eventosLista)
  +".evlin{display:flex;gap:8px}.evlin label{flex:1}.evresp{display:flex;flex-wrap:wrap;gap:4px 12px}.evresp label{display:inline-flex;align-items:center;gap:4px;margin:0}.evresp input{width:auto}"
  +".evlista{list-style:none;padding:0 4px;margin:4px 0 10px}@media print{.evst{border:1px solid #999;background:none;color:#000}}";
  document.head.appendChild(st); })();
+// ===== Bloco 5 (23/12 noite): tarefas justas e claras — horário de cada área no dia, clube fechado travado, janela de cada pessoa, confirmação, desfazer e limpar o dia =====
+function diaTarIso(){ const dt=new Date(inicio); dt.setDate(dt.getDate()+(diaTar||0)); return iso(dt); }
+function horaCurta(m){ m=((m%1440)+1440)%1440; const h=Math.floor(m/60), r=m%60; return h+"h"+(r?String(r).padStart(2,"0"):""); }
+// janela da área no dia (minutos), já cortada pelo dia especial; null = fechada
+function janelaArea(l,i,dia){ if(l==="EVENTO") return null; const hr=H_LOCAL[l]&&H_LOCAL[l][i]; if(!hr) return null; const esp=DIAS_ESPECIAIS[dia]||{};
+  let a=hr[0]*60, b=hr[1]*60; if(esp.ate) b=Math.min(b,min(esp.ate)); if(esp.desde) a=Math.max(a,min(esp.desde)); return b-a<60?null:[a,b]; }
+function diaSemTarefa(dia,i){ const s=carregar(inicio), esp=DIAS_ESPECIAIS[dia]||{}; if(esp.semServico) return "Clube sem serviço neste dia: não há tarefas."; if(s.fechado[i]) return "Clube fechado neste dia ("+s.fechado[i]+"): não há tarefas."; return ""; }
+function situacaoPessoa(nome,l,i,dia){ const s=carregar(inicio), c=(s.pessoas[nome]||[])[i];
+  if(!trabalha(c)) return {bloq:true,txt:"folga"};
+  if(l==="EVENTO") return c.x?{txt:"em evento"}:{bloq:true,txt:"não está em evento"};
+  if(c.x) return {bloq:true,txt:"em evento externo"};
+  const j=janelaArea(l,i,dia), e=min(c.h), sa=saidaRel(c), jan=horaCurta(e)+"–"+horaCurta(sa);
+  if(/REFEIT/i.test(c.s||"")) return {txt:jan+", no refeitório",aviso:"está no refeitório"};
+  if(j&&Math.min(j[1],sa)-Math.max(j[0],e)<60) return {txt:jan+", fora do horário da área",aviso:"não está no clube no horário desta área"};
+  return {txt:jan}; }
+function arrumarTarefasB5(){
+  if(aba!=="tarefas") return;
+  const dia=diaTarIso(), i=diaTar||0, fech=diaSemTarefa(dia,i), passado=semanaPassada(inicio)||dia<iso(new Date());
+  // cartões: horário da área e área fechada
+  document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return; const cab=cd.querySelector(".tc-cab small"); const j=janelaArea(l,i,dia);
+    let info, fechada=false;
+    if(fech){ info="sem tarefas neste dia"; fechada=true; }
+    else if(l==="EVENTO"){ const s=carregar(inicio), q=EQUIPE.filter(p=>{ const c=(s.pessoas[p.nome]||[])[i]; return trabalha(c)&&c.x; }); info=q.length?"Para quem está em evento externo":"Sem evento externo neste dia"; fechada=!q.length; }
+    else if(!j){ info="Fechada neste dia"; fechada=true; }
+    else info="Aberta das "+horaCurta(j[0])+" às "+horaCurta(j[1]);
+    if(cab&&!cd.querySelector(".tc-hor")) cd.querySelector(".tc-cab").insertAdjacentHTML("afterend","<div class='tc-hor'>"+esc(info)+" · horário das medições: a definir</div>");
+    if(fechada){ cd.classList.add("tc-fechada"); cd.querySelectorAll("select").forEach(x=>{ if(!x.value) x.disabled=true; }); } });
+  // tabela (computador): linha de área fechada fica apagada
+  document.querySelectorAll("#tabTar tr").forEach((tr,n)=>{ if(!n) return; const l=LOCAIS[n-1]; const j=janelaArea(l,i,dia); const td=tr.querySelector("td.l");
+    if(td&&!td.querySelector(".tc-hor")) td.insertAdjacentHTML("beforeend","<div class='tc-hor'>"+(fech?"—":l==="EVENTO"?"evento":j?horaCurta(j[0])+"–"+horaCurta(j[1]):"fechada")+"</div>");
+    if(fech||(l!=="EVENTO"&&!j)){ tr.classList.add("tc-fechada"); tr.querySelectorAll("select").forEach(x=>{ if(!x.value) x.disabled=true; }); } });
+  // cada pessoa com a sua janela; evento bloqueia
+  document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ const m=(sel.getAttribute("onchange")||"").match(/salvarTarefa\('([^']+)','([^']+)','([^']+)'/); if(!m) return; const l=m[2];
+    [...sel.options].forEach(o=>{ const n=o.value; if(!n||!EQUIPE.some(p=>p.nome===n)) return; const st=situacaoPessoa(n,l,i,dia); if(st.txt==="folga") return;
+      o.text=n+" ("+st.txt+")"; if(st.bloq&&!o.selected) o.disabled=true; if(st.bloq&&o.selected){ sel.style.borderColor="var(--vermelho)"; } }); });
+  // aviso do dia + resumo justo
+  const dt=document.getElementById("diasTar"); let bx=document.getElementById("tarDiaInfo");
+  if(!bx&&dt){ dt.insertAdjacentHTML("afterend","<div id='tarDiaInfo'></div>"); bx=document.getElementById("tarDiaInfo"); }
+  if(bx){ const esp=DIAS_ESPECIAIS[dia]||{}; let h="";
+    if(fech) h+="<div class='da-alerta'>🔒 "+esc(fech)+"</div>";
+    else { if(esp.ate) h+="<div class='tar-info'>Neste dia o clube vai até "+esc(hTxt(esp.ate))+": as áreas fecham mais cedo.</div>"; if(esp.desde) h+="<div class='tar-info'>Neste dia o atendimento começa às "+esc(hTxt(esp.desde))+".</div>"; }
+    const cont={}, sem={}; Object.keys(tarefasSemana).forEach(k=>{ const q=k.split("|"), n=tarefasSemana[k]; if(!n) return; sem[n]=sem[n]||new Set(); sem[n].add(q[0]+q[1]); if(q[0]===dia){ cont[n]=cont[n]||new Set(); cont[n].add(q[1]); } });
+    const fmt=o=>Object.keys(o).sort((a,b)=>o[b].size-o[a].size).map(n=>esc(n)+" "+o[n].size).join(" · ");
+    if(Object.keys(cont).length) h+="<div class='tar-info'>Áreas neste dia: "+fmt(cont)+"</div>";
+    if(Object.keys(sem).length) h+="<div class='tar-info'>Áreas na semana: "+fmt(sem)+"</div>";
+    const mx=Object.keys(cont).map(n=>cont[n].size); if(mx.length>1&&Math.max.apply(null,mx)-Math.min.apply(null,mx)>=3) h+="<div class='da-alerta'>⚠ Uma pessoa está com bem mais áreas que as outras neste dia. Se der, passe alguma para quem está com menos.</div>";
+    if(!passado&&!fech) h+="<div class='tar-acoes'>"+(desfazerTar.length?"<button class='btn linha' onclick='desfazerTarefa()'>↩ Desfazer a última mudança</button>":"")+(Object.keys(tarefasSemana).some(k=>k.indexOf(dia+"|")===0)?"<button class='btn linha' onclick='limparDiaTarefas()'>Limpar este dia</button>":"")+"</div>";
+    bx.innerHTML=h; }
+}
+let desfazerTar=[], tarSemConfirmar=false;
+const salvarTarefa_B5=salvarTarefa;
+salvarTarefa=async function(dia,l,c,p){
+  const k=dia+"|"+l+"|"+c, antes=tarefasSemana[k]||"";
+  if(!tarSemConfirmar&&p!==antes){
+    if(p){ const p2=dia.split("-").map(Number), i=idxDia(new Date(p2[0],p2[1]-1,p2[2],12)), st=situacaoPessoa(p,l,i,dia);
+      if(st.bloq&&st.txt!=="folga"){ alert(p+": "+st.txt+". Escolha outra pessoa."); desenharTarefas(); return; }
+      if(st.aviso&&!confirm(p+" "+st.aviso+". Quer marcar mesmo assim?")){ desenharTarefas(); return; } }
+    if(antes&&!confirm(p?"Trocar "+antes+" por "+p+" em "+nomeLocal(l)+" – "+NOME_COL[c]+"?":"Tirar "+antes+" de "+nomeLocal(l)+" – "+NOME_COL[c]+"?")){ desenharTarefas(); return; }
+    desfazerTar.push([{dia:dia,l:l,c:c,antes:antes}]); if(desfazerTar.length>20) desfazerTar.shift(); }
+  return salvarTarefa_B5(dia,l,c,p);
+};
+async function desfazerTarefa(){ const g=desfazerTar.pop(); if(!g) return; tarSemConfirmar=true; try{ for(const x of g) await salvarTarefa(x.dia,x.l,x.c,x.antes); } finally{ tarSemConfirmar=false; }
+  const st=document.getElementById("tarStatus"); if(st) st.textContent="Desfeito ✓"; desenharTarefas(); }
+async function limparDiaTarefas(){ const dia=diaTarIso(); if(dia<iso(new Date())) return; const ks=Object.keys(tarefasSemana).filter(k=>k.indexOf(dia+"|")===0&&tarefasSemana[k]);
+  if(!ks.length) return; const p=dia.split("-");
+  if(!confirm((ks.length===1?"Limpar a tarefa de ":"Limpar as "+ks.length+" tarefas de ")+p[2]+"/"+p[1]+"?"+NL+NL+"Todo mundo deixa de ver essas tarefas. Dá para desfazer logo em seguida.")) return;
+  const g=ks.map(k=>{ const q=k.split("|"); return {dia:q[0],l:q[1],c:q[2],antes:tarefasSemana[k]}; });
+  tarSemConfirmar=true; try{ for(const x of g) await salvarTarefa(x.dia,x.l,x.c,""); } finally{ tarSemConfirmar=false; }
+  desfazerTar.push(g); const st=document.getElementById("tarStatus"); if(st) st.textContent="Dia limpo. Toque em Desfazer se foi sem querer."; desenharTarefas(); }
+const desenharCardsTarefas_B5=desenharCardsTarefas;
+desenharCardsTarefas=function(){ desenharCardsTarefas_B5(); try{ arrumarTarefasB5(); }catch(e){ console.error(e); } };
+(function(){ const st=document.createElement("style"); st.textContent=
+  ".tc-hor{font-size:12px;color:var(--cinza);font-weight:600;margin-top:2px}.tc-fechada{opacity:.55}.tar-info{font-size:13px;color:var(--cinza);margin:4px 2px}"
+ +".tar-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.tar-acoes .btn{min-height:44px}";
+ document.head.appendChild(st); })();
+// ----- Bloco 5 item 15: marcar tarefa como feita (campos feito_em / feito_por, aprovados pelo Deco) e progresso -----
+let tarefasFeito={};
+const carregarTarefas_B5=carregarTarefas;
+carregarTarefas=async function(){ await carregarTarefas_B5(); const ck="escalaAP_tarFeito_"+iso(inicio); tarefasFeito={};
+  try{ if(!entrou||soSalvo) throw 0; const ate=new Date(inicio); ate.setDate(ate.getDate()+6);
+    const r=await sb.from("tarefas").select("dia,local,coluna,feito_em,feito_por").gte("dia",iso(inicio)).lte("dia",iso(ate)); if(r.error) throw 0;
+    (r.data||[]).forEach(t=>{ if(t.feito_em) tarefasFeito[t.dia+"|"+t.local+"|"+t.coluna]={em:t.feito_em,por:t.feito_por}; }); localStorage.setItem(ck,JSON.stringify(tarefasFeito)); }
+  catch(e){ try{ tarefasFeito=JSON.parse(localStorage.getItem(ck)||"{}"); }catch(e2){} } };
+function podeMarcar(k){ const q=k.split("|"), quem=localStorage.getItem("escalaAP_quem")||""; return !!tarefasSemana[k]&&q[0]<=iso(new Date())&&!semanaPassada(inicio)&&(papel==="editor"||tarefasSemana[k]===quem); }
+async function marcarFeito(k){ if(!podeMarcar(k)) return; const q=k.split("|"), on=!tarefasFeito[k], st=document.getElementById("tarStatus");
+  if(navigator.onLine===false||soSalvo){ if(st) st.textContent="Precisa de internet para marcar como feita."; return; }
+  if(!on&&!confirm("Desmarcar "+nomeLocal(q[1])+" – "+NOME_COL[q[2]]+" como feita?")) return;
+  const em=new Date().toISOString(); const r=await sb.from("tarefas").update({feito_em:on?em:null,feito_por:on?meuEmail:null}).match({dia:q[0],local:q[1],coluna:q[2]});
+  if(r&&r.error){ if(st) st.textContent="Não consegui salvar. Confira a internet e tente de novo."; return; }
+  if(on) tarefasFeito[k]={em:em,por:meuEmail}; else delete tarefasFeito[k];
+  localStorage.setItem("escalaAP_tarFeito_"+iso(inicio),JSON.stringify(tarefasFeito));
+  if(st) st.textContent=on?"Marcada como feita ✓":"Desmarcada."; desenharTarefas(); desenharMinhasTarefas(); }
+// trocou a pessoa: o "feito" anterior não vale mais
+const salvarTarefa_B5f=salvarTarefa;
+salvarTarefa=async function(dia,l,c,p){ const k=dia+"|"+l+"|"+c, antes=tarefasSemana[k]||""; await salvarTarefa_B5f(dia,l,c,p);
+  if(tarefasFeito[k]&&(tarefasSemana[k]||"")!==antes){ delete tarefasFeito[k]; localStorage.setItem("escalaAP_tarFeito_"+iso(inicio),JSON.stringify(tarefasFeito));
+    if(tarefasSemana[k]) try{ await sb.from("tarefas").update({feito_em:null,feito_por:null}).match({dia:dia,local:l,coluna:c}); }catch(e){} desenharTarefas(); } };
+function barraProg(f,t){ const p=t?Math.round(f*100/t):0; return "<div class='prog'><div style='width:"+p+"%'></div></div><small>"+f+" de "+t+" feitas</small>"; }
+function arrumarFeito(){
+  if(aba!=="tarefas") return; const dia=diaTarIso(); let tf=0, tt=0;
+  document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return; let f=0,t=0;
+    cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const c=COLUNAS[j], k=dia+"|"+l+"|"+c; if(!tarefasSemana[k]) return; t++; const ok=!!tarefasFeito[k]; if(ok) f++;
+      if(!lin.querySelector(".feito")) lin.insertAdjacentHTML("beforeend",podeMarcar(k)?"<button class='feito"+(ok?" ok":"")+"' onclick=\"marcarFeito('"+k+"')\" aria-label='"+(ok?"Feita. Toque para desmarcar":"Marcar como feita")+"'>✓</button>":(ok?"<span class='feito ok' title='Feita'>✓</span>":"")); });
+    tf+=f; tt+=t; const cab=cd.querySelector(".tc-cab"); if(t&&cab&&!cd.querySelector(".prog")) (cd.querySelector(".tc-hor")||cab).insertAdjacentHTML("afterend",barraProg(f,t)); });
+  document.querySelectorAll("#tabTar tr").forEach((tr,n)=>{ if(!n) return; const l=LOCAIS[n-1]; tr.querySelectorAll("td:not(.l)").forEach((td,j)=>{ const k=dia+"|"+l+"|"+COLUNAS[j]; if(tarefasFeito[k]&&!td.querySelector(".feito")) td.insertAdjacentHTML("beforeend","<span class='feito ok'>✓</span>"); }); });
+  const bx=document.getElementById("tarDiaInfo"); if(bx&&tt&&!bx.querySelector(".prog")) bx.insertAdjacentHTML("afterbegin","<div class='tar-info'><b>Progresso do dia</b></div>"+barraProg(tf,tt));
+}
+const desenharCardsTarefas_B5f=desenharCardsTarefas;
+desenharCardsTarefas=function(){ desenharCardsTarefas_B5f(); try{ arrumarFeito(); }catch(e){ console.error(e); } };
+const desenharMinhasTarefas_B5=desenharMinhasTarefas;
+desenharMinhasTarefas=function(){ desenharMinhasTarefas_B5(); const el=document.getElementById("minhasTarefas"), quem=localStorage.getItem("escalaAP_quem")||""; if(!el||!quem) return;
+  const ks=Object.keys(tarefasSemana).filter(k=>tarefasSemana[k]===quem); if(!ks.length) return; const f=ks.filter(k=>tarefasFeito[k]).length;
+  const ul=el.querySelector("ul"); if(ul&&!el.querySelector(".prog")) ul.insertAdjacentHTML("beforebegin",barraProg(f,ks.length));
+  if(ul) [...ul.children].forEach((li,i)=>{ const k=ks.sort()[i]; if(k&&tarefasFeito[k]&&li.textContent.indexOf("✓")<0) li.insertAdjacentHTML("beforeend"," <b class='feito-txt'>✓ feita</b>"); }); };
+(function(){ const st=document.createElement("style"); st.textContent=
+  ".prog{height:8px;background:#e6ebf5;border-radius:99px;overflow:hidden;margin:6px 0 2px}.prog>div{height:100%;background:#2e7d4f;border-radius:99px}.prog+small{font-size:12px;color:var(--cinza)}"
+ +"button.feito{min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid #b8c6ea;background:#fff;color:#9aa7c4;font-size:20px;font-weight:800;margin-left:6px;cursor:pointer}button.feito.ok{background:#2e7d4f;border-color:#2e7d4f;color:#fff}"
+ +"span.feito.ok{color:#2e7d4f;font-weight:800;margin-left:6px}.feito-txt{color:#2e7d4f}";
+ document.head.appendChild(st); })();
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
