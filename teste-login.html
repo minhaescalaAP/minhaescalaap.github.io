@@ -367,6 +367,8 @@
   .leg-siglas{font-size:13px;color:var(--cinza);background:#f4f6fb;border-radius:12px;padding:10px 12px;margin:10px 0;line-height:1.5}
   .mini-vid{display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;background:#eef2fb;color:var(--azul);font-size:22px;text-decoration:none;vertical-align:top;text-align:center;line-height:1.1}
   .mini-vid small{font-size:10px;font-weight:700;margin-top:2px} .mini-vid.apagado{background:#f1f1f3;color:var(--cinza);cursor:default;font-size:16px} .mini-vid.apagado small{font-weight:600;padding:0 3px}
+  .volta-sem{text-align:center;margin:-6px 0 12px} .link-volta{background:none;border:0;color:var(--azul);font:700 14px Nunito,system-ui,sans-serif;cursor:pointer;padding:4px 8px;text-decoration:underline}
+  .nao-pub{background:#fff8e6;border:1px solid #f0d58a;color:#7a5a00;border-radius:12px;padding:12px 14px;margin:8px 0 4px;font-size:14px;text-align:left}
 </style>
 </head>
 <body class="sem-login carregando">
@@ -1982,6 +1984,38 @@ const avisarFechamentoAntesPush=avisarFechamento;
 avisarFechamento=function(f){ if(localStorage.getItem("escalaAP_push")==="1"){ mostrarToast("🔒 Fechamento de "+nomeFech(f)+" · "+dataBR(f.data)+" às "+horaBelem(f.registrado_em)); return; } avisarFechamentoAntesPush(f); };
 let pushConferido=false;
 const desenharAntesPush=desenhar; desenhar=function(){ desenharAntesPush(); if(entrou&&!soSalvo&&!pushConferido&&localStorage.getItem(AV_CHAVE)!=="nao"&&("Notification" in window)&&Notification.permission==="granted"){ pushConferido=true; inscreverPush(); } };
+// ===== Correção 7 (23/12 noite): semanas só do período publicado, ano no título, voltar para esta semana =====
+function semanasPublicadas(){ return Object.keys(localStorage).filter(k=>k.indexOf("escalaAP3_")===0).map(k=>k.slice(10)).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort(); }
+function publicada(d){ return !!localStorage.getItem(chave(d)); }
+function limitesSemana(){ const l=semanasPublicadas(), hoje=iso(segunda(new Date()));
+  let min=l[0]||hoje, max=l[l.length-1]||hoje; if(hoje<min) min=hoje; if(hoje>max) max=hoje;
+  if(papel==="editor"){ const p=max.split("-").map(Number), d=new Date(p[0],p[1]-1,p[2],12); d.setDate(d.getDate()+7); max=iso(d); } // a coordenação pode montar a próxima semana
+  return {min:min,max:max}; }
+function dentroLimite(d,avisar){ const k=iso(segunda(d)), L=limitesSemana();
+  if(k<L.min){ if(avisar) mostrarToast("Não há escala salva antes da semana de "+dataBR(L.min)+"."); return false; }
+  if(k>L.max){ if(avisar) mostrarToast(papel==="editor"?"Monte e conclua a semana anterior antes de avançar.":"A escala dessa semana ainda não foi publicada."); return false; }
+  return true; }
+const mudarSemanaAntesC7=mudarSemana;
+mudarSemana=function(n){ if(!dentroLimite(new Date(inicio.getTime()+n*864e5),true)) return; mudarSemanaAntesC7(n); };
+const irParaDataAntesC7=irParaData;
+irParaData=function(v){ if(!v) return; const p=v.split("-").map(Number); if(!dentroLimite(new Date(p[0],p[1]-1,p[2],12),true)){ const i=document.getElementById("irData"); if(i) i.value=""; return; } irParaDataAntesC7(v); };
+function voltarEstaSemana(){ if(editando){ mostrarToast("Toque em Concluir antes de trocar de semana."); return; } inicio=segunda(new Date()); carregarTarefas().then(desenhar); }
+const dmC7=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
+function tituloComAno(){ const f=new Date(inicio); f.setDate(f.getDate()+6); const a1=inicio.getFullYear(), a2=f.getFullYear();
+  return "Semana do dia "+dmC7(inicio)+(a1!==a2?"/"+a1:"")+" a "+dmC7(f)+"/"+a2; }
+function arrumarSemanasC7(){
+  const t=tituloComAno(); ["titSemana","titSemana2","titSemana3"].forEach(id=>{ const e=document.getElementById(id); if(e) e.textContent=t; });
+  const fora=iso(inicio)!==iso(segunda(new Date())), pub=publicada(inicio), L=limitesSemana();
+  document.querySelectorAll("#titSemana,#titSemana2,#titSemana3").forEach(b=>{ const box=b.parentNode; if(!box) return;
+    box.querySelectorAll(".seta").forEach((s,i)=>{ const alvo=new Date(inicio.getTime()+(i?7:-7)*864e5), k=iso(alvo); s.style.opacity=(k<L.min||k>L.max)?"0.3":""; });
+    let v=box.nextElementSibling; if(!v||!v.classList.contains("volta-sem")){ box.insertAdjacentHTML("afterend","<div class='volta-sem so-tela'></div>"); v=box.nextElementSibling; }
+    v.innerHTML=(fora?"<button class='link-volta' onclick='voltarEstaSemana()'>↩ Voltar para esta semana</button>":"")+(!pub?"<div class='nao-pub'>📭 A escala desta semana ainda não foi publicada."+(papel==="editor"?" Toque em Editar para montar.":" Quando a coordenação publicar, ela aparece aqui.")+"</div>":""); });
+  const naoPub=!pub&&!editando;
+  document.querySelectorAll("#vSemana .acoes button, #vMinha .acoes button").forEach(bt=>{ bt.disabled=naoPub; bt.style.opacity=naoPub?"0.45":""; });
+  ["tabela","cards","listaMinha","previa2"].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display=naoPub?"none":(id==="previa2"?e.style.display:""); });
+  const q=document.querySelector("#vSemana .quadro"); if(q) q.style.display=naoPub?"none":"";
+}
+const desenharAntesC7=desenhar; desenhar=function(){ desenharAntesC7(); arrumarSemanasC7(); };
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
