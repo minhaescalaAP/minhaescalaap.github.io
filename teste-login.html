@@ -496,15 +496,20 @@
 </section>
 <section id="vConfig" class="oculto">
   <h2>Configurações</h2>
-  <div id="cfgPapel" style="margin:-4px 0 12px;font-size:15px;color:#3a4256"></div>
+  <div id="cfgPapel" style="margin:-4px 0 6px;font-size:15px;color:#3a4256"></div>
+  <div id="cfgSync" style="margin:0 0 12px;font-size:14px;color:#3a4256"></div>
   <div class="cfg-lista">
     <button class="cfg-it" id="btnSenha" onclick="abrirSenha(false)"><span class="ic">🔑</span><span>Trocar Minha Senha<small id="cfgSenhaSub">Para quem esqueceu: libere uma nova senha aqui</small></span><span class="seta-cfg">›</span></button>
     <button class="cfg-it" onclick="ligarAvisos();verAba('fechamento')"><span class="ic">🔔</span><span>Avisos no Celular<small>Receber aviso quando alguém registrar o fechamento</small></span><span class="seta-cfg">›</span></button>
     <button class="cfg-it" onclick="verAba('semana');setTimeout(()=>window.print(),300)"><span class="ic">🖨️</span><span>Imprimir Escala<small>Folha da semana em PDF</small></span><span class="seta-cfg">›</span></button>
     <details class="cfg-it como"><summary><span class="ic">❔</span><span>Como Funciona<small>Horários, intervalos e regras</small></span></summary>
-      <p>Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</p>
-      <p>Regras conferidas: 2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos e Dayane às 8h.</p>
-      <p>Sem internet, o site mostra a última escala salva no aparelho e envia o que você mudou quando a internet voltar.</p>
+      <p><b>Horário:</b> entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</p>
+      <p><b>Dias especiais:</b> véspera de Natal, Natal, Réveillon e Ano Novo seguem o horário oficial do clube.</p>
+      <p><b>Regras:</b> 2 DSR por pessoa, todos os dias cobertos, descanso de 11h entre turnos, Dayane às 8h e nutricionista no clube até o fechamento. Só a coordenação vê os avisos das regras, na hora de editar.</p>
+      <p><b>Ciente:</b> quando a escala da semana muda, aparece o botão Ciente. A coordenação vê quem já confirmou e quem falta.</p>
+      <p><b>Tarefas:</b> a coordenação gera a divisão automática e autoriza. Depois disso todos veem em Tarefas e em Minha Escala.</p>
+      <p><b>Primeiro acesso:</b> e-mail, uma senha nova (8 ou mais) e o código de 6 números que a coordenação passa.</p>
+      <p><b>Sem internet:</b> o site mostra a última escala salva no aparelho e envia o que você mudou quando a internet voltar. A situação aparece logo acima, em "Situação".</p>
     </details>
     <button class="cfg-it" id="btnSair" onclick="sair()"><span class="ic">🚪</span><span>Sair</span><span class="seta-cfg">›</span></button>
   </div>
@@ -1648,6 +1653,54 @@ document.getElementById("manifesto").href="data:application/manifest+json,"+enco
 function anoNovo(){ return new Date()>=new Date(2026,11,26); }
 function recadoChave(){ return anoNovo()?"escalaAP_anoNovoVisto":"escalaAP_natalVisto"; }
 (function(){ const el=document.getElementById("avisoNatal"); if(!el||!anoNovo()) return; el.querySelector("b").textContent="🎆 Feliz Ano Novo!"; el.querySelector("span").textContent="Que 2027 chegue leve, feliz e cheio de conquistas! ✨"; })();
+// ===== Bloco 2 (23/12): todas as abas na mesma semana, Ciente e Histórico completos, situação da sincronização =====
+let tarDaSemana="";
+const carregarTarefasAntesB2=carregarTarefas;
+carregarTarefas=async function(){ const k=iso(inicio); tarDaSemana=k; await carregarTarefasAntesB2(); if(iso(inicio)!==k) tarDaSemana=""; };
+function textoSemana(){ const f=new Date(inicio); f.setDate(f.getDate()+6); const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}); return dm(inicio)+" a "+dm(f); }
+function emailsDe(nome){ return Object.keys(nomesPorEmail).filter(e=>{ const d=daEquipeNome(nomesPorEmail[e]); return d&&d.nome===nome; }); }
+function desenharSync(){
+  const el=document.getElementById("cfgSync"); if(!el) return; const n=filaNet().length, b=localStorage.getItem("escalaAP_baixadoEm");
+  if(semNet||soSalvo||navigator.onLine===false) el.innerHTML="Situação: 📴 <b>sem internet</b>. Mostrando a escala salva neste aparelho (atualizada em "+quandoBR(b)+")"+(n?". "+n+(n>1?" mudanças esperando":" mudança esperando")+" a internet voltar.":".");
+  else if(n) el.innerHTML="Situação: 🔄 <b>enviando "+n+(n>1?" mudanças":" mudança")+"</b>…";
+  else el.innerHTML="Situação: ✅ <b>tudo em dia</b> com o servidor"+(b?" (atualizado em "+quandoBR(b)+")":"")+".";
+}
+const desenharCienteAntesB2=desenharCiente;
+desenharCiente=function(){
+  desenharCienteAntesB2();
+  const cp=document.getElementById("cientesPainel"); if(!cp||papel!=="editor") return;
+  const ks=iso(inicio), u=localStorage.getItem("escalaAP_upd_"+ks)||"", l=(cientes[ks]||[]).filter(c=>!u||new Date(c.quando)>=new Date(u));
+  const deu=[], falta=[], semAcesso=[];
+  EQUIPE.forEach(p=>{ const es=emailsDe(p.nome); if(!es.length){ semAcesso.push(p.nome); return; }
+    const c=l.filter(x=>es.indexOf((x.email||"").toLowerCase())>-1).sort((a,b)=>a.quando<b.quando?1:-1)[0];
+    if(c) deu.push(esc(p.nome)+" <small style='color:var(--cinza)'>"+quandoBR(c.quando)+"</small>"); else falta.push(esc(p.nome)); });
+  l.forEach(c=>{ const d=daEquipeNome(nomeDe(c.email)); if(!d) deu.push(esc(nomeDe(c.email))+" <small style='color:var(--cinza)'>"+quandoBR(c.quando)+"</small>"); });
+  cp.innerHTML="<div class='semana' style='margin:0 0 8px'><button class='seta' onclick='mudarSemana(-7)' aria-label='Semana anterior'>‹</button><b>Semana "+textoSemana()+"</b><button class='seta' onclick='mudarSemana(7)' aria-label='Próxima semana'>›</button></div>"
+    +"<h3>Ciente da Semana</h3>"+(u?"<div style='font-size:13px;color:var(--cinza);margin:-2px 0 6px'>Última mudança da escala: "+quandoBR(u)+". Vale o ciente dado depois dela.</div>":"")
+    +"<div><b>✓ Já deram ciente ("+deu.length+"):</b><br>"+(deu.length?deu.join("<br>"):"<span style='color:var(--cinza)'>Ninguém ainda.</span>")+"</div>"
+    +(falta.length?"<div style='margin-top:8px'><b>⏳ Faltam ("+falta.length+"):</b> "+falta.join(", ")+"</div>":"")
+    +(semAcesso.length?"<div style='margin-top:8px;font-size:13px;color:var(--cinza)'>Ainda sem acesso ao site: "+semAcesso.map(esc).join(", ")+".</div>":"");
+};
+desenharHistorico=function(){
+  const el=document.getElementById("historicoPainel"); if(!el) return;
+  const k=iso(inicio), L=historicoSemana.filter(x=>x.semana===k).map(x=>({q:x.quando,h:x}));
+  (cientes[k]||[]).forEach(c=>L.push({q:c.quando,c:c}));
+  L.sort((a,b)=>a.q<b.q?1:-1);
+  const tit="<h3>Histórico de Mudanças · "+textoSemana()+"</h3>";
+  if(!L.length){ el.innerHTML=tit+"<div style='color:var(--cinza)'>Nada registrado nesta semana. Use as setas acima para ver outras semanas.</div>"; return; }
+  el.innerHTML=tit+"<ul class='hist'>"+L.slice(0,20).map(y=>{
+    if(y.c) return "<li><small>"+quandoBR(y.q)+" · "+esc(nomeDe(y.c.email))+"</small><br>✓ Deu ciente da escala</li>";
+    const x=y.h; return "<li><small>"+quandoBR(x.quando)+" · "+esc(nomeDe(x.por))+"</small><br>"+esc(x.descricao||"").split(NL).join("<br>")+(papel==="editor"&&x.antes&&!semanaPassada(inicio)?" <button class='btn linha' style='padding:4px 8px' onclick='desfazerHistorico("+x.id+")'>↶ Desfazer</button>":"")+"</li>"; }).join("")+"</ul>";
+};
+const desenharAntesB2=desenhar;
+desenhar=function(){
+  desenharAntesB2();
+  const mt=document.querySelector("#minhasTarefas h3"); if(mt) mt.textContent="Minhas Tarefas · "+textoSemana();
+  desenharSync();
+  // se a semana mudou (Hoje, setas, calendário), busca as tarefas dessa semana e redesenha tudo
+  if(entrou&&!editando&&tarDaSemana!==iso(inicio)) carregarTarefas().then(()=>{ if(tarDaSemana===iso(inicio)) desenhar(); }).catch(()=>{});
+};
+window.addEventListener("online",()=>setTimeout(desenharSync,1500));
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
