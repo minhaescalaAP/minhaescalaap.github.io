@@ -2276,6 +2276,68 @@ const arrumarVisual_C15=arrumarVisual;
 arrumarVisual=function(){ arrumarVisual_C15.apply(this,arguments); if(aba==="config") desenharBaixarTudo(); };
 (function(){ const st=document.createElement("style"); st.textContent=".bx-corpo{font-size:14px;line-height:1.45}.bx-av{color:#8a5a00;background:#fff6e0;border-radius:10px;padding:8px 10px}.bx-st{margin-top:8px;font-size:14px;color:#1a3474}"; document.head.appendChild(st); })();
 
+// ===== Item 9 (parte WhatsApp, 23/12 noite): prévia editável, sem dias passados, confirmação de para quem vai =====
+function zapPrevia(texto,titulo,dica){
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='"+esc(titulo)+"'><div class='zm-caixa'><div class='zm-top'><b>"+esc(titulo)+"</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
+   +"<div class='zm-dica'>"+(dica||"Confira e, se quiser, mude o texto. No WhatsApp você escolhe <b>para quem</b> enviar (pessoa ou grupo) e confere de novo antes de tocar em enviar.")+"</div>"
+   +"<textarea id='zapTexto'>"+esc(texto)+"</textarea><div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove()\">Cancelar</button><button class='btn zap' onclick='zapAbrirPrevia()'>Abrir no WhatsApp</button></div></div></div>");
+}
+function zapAbrirPrevia(){ const t=document.getElementById("zapTexto").value; document.getElementById("zapModal").remove(); window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank"); }
+function eventosDoDia(s,dt){ const k=String(dt.getDate()).padStart(2,"0")+"/"+String(dt.getMonth()+1).padStart(2,"0"); return (s.eventos||"").split(NL).map(x=>x.trim()).filter(x=>x&&x.indexOf(k)>=0); }
+function diasFuturos(base){ const hj=hojeBelem(), out=[]; for(let i=0;i<7;i++){ const d=new Date(base); d.setDate(d.getDate()+i); if(iso(d)>=hj) out.push(i); } return out; }
+zap=function(tipoMsg){
+  const L=NL, base=tipoMsg==="hoje"?segunda(new Date()):inicio, s=carregar(base);
+  const dt=k=>{const d=new Date(base);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+  const leg=(nome,i)=>celExport(s,nome,i);
+  let t="", tit="Enviar no WhatsApp";
+  if(tipoMsg==="hoje"){ const i=(new Date().getDay()+6)%7, d=new Date(base); d.setDate(d.getDate()+i);
+    t="*Escala da Nutrição – hoje, "+DIAS[i].toLowerCase()+" "+dt(i)+"*"+L+L+(s.fechado[i]?"Clube fechado: "+s.fechado[i]:EQUIPE.map(p=>"• "+p.nome+": "+leg(p.nome,i)).join(L));
+    const ev=eventosDoDia(s,d); if(ev.length) t+=L+L+"*Evento hoje*"+L+ev.map(x=>"• "+x).join(L); tit="Enviar a escala de hoje";
+  } else if(tipoMsg==="minha"){ const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
+    const fut=diasFuturos(base); if(!fut.length){ mostrarToast("Essa semana já passou. Escolha uma semana atual ou futura."); return; }
+    t="*Escala de "+q+" – "+(fut.length<7?"de "+dt(fut[0])+" a "+dt(6):"semana "+dt(0)+" a "+dt(6))+"*"+L+L+fut.map(i=>"• "+SIG[i]+" "+dt(i)+": "+leg(q,i)).join(L); tit="Enviar a minha escala";
+  } else {
+    t="*ESCALA DOS NUTRICIONISTAS – 5x2*"+L+"Semana "+dt(0)+" a "+dt(6)+L;
+    DIAS.forEach((d,i)=>{ t+=L+"*"+SIG[i]+" "+dt(i)+"*"+L+(s.fechado[i]?"  "+s.fechado[i]+L:EQUIPE.map(p=>"  • "+p.nome+": "+leg(p.nome,i)).join(L)+L); });
+    const ev=(s.eventos||"").split(L).map(x=>x.trim()).filter(Boolean); if(ev.length) t+=L+"*Eventos externos*"+L+ev.map((x,n)=>(n+1)+". "+x).join(L)+L;
+    if(s.obs) t+=L+"_"+s.obs+"_"; tit="Enviar a semana";
+  }
+  t+=L+L+location.href.split("#")[0].split("?")[0];
+  zapPrevia(t,tit);
+};
+pedirTroca=function(){
+  const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
+  const s=carregar(inicio), fut=diasFuturos(inicio).filter(i=>!s.fechado[i]&&!diaPassado(i));
+  const dt=k=>{const d=new Date(inicio);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+  if(!fut.length){ mostrarToast("Não há dias futuros nesta semana para trocar. Vá para a próxima semana."); return; }
+  const leg=i=>celExport(s,q,i);
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Pedir troca'><div class='zm-caixa'><div class='zm-top'><b>🔁 Pedir troca</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
+   +"<label class='zm-l'>Qual dia?<select id='trDia'>"+fut.map(i=>"<option value='"+i+"'>"+DIAS[i]+" "+dt(i)+" · "+esc(leg(i))+"</option>").join("")+"</select></label>"
+   +"<label class='zm-l'>Com quem? <small>(opcional)</small><select id='trCom'><option value=''>Ainda não sei</option>"+EQUIPE.filter(p=>p.nome!==q&&!p.saiu).map(p=>"<option>"+esc(p.nome)+"</option>").join("")+"</select></label>"
+   +"<label class='zm-l'>O que você quer?<input id='trQuer' placeholder='ex.: trocar minha folga com a dela / entrar mais tarde'></label>"
+   +"<label class='zm-l'>Motivo <small>(opcional)</small><input id='trMot' placeholder='ex.: consulta marcada'></label>"
+   +"<div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove()\">Cancelar</button><button class='btn cheio' onclick='trocaPrevia()'>Ver mensagem</button></div></div></div>");
+  window.__trocaCtx={q:q,dt:dt,leg:leg,s:s,leg2:(n,i)=>celExport(s,n,i)};
+};
+function trocaPrevia(){
+  const c=window.__trocaCtx, i=+document.getElementById("trDia").value, com=document.getElementById("trCom").value, quer=document.getElementById("trQuer").value.trim(), mot=document.getElementById("trMot").value.trim();
+  if(!quer){ document.getElementById("trQuer").focus(); return; }
+  let t="*Pedido de troca – "+c.q+"*"+NL+NL+"• Dia: "+DIAS[i]+" "+c.dt(i)+NL+"• Hoje estou: "+c.leg(i)+NL;
+  if(com) t+="• Com: "+com+" ("+c.leg2(com,i)+")"+NL;
+  t+="• Quero: "+quer+NL+(mot?"• Motivo: "+mot+NL:"")+NL+"_A troca só vale depois que a coordenação aprovar e a escala for atualizada no app._";
+  zapPrevia(t,"Pedido de troca","Envie para "+(com?"<b>"+esc(com)+"</b> e para ":"")+"a <b>coordenação</b>. No WhatsApp você escolhe o contato ou o grupo e confere antes de enviar.");
+}
+(function(){ const st=document.createElement("style"); st.textContent=".zap-modal{position:fixed;inset:0;background:#0007;z-index:80;display:flex;align-items:flex-end;justify-content:center}"
+ +".zm-caixa{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px 16px 18px;box-sizing:border-box;max-height:92vh;overflow:auto}"
+ +"@media(min-width:761px){.zap-modal{align-items:center}.zm-caixa{border-radius:18px}}"
+ +".zm-top{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin-bottom:6px}.zm-top button{border:0;background:none;font-size:18px;cursor:pointer;padding:4px 8px}"
+ +".zm-dica{font-size:13px;color:#4b5563;background:#eef3ff;border-radius:10px;padding:8px 10px;margin-bottom:8px}"
+ +"#zapTexto{width:100%;box-sizing:border-box;min-height:220px;font:15px/1.4 system-ui,sans-serif;padding:10px;border:1px solid #d5d9e2;border-radius:10px}"
+ +".zm-l{display:block;font-size:14px;margin:8px 0}.zm-l select,.zm-l input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #d5d9e2;border-radius:10px;font-size:16px}"
+ +".zm-bt{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}"; document.head.appendChild(st); })();
+
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
