@@ -1828,6 +1828,54 @@ desenharFechamento=async function(){
     if(!document.getElementById("fechLeg")) cal.insertAdjacentHTML("afterend","<div id='fechLeg' class='leg-fech'><span class='l-ok'>✓ Feito</span><span class='l-pend'>! Pendente</span><span class='l-hj'>Hoje</span><span class='l-fch'>Clube sem serviço</span><span class='l-fut'>Ainda não chegou</span></div>"); }
   arrumarFormFech();
 };
+// ===== Correção 6 (23/12 tarde): "tarefas aguardando autorização" e texto do Autorizar =====
+function divisaoPendente(){ // "" | "nova" (ainda não autorizada) | "mudou" (escala mudou depois da autorização)
+  if(semanaPassada(inicio)) return "";
+  const aut=ultimaAutorizacao();
+  if(!aut) return Object.keys(tarefasSemana).length?"":"nova";
+  return aut.depois&&aut.depois.assinatura!==assinaturaEscala()?"mudou":"";
+}
+function trabalhaForaRefeitorio(nome){
+  const s=carregar(inicio), p=s.pessoas[nome]; if(!p) return false; const hoje=iso(new Date());
+  return DIAS.some((d,i)=>{ const dd=new Date(inicio); dd.setDate(dd.getDate()+i); return iso(dd)>=hoje&&!s.fechado[i]&&trabalha(p[i])&&!/REFEIT/i.test(p[i].s||""); });
+}
+const desenharMinhasTarefasAntesC6=desenharMinhasTarefas;
+desenharMinhasTarefas=function(){
+  desenharMinhasTarefasAntesC6();
+  const el=document.getElementById("minhasTarefas"), quem=localStorage.getItem("escalaAP_quem")||"";
+  if(!el||!quem||Object.keys(tarefasSemana).some(k=>tarefasSemana[k]===quem)) return;
+  const div=el.querySelector(".bloco > div"), pend=divisaoPendente(); if(!div||!pend||!trabalhaForaRefeitorio(quem)) return;
+  div.style.color=""; div.className="relat";
+  div.innerHTML=pend==="nova"?"⏳ <b>Você tem tarefas aguardando autorização.</b> A coordenação ainda vai conferir e liberar a divisão desta semana. Assim que liberar, elas aparecem aqui."
+    :"⏳ <b>A escala mudou e a divisão de tarefas está aguardando nova autorização.</b> Assim que a coordenação liberar, suas tarefas aparecem aqui.";
+};
+autorizarAuto=async function(){
+  const msg=()=>document.getElementById("daMsg");
+  if(navigator.onLine===false||soSalvo){ msg().textContent="Precisa de internet para autorizar."; return; }
+  msg().textContent="Conferindo…";
+  await carregarTarefas();
+  const ant=autoAnterior(), hoje=iso(new Date());
+  const ks=Object.keys((autoPrev&&autoPrev.t)||{}).filter(k=>livreAuto(k,ant)&&k.split("|")[0]>=hoje);
+  const nLoc=new Set(ks.map(k=>{ const q=k.split("|"); return q[0]+"|"+q[1]; })).size, nDias=new Set(ks.map(k=>k.split("|")[0])).size;
+  const pessoas=[...new Set(ks.map(k=>autoPrev.t[k]))].sort();
+  msg().textContent="";
+  const txt=ks.length
+    ?"Mostrar esta divisão para a equipe?"+NL+NL+nLoc+" local(is) em "+nDias+" dia(s), divididos entre "+pessoas.join(", ")+"."+NL+NL+"O que alguém já marcou à mão não muda. Fica registrado no Histórico que foi você."
+    :"Nenhum local novo para dividir: tudo já está marcado."+NL+NL+"Quer registrar que você conferiu e autorizou a divisão desta semana?";
+  if(!confirm(txt)) return;
+  msg().textContent="Salvando…";
+  const quando=new Date().toISOString();
+  const linhas=ks.map(k=>{ const q=k.split("|"); return {dia:q[0],local:q[1],coluna:q[2],pessoa:autoPrev.t[k],por:meuEmail,quando:quando}; });
+  if(linhas.length){ const r=await sb.from("tarefas").upsert(linhas); if(r.error){ msg().textContent="Não consegui salvar. Confira a internet e tente de novo."; return; } }
+  linhas.forEach(x=>tarefasSemana[x.dia+"|"+x.local+"|"+x.coluna]=x.pessoa);
+  localStorage.setItem("escalaAP_tar_"+iso(inicio),JSON.stringify(tarefasSemana));
+  const tAuto={};
+  Object.keys(ant).forEach(k=>{ if(tarefasSemana[k]===ant[k]) tAuto[k]=ant[k]; }); linhas.forEach(x=>tAuto[x.dia+"|"+x.local+"|"+x.coluna]=x.pessoa);
+  await sb.from("historico").insert({semana:iso(inicio),antes:null,depois:{tipo:"tarefas",assinatura:assinaturaEscala(),tarefas:linhas.length,t:tAuto},descricao:linhas.length?"Divisão de tarefas autorizada: "+nLoc+" local(is) em "+nDias+" dia(s)":"Divisão de tarefas conferida e autorizada (sem mudanças)",por:meuEmail});
+  await carregarHistorico(); autoPrev=null;
+  desenharTarefas(); desenharHistorico(); desenharMinhasTarefas();
+  msg().textContent="Pronto! A equipe já vê a divisão.";
+};
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
