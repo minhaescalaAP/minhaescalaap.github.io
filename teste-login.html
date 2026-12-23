@@ -148,7 +148,7 @@
   .tar{width:100%;border-collapse:collapse;font-size:13px} .tar th,.tar td{border:1px solid var(--linha);padding:4px;text-align:center} .tar th{background:var(--fundo-topo);color:var(--texto);font-size:11px;text-transform:uppercase;padding:6px 4px} .tar td.l{text-align:left;font-weight:700;white-space:nowrap}
   .tar select{width:100%;border:0;background:transparent;font-size:13px;padding:4px 0} .tar td.minha{background:#e8eefb}
   .quadro-tar{overflow-x:auto} .tar{min-width:600px} .tar td.l{position:sticky;left:0;background:#fff}
-  @media (max-width:760px){ .quem-sou{display:none} .aba{font-size:10px;letter-spacing:0} .topo nav .btn{padding:8px 9px} .topo nav #btnSair{display:inline-block} }
+  @media (max-width:760px){ .quem-sou{max-width:96px} .aba{font-size:10px;letter-spacing:0} .topo nav .btn{padding:8px 9px} .topo nav #btnSair{display:inline-block} }
   .dias-tar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0} .dias-tar button{border:1px solid var(--linha);background:#fff;border-radius:20px;padding:7px 12px;font-weight:700;cursor:pointer} .dias-tar button.ativo{background:var(--azul);color:#fff;border-color:var(--azul)}
   .relat{border:1px solid var(--linha);border-left:5px solid var(--azul);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
   .calendario{display:flex;justify-content:center;gap:8px;align-items:center;margin:-4px 0 10px;font-size:13px;color:var(--cinza)} .calendario input{width:auto;max-width:170px;font-size:14px;padding:5px;border:1px solid var(--linha);border-radius:8px}
@@ -165,6 +165,12 @@
   body.carregando .login-form{display:none}
   #btnEditar{display:none} body.editor #btnEditar{display:inline-block}
   .quem-sou{font-size:11px;color:var(--cinza);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .selo-previa{background:#fff3cd;color:#7a5b00;border:1px solid #e6c65c;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;letter-spacing:0;text-transform:none}
+  #previa2{margin-top:22px}
+  #previa2 h3{font-family:"Open Sans",sans-serif;font-size:15px;text-transform:uppercase;letter-spacing:.5px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .previa-dia{border:1px solid var(--linha);border-radius:14px;margin-bottom:12px;overflow:hidden}
+  .previa-dia .tit{background:#5a5a5a;color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:13px;padding:10px 14px}
+  .previa-dia .lin{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--linha);gap:10px}
   @media print{
     @page{size:A4 landscape;margin:8mm}
     header nav,.seta,.aviso-modo,.alertas,.legenda,footer,.so-tela,.faixa,.acoes,#vHoje,#vMinha{display:none!important} #vSemana{display:block!important} tr.hoje td{background:none} .tag-hoje{display:none}
@@ -234,6 +240,10 @@
     <button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button>
   </div>
   <div class="calendario so-tela">Ir para a semana do dia <input type="date" id="irData" onchange="irParaData(this.value)"></div>
+  <div class="semana so-tela">
+    <button class="btn cheio" id="btn1Semana" onclick="verSemanas(1)">Semana</button>
+    <button class="btn linha" id="btn2Semanas" onclick="verSemanas(2)">2 semanas</button>
+  </div>
   <div class="aviso-modo" id="avisoModo"></div>
   <div class="assistente" id="assistente" style="display:none">
     <b>✍️ Assistente da escala</b>
@@ -245,6 +255,7 @@
 
   <div class="quadro"><table id="tabela"></table></div>
   <div class="cards" id="cards"></div>
+  <div id="previa2" class="so-tela" style="display:none"></div>
 
   <div class="legenda">
     <span style="--c:var(--manha)">Manhã</span>
@@ -388,6 +399,30 @@ function celula(p,i,s,erro){
   if(c==="FERIADO") return '<div class="cel feriado"><span class="hor">FOLGA FERIADO</span></div>';
   return '<div class="cel vazio"><span>—</span></div>';
 }
+// ===== Prévia das próximas duas semanas (somente leitura) =====
+let quantasSemanas=1;
+function verSemanas(n){ quantasSemanas=n; desenharPrevia(); }
+function desenharPrevia(){
+  const el=document.getElementById("previa2");
+  if(!el) return;
+  const b1=document.getElementById("btn1Semana"), b2=document.getElementById("btn2Semanas");
+  if(b1) b1.className="btn "+(quantasSemanas===1?"cheio":"linha");
+  if(b2) b2.className="btn "+(quantasSemanas===2?"cheio":"linha");
+  if(quantasSemanas!==2){ el.style.display="none"; el.innerHTML=""; return; }
+  const prox=new Date(inicio.getTime()+7*864e5);
+  const s=carregar(prox);
+  const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+  const fim=new Date(prox.getTime()+6*864e5);
+  let h="<h3>Semana seguinte · "+dm(prox)+" a "+dm(fim)+" <span class='selo-previa'>PRÉVIA — pode mudar</span></h3>";
+  DIAS.forEach((d,i)=>{
+    const data=new Date(prox.getTime()+i*864e5);
+    h+="<div class='previa-dia'><div class='tit'>"+d+" · "+dm(data)+(s.fechado[i]?" · "+esc(s.fechado[i]):"")+"</div>";
+    if(!s.fechado[i]) h+=EQUIPE.map(p=>"<div class='lin'><b>"+p.nome+"</b><span>"+esc(textoCel(s,p.nome,i))+"</span></div>").join("");
+    h+="</div>";
+  });
+  el.innerHTML=h;
+  el.style.display="block";
+}
 function desenhar(){
   const s=carregar(inicio), ant=carregar(new Date(inicio.getTime()-7*864e5));
   const r=conferir(s,ant);
@@ -437,6 +472,7 @@ function desenhar(){
     const l=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
     ev.innerHTML="<h3>Eventos externos</h3>"+(l.length?"<ol>"+l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol>":'<div style="color:var(--cinza)">Nenhum evento nesta semana.</div>')+(s.obs?'<div class="obs"><b>Observação:</b> '+esc(s.obs)+"</div>":"");
   }
+  desenharPrevia();
   desenharExtras();
   painelZap();
 }
@@ -631,6 +667,8 @@ async function baixarEscalas(){
 }
 async function entrar(sessao){
   if(entrou) return; entrou=true;
+  // Limpa o token do endereço para ninguém copiar a chave de acesso
+  if(location.hash.indexOf("access_token")>-1){ history.replaceState(null,"",location.pathname+location.search); }
   meuEmail=(sessao.user.email||"").toLowerCase();
   const r=await sb.rpc("meu_papel");
   if(r.error){ papel=localStorage.getItem("escalaAP_papel"); } // sem internet: usa o que já estava salvo
@@ -665,12 +703,23 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 let meuNome="", cientes={}, historicoSemana=[], tarefasSemana={}, diaTar=null, desfazerUltimo=null;
 const NL=String.fromCharCode(10);
 const semanaPassada=d=>new Date(d).getTime()+7*864e5<=segunda(new Date()).getTime();
+// Acha a pessoa da equipe pelo nome do cadastro (aceita nome completo: "Luiz Fernando" = Luiz)
+function daEquipeNome(n){ n=(n||"").trim().toLowerCase(); if(!n) return null; return EQUIPE.find(p=>p.nome.toLowerCase()===n)||EQUIPE.find(p=>p.nome.toLowerCase()===n.split(" ")[0])||null; }
 async function depoisDeEntrar(){
   const c=await sb.from("autorizados").select("nome").eq("email",meuEmail).maybeSingle();
   meuNome=(c.data&&c.data.nome)||"";
+  // Saudação só com nome, sem foto pessoal
+  const qs=document.getElementById("quemSou");
+  if(qs) qs.textContent=meuNome?("Olá, "+meuNome.split(" ")[0]+" 👋"):meuEmail;
+  // Quem já foi reconhecido pelo login não precisa do "Quem é você?"
+  const seletor=document.querySelector(".minha-topo");
+  if(seletor&&meuNome&&papel!=="editor"&&daEquipeNome(meuNome)) seletor.style.display="none";
+  // Nomes para o "ciente" e o histórico (a coordenação vê todos; cada um vê o próprio)
+  const t=await sb.from("autorizados").select("email,nome");
+  if(!t.error) t.data.forEach(x=>{ if(x.nome) nomesPorEmail[(x.email||"").toLowerCase()]=x.nome; });
   // Etapa 8: quem é da equipe já entra com a escala dele escolhida (ou pelo link ?eu=Nome)
   const pEu=new URLSearchParams(location.search).get("eu");
-  const daEquipe=EQUIPE.find(p=>p.nome===(pEu||meuNome));
+  const daEquipe=daEquipeNome(pEu||meuNome);
   if(daEquipe){ localStorage.setItem("escalaAP_quem",daEquipe.nome); if(pEu||papel!=="editor"){ aba="minha"; } }
   await Promise.all([carregarCientes(),carregarHistorico(),carregarTarefas()]);
 }
@@ -735,7 +784,8 @@ function desenharHistorico(){
   el.innerHTML="<h3>Histórico de mudanças</h3><ul class='hist'>"+l.map(x=>{ const q=new Date(x.quando).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
     return "<li><small>"+q+" · "+esc(nomeDe(x.por))+"</small><br>"+esc(x.descricao||"").split(NL).join("<br>")+(papel==="editor"&&x.antes&&!semanaPassada(inicio)?" <button class='btn linha' style='padding:4px 8px' onclick='desfazerHistorico("+x.id+")'>↶ Desfazer</button>":"")+"</li>"; }).join("")+"</ul>";
 }
-function nomeDe(email){ if(email===meuEmail) return meuNome||email; return email||""; }
+const nomesPorEmail={};
+function nomeDe(email){ if(email===meuEmail) return meuNome||email; return nomesPorEmail[(email||"").toLowerCase()]||email||""; }
 async function desfazerHistorico(id){
   const x=historicoSemana.find(h=>h.id===id); if(!x) return;
   const p=x.semana.split("-").map(Number), d=new Date(p[0],p[1]-1,p[2],12), agora=carregar(d);
