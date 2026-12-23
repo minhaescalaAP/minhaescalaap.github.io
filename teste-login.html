@@ -168,6 +168,9 @@
   .campo-senha{position:relative} .campo-senha input{padding-right:84px}
   .ver-senha{position:absolute;right:8px;top:7px;background:#fff;border:0;color:var(--azul);font-size:13px;padding:6px 8px;cursor:pointer;font-family:inherit}
   .ou{margin:16px 0 8px;font-size:13px;color:var(--cinza)}
+  .aviso-acessos{background:#fff8e1;border:1px solid #f0c36d;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px}
+  .aviso-acessos b{color:var(--azul)} .aviso-acessos ul{margin:6px 0 0;padding-left:18px} .aviso-acessos li.ruim{color:var(--vermelho)}
+  .aviso-acessos button{margin-top:8px;background:none;border:0;color:var(--azul);text-decoration:underline;cursor:pointer;font-size:13px;padding:0}
   .senha-msg{margin-top:10px;font-size:14px;color:var(--vermelho);min-height:18px}
   body.sem-login #btnSenha{display:none}
   body.carregando .login-form{display:none}
@@ -209,11 +212,11 @@
   <div class="login-caixa">
     <h2>Escala da Nutrição AP</h2>
     <div class="login-form">
-      <p>Entre com o seu e-mail e a sua senha.</p>
+      <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha agora (pelo menos 6 letras ou números) e toque em Entrar.</p>
       <input id="loginEmail" type="email" autocomplete="username" inputmode="email" placeholder="seu e-mail" onkeydown="if(event.key==='Enter') document.getElementById('loginSenha').focus()">
       <div class="campo-senha"><input id="loginSenha" type="password" autocomplete="current-password" placeholder="sua senha" onkeydown="if(event.key==='Enter') entrarComSenha()"><button type="button" class="ver-senha" onclick="verSenha('loginSenha',this)">mostrar</button></div>
       <button class="btn cheio" id="btnEntrar" onclick="entrarComSenha()">Entrar</button>
-      <div class="ou">primeira vez aqui ou esqueceu a senha?</div>
+      <div class="ou">esqueceu a senha?</div>
       <button class="btn linha" id="btnLink" onclick="pedirLink()">Receber link no e-mail</button>
     </div>
     <div id="loginMsg">Carregando…</div>
@@ -238,6 +241,7 @@
   <button class="aba a4" data-v="tarefas" onclick="verAba('tarefas')"><span>✓</span>Tarefas</button>
 </div>
 <main>
+<div id="avisoAcessos" class="aviso-acessos so-tela" style="display:none"></div>
 <div class="natal" id="avisoNatal"><b>🎄 Feliz Natal! 🎄</b><span>Que a magia do Natal traga paz, saúde e muita alegria para toda a equipe da Nutrição AP. Boas festas! ✨</span></div>
 <div id="avisoCiente"></div>
 <section id="vHoje">
@@ -682,18 +686,26 @@ async function pedirLink(){
   b.disabled=true; m.textContent="Enviando…";
   const r=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:location.origin+location.pathname+location.search}});
   b.disabled=false;
-  m.textContent=r.error?((r.error.message||"").toLowerCase().indexOf("rate")>-1||(r.error.message||"").toLowerCase().indexOf("seconds")>-1?"Já mandamos um link há pouco. Espere 1 minuto e toque de novo, ou procure o e-mail (olhe também no spam).":"Não deu para enviar agora ("+r.error.message+"). Tente de novo em alguns minutos."):"Pronto! Abra o e-mail "+e+" neste aparelho e toque no link. Depois você cria a sua senha.";
+  m.textContent=r.error?((r.error.message||"").toLowerCase().indexOf("rate")>-1||(r.error.message||"").toLowerCase().indexOf("seconds")>-1?"Já mandamos um link há pouco. Espere 1 minuto e toque de novo, ou procure o e-mail (olhe também no spam).":"Não deu para enviar agora ("+r.error.message+"). Tente de novo em alguns minutos."):"Pronto! Abra o e-mail "+e+" e toque no link. Depois você cria uma senha nova.";
 }
 async function entrarComSenha(){
   const e=document.getElementById("loginEmail").value.trim().toLowerCase(), sen=document.getElementById("loginSenha").value, m=document.getElementById("loginMsg"), b=document.getElementById("btnEntrar");
   if(e.indexOf("@")<1){ m.textContent="Digite um e-mail válido."; return; }
-  if(!sen){ m.textContent="Digite a sua senha. Se ainda não tem, toque em \"Receber link no e-mail\"."; return; }
+  if(!sen){ m.textContent="Digite a sua senha. Se é a primeira vez, invente uma agora."; return; }
   b.disabled=true; m.textContent="Entrando…";
-  const r=await sb.auth.signInWithPassword({email:e,password:sen});
+  let r=await sb.auth.signInWithPassword({email:e,password:sen});
+  if(r.error&&(r.error.message||"").toLowerCase().indexOf("invalid")>-1){
+    // Primeira vez? Se o e-mail está liberado e ainda não tem senha, esta vira a senha da pessoa.
+    if(sen.length<6){ b.disabled=false; m.textContent="A senha precisa ter pelo menos 6 letras ou números."; return; }
+    const p=await sb.rpc("primeira_senha",{p_email:e,p_senha:sen});
+    if(!p.error&&p.data==="criada"){ m.textContent="Senha criada! Entrando…"; r=await sb.auth.signInWithPassword({email:e,password:sen}); }
+    else if(!p.error&&p.data==="ja_tem"){ sb.rpc("registrar_senha_errada",{p_email:e}).then(()=>{}); }
+    else if(!p.error&&p.data==="nao_autorizado"){ b.disabled=false; m.textContent="O e-mail "+e+" ainda não está liberado. Confira se escreveu certo ou peça para a coordenação liberar."; return; }
+  }
   b.disabled=false;
   if(r.error){
     const t=(r.error.message||"").toLowerCase();
-    m.textContent=t.indexOf("invalid")>-1?"E-mail ou senha errados. Esqueceu ou ainda não criou a senha? Toque em \"Receber link no e-mail\" aqui embaixo.":t.indexOf("confirm")>-1?"Falta confirmar o e-mail. Toque em \"Receber link no e-mail\" aqui embaixo.":"Não deu para entrar agora ("+r.error.message+").";
+    m.textContent=t.indexOf("invalid")>-1?"Senha errada. Tente de novo. Se esqueceu, toque em \"Receber link no e-mail\" aqui embaixo.":t.indexOf("confirm")>-1?"Falta confirmar o e-mail. Toque em \"Receber link no e-mail\" aqui embaixo.":"Não deu para entrar agora ("+r.error.message+").";
     return;
   }
   document.getElementById("loginSenha").value="";
@@ -714,6 +726,7 @@ async function salvarSenha(){
   const r=await sb.auth.updateUser({password:a});
   m.style.color="";
   if(r.error){ const t=(r.error.message||"").toLowerCase(); m.textContent=t.indexOf("different")>-1||t.indexOf("same")>-1?"Essa já é a sua senha. Escolha outra ou toque em \"Agora não\".":"Não deu para salvar ("+r.error.message+")."; return; }
+  sb.rpc("marcar_senha_criada").then(()=>{});
   m.style.color="var(--azul)"; m.textContent="Senha salva! ✓"; setTimeout(fecharSenha,1200);
 }
 async function sair(){ await sb.auth.signOut(); limparCache(); mostrarLogin("Você saiu."); }
@@ -740,6 +753,7 @@ async function entrar(sessao){
   await depoisDeEntrar();
   desenhar();
   if(veioDoLink) abrirSenha(true);
+  verAcessos();
 }
 // Ao salvar uma mudança: guarda no aparelho e manda para o banco (só coordenação/supervisão)
 const salvarAparelho=salvar;
@@ -765,6 +779,23 @@ const NL=String.fromCharCode(10);
 const semanaPassada=d=>new Date(d).getTime()+7*864e5<=segunda(new Date()).getTime();
 // Acha a pessoa da equipe pelo nome do cadastro (aceita nome completo: "Luiz Fernando" = Luiz)
 function daEquipeNome(n){ n=(n||"").trim().toLowerCase(); if(!n) return null; return EQUIPE.find(p=>p.nome.toLowerCase()===n)||EQUIPE.find(p=>p.nome.toLowerCase()===n.split(" ")[0])||null; }
+// Só para a coordenação: quem criou a senha e quem errou a senha nos últimos 7 dias
+async function verAcessos(){
+  const box=document.getElementById("avisoAcessos"); box.style.display="none";
+  if(papel!=="editor") return;
+  const desde=new Date(Date.now()-7*864e5).toISOString();
+  const r=await sb.from("acessos").select("email,tipo,quando").gte("quando",desde).order("quando",{ascending:false}).limit(200);
+  if(r.error||!r.data.length) return;
+  const visto=localStorage.getItem("escalaAP_acessosVisto")||"";
+  const novos=r.data.filter(x=>x.quando>visto); if(!novos.length) return;
+  const grupos={}; novos.forEach(x=>{ const k=x.email+"|"+x.tipo; if(!grupos[k]) grupos[k]={...x,n:0}; grupos[k].n++; });
+  const hora=q=>new Date(q).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  const linhas=Object.values(grupos).map(g=>{ const nome=nomeDe(g.email);
+    return g.tipo==="primeira_senha"?"<li>"+nome+" criou a senha e entrou pela 1ª vez ("+hora(g.quando)+").</li>"
+      :"<li class=\"ruim\">"+nome+" errou a senha "+g.n+(g.n>1?" vezes":" vez")+" (última: "+hora(g.quando)+")"+(g.n>=5?". Confira com a pessoa.":".")+"</li>"; });
+  box.innerHTML="<b>🔔 Avisos de acesso</b><ul>"+linhas.join("")+"</ul><button onclick=\"localStorage.setItem('escalaAP_acessosVisto','"+r.data[0].quando+"');document.getElementById('avisoAcessos').style.display='none'\">Já vi, esconder</button>";
+  box.style.display="block";
+}
 async function depoisDeEntrar(){
   const c=await sb.from("autorizados").select("nome").eq("email",meuEmail).maybeSingle();
   meuNome=(c.data&&c.data.nome)||"";
