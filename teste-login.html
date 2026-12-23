@@ -1740,7 +1740,7 @@ function avisoConcentracao(){
   Object.keys(porDia).sort().forEach(dia=>{ const p=dia.split("-").map(Number), d=new Date(p[0],p[1]-1,p[2],12), i=idxDia(d);
     const quem=EQUIPE.filter(e=>{ const c=s.pessoas[e.nome][i]; return trabalha(c)&&!c.x&&!/REFEIT/i.test(c.s||""); }).map(e=>e.nome);
     const n=quem.map(q=>(porDia[dia][q]||new Set()).size), mx=Math.max.apply(null,n.concat([0])), mn=Math.min.apply(null,n.concat([mx]));
-    if(mx>=5||(quem.length>1&&mx-mn>=3)){ const q=quem[n.indexOf(mx)];
+    if((quem.length<2&&mx>=5)||(quem.length>1&&mx-mn>=3)){ const q=quem[n.indexOf(mx)];
       av.push("<b>"+SIG[i]+" "+String(p[2]).padStart(2,"0")+"/"+String(p[1]).padStart(2,"0")+"</b>: "+esc(q)+" ficou com "+mx+" locais"+(quem.length<2?" (é a única pessoa no clube nesse horário)":" (pelos horários, só ela cobre esses locais)")+". Se der, troque algum nos seletores abaixo."); } });
   const tot=Object.keys(semana).sort((a,b)=>semana[b]-semana[a]).map(n=>esc(n)+" "+semana[n]).join(" · ");
   return (av.length?"<div class='da-alerta'>⚠ Muitas tarefas para uma pessoa só:<br>"+av.join("<br>")+"</div>":"")+(tot?"<div style='font-size:13px;color:var(--cinza);margin:6px 0'>Tarefas na semana (com a prévia): "+tot+"</div>":"");
