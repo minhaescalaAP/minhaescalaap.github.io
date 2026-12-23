@@ -379,9 +379,10 @@
   <div class="login-caixa">
     <h2>Escala dos Nutricionistas</h2>
     <div class="login-form">
-      <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha agora e toque em Entrar. Dica: 8 números fáceis de lembrar (não use a senha do banco).</p>
+      <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha (pelo menos 8 números fáceis de lembrar, não use a senha do banco), digite o código de 6 números que a coordenação te passou e toque em Entrar.</p>
       <input id="loginEmail" type="email" autocomplete="username" inputmode="email" placeholder="seu e-mail" onkeydown="if(event.key==='Enter') document.getElementById('loginSenha').focus()">
       <div class="campo-senha"><input id="loginSenha" type="password" autocomplete="current-password" placeholder="sua senha" onkeydown="if(event.key==='Enter') entrarComSenha()"><button type="button" class="ver-senha" onclick="verSenha('loginSenha',this)">mostrar</button></div>
+      <input id="loginCodigo" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="código da coordenação (só no 1º acesso)" style="display:none" onkeydown="if(event.key==='Enter') entrarComSenha()">
       <button class="btn cheio" id="btnEntrar" onclick="entrarComSenha()">Entrar</button>
       <div class="ou">esqueceu a senha?</div>
       <button class="btn linha" id="btnLink" onclick="pedirLink()">Receber link no e-mail</button>
@@ -403,7 +404,7 @@
     <div id="senhaMsg" class="senha-msg"></div>
     <div id="liberarBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid #e3dede;text-align:left">
       <b>Alguém esqueceu a senha?</b>
-      <p style="margin:6px 0">Escolha a pessoa e toque em Liberar. No próximo acesso ela digita o e-mail, escolhe uma senha nova e toca em Entrar.</p>
+      <p style="margin:6px 0">Escolha a pessoa e toque em Liberar. Para nutricionista aparece um código de 6 números para você passar a ela; coordenação cria a senha pelo link do e-mail.</p>
       <select id="liberarQuem" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;font-size:16px"></select>
       <button class="btn linha" style="margin-top:8px;width:100%" onclick="liberarSenha()">Liberar nova senha</button>
       <div id="liberarMsg" class="senha-msg"></div>
@@ -923,7 +924,12 @@ async function entrarComSenha(){
   if(r.error&&(r.error.message||"").toLowerCase().indexOf("invalid")>-1){
     // Primeira vez? Se o e-mail está liberado e ainda não tem senha, esta vira a senha da pessoa.
     if(sen.length<8){ sb.rpc("registrar_senha_errada",{p_email:e}).then(()=>{}); b.disabled=false; m.textContent="Senha errada. Se é a sua primeira vez, crie uma senha com pelo menos 8 letras ou números."; return; }
-    const p=await sb.rpc("primeira_senha",{p_email:e,p_senha:sen});
+    const ci=document.getElementById("loginCodigo"), cod=ci.value.trim(), tinhaCampo=ci.style.display!=="none";
+    const p=await sb.rpc("primeira_senha",{p_email:e,p_senha:sen,p_codigo:cod||null});
+    const pare=t=>{ b.disabled=false; m.textContent=t; };
+    if(!p.error&&p.data==="use_link") return pare("Para a coordenação, a primeira senha é criada pelo link. Toque em \"Receber link no e-mail\" aqui embaixo.");
+    if(!p.error&&(p.data==="sem_codigo"||p.data==="precisa_codigo"||p.data==="codigo_errado"||p.data==="bloqueado")){ ci.style.display=""; ci.focus();
+      return pare(p.data==="bloqueado"?"Muitas tentativas com código errado. Peça um código novo à coordenação.":p.data==="codigo_errado"?"Código errado. Confira os 6 números que a coordenação te passou.":p.data==="sem_codigo"&&tinhaCampo?"Não há código válido para este e-mail (ele vale 48 horas). Peça um código novo à coordenação.":"Primeiro acesso? Digite o código de 6 números que a coordenação te passou e toque em Entrar de novo. Se você já tem senha, ela está errada."); }
     if(!p.error&&p.data==="criada"){ m.textContent="Senha criada! Entrando…"; r=await sb.auth.signInWithPassword({email:e,password:sen}); }
     else if(!p.error&&p.data==="ja_tem"){ sb.rpc("registrar_senha_errada",{p_email:e}).then(()=>{}); }
     else if(!p.error&&p.data==="nao_autorizado"){ b.disabled=false; m.textContent="O e-mail "+e+" ainda não está liberado. Confira se escreveu certo ou peça para a coordenação liberar."; return; }
@@ -950,13 +956,15 @@ function abrirSenha(primeira){
 async function liberarSenha(){
   const e=document.getElementById("liberarQuem").value, m=document.getElementById("liberarMsg");
   if(!e){ m.textContent="Escolha a pessoa primeiro."; return; }
-  if(!confirm("Liberar senha nova para "+(nomesPorEmail[e]||e)+"? No próximo acesso ela cria uma senha nova.")) return;
+  if(!confirm("Liberar senha nova para "+(nomesPorEmail[e]||e)+"? Vai aparecer um código para você passar a ela.")) return;
   if(soSalvo||!navigator.onLine){ m.textContent="Precisa de internet para liberar."; return; }
   m.style.color="var(--azul)"; m.textContent="Liberando…";
   const r=await sb.rpc("liberar_senha",{p_email:e}); m.style.color="";
-  if(r.error||r.data!=="ok"){ m.textContent=r.data==="sem_permissao"?"Só a coordenação pode liberar.":"Não deu para liberar agora. Tente de novo."; return; }
+  if(r.error||String(r.data||"").indexOf("ok")!==0){ m.textContent=r.data==="sem_permissao"?"Só a coordenação pode liberar.":"Não deu para liberar agora. Tente de novo."; return; }
   sb.from("historico").insert({semana:iso(inicio),antes:null,depois:{tipo:"senha_liberada"},descricao:"Senha nova liberada para "+(nomesPorEmail[e]||"uma pessoa"),por:meuEmail}).then(()=>{});
-  m.style.color="var(--azul)"; m.textContent="Pronto! Avise "+(nomesPorEmail[e]||e).split(" ")[0]+": é só digitar o e-mail, escolher uma senha nova e tocar em Entrar.";
+  const pn=(nomesPorEmail[e]||"a pessoa").split(" ")[0]; m.style.color="var(--azul)";
+  if(String(r.data).indexOf("ok:")===0) m.innerHTML="Código de "+esc(pn)+": <b style='font-size:22px;letter-spacing:3px'>"+esc(String(r.data).slice(3))+"</b><br>Passe para ela pessoalmente ou no WhatsApp. Vale 48 horas e só uma vez. No acesso ela digita o e-mail, uma senha nova (8 ou mais) e esse código.";
+  else m.textContent="Pronto! Avise "+pn+": toque em \"Receber link no e-mail\" na tela de entrar e crie a senha nova pelo link.";
 }
 function fecharSenha(){ document.getElementById("caixaSenha").style.display="none"; }
 const SENHA_MIN=8; // vale para senhas novas; quem já tem senha continua entrando com ela
