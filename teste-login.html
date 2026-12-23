@@ -140,7 +140,26 @@
   .assistente ul{margin:6px 0 10px;padding-left:4px;list-style:none} .assistente li.ruim{color:#ba272d} .assistente p{margin:8px 0 4px} .assistente p.ok{color:#22a03a;font-weight:600}
   footer{text-align:center;color:var(--cinza);font-size:12px;padding:26px 10px}
   /* Etapas 3-9 */
-  .aba.a4{background:var(--azul);z-index:0}
+  .aba.a4{background:var(--azul);z-index:0} .aba.a5{background:#5a5a5a;z-index:0} .aba i{font-style:normal}
+  @media (max-width:760px){ .aba i.so-pc{display:none} }
+  .fech-hoje{border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:15px;border:1px solid var(--linha);background:#fff}
+  .fech-hoje.ok{background:#e9f7ee;border-color:#9fd5b0} .fech-hoje.falta{background:#fff8e1;border-color:#f0c36d}
+  .fech-form{border:1px solid var(--linha);border-radius:14px;padding:14px 16px;margin-bottom:16px;background:#fff}
+  .fech-form h3{margin:0 0 10px;font-family:Raleway,sans-serif;color:var(--azul);font-size:16px}
+  .fech-foto{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .fech-foto label.btn{display:inline-block}
+  .fech-foto input{display:none}
+  .mini{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--linha);cursor:pointer}
+  .fech-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--linha);border-radius:10px;padding:10px;font-size:15px;min-height:54px;margin:4px 0 10px;font-family:inherit}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0 14px}
+  .cal .cab{font-size:11px;color:var(--cinza);text-align:center;font-weight:700}
+  .cal button{border:1px solid var(--linha);background:#fff;border-radius:10px;padding:8px 0;font-size:14px;cursor:pointer;font-family:inherit;position:relative}
+  .cal button.tem{background:#e9f7ee;border-color:#9fd5b0;font-weight:700}
+  .cal button.tem::after{content:"✓";position:absolute;top:1px;right:4px;font-size:10px;color:#1f9d55}
+  .cal button.sel{outline:2px solid var(--azul)} .cal button.hj{color:var(--vermelho);font-weight:700}
+  .fech-item{border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fff}
+  .fech-item .fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f2a44;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:60;font-size:15px;display:none;max-width:90vw}
   .prev{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px} .prev td,.prev th{border-bottom:1px solid var(--linha);padding:6px;text-align:left} .prev .antes{color:var(--vermelho);text-decoration:line-through} .prev .depois{color:var(--verde);font-weight:700}
   .hist li{margin:6px 0;font-size:14px} .hist small{color:var(--cinza)}
   .ciente{margin:12px 0;border:2px solid var(--laranja);background:#fff8ec;border-radius:14px;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -186,7 +205,7 @@
   .previa-dia .lin{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--linha);gap:10px}
   @media print{
     @page{size:A4 landscape;margin:8mm}
-    header nav,.seta,.aviso-modo,.alertas,.legenda,footer,.so-tela,.faixa,.acoes,#vHoje,#vMinha{display:none!important} #vSemana{display:block!important} tr.hoje td{background:none} .tag-hoje{display:none}
+    header nav,.seta,.aviso-modo,.alertas,.legenda,footer,.so-tela,.faixa,.acoes,#vHoje,#vMinha,#vFechamento,#toast{display:none!important} #vSemana{display:block!important} tr.hoje td{background:none} .tag-hoje{display:none}
     header{position:static}
     .quadro{display:block!important;border:0} .cards{display:none!important}
     table{min-width:0}
@@ -239,8 +258,9 @@
 <div class="faixa so-tela">
   <button class="aba a1" data-v="hoje" onclick="verAba('hoje')"><span>☀</span>Hoje</button>
   <button class="aba a2" data-v="semana" onclick="verAba('semana')"><span>▦</span>Semana</button>
-  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><span>☺</span>Minha escala</button>
+  <button class="aba a3" data-v="minha" onclick="verAba('minha')"><span>☺</span>Minha<i class="so-pc"> escala</i></button>
   <button class="aba a4" data-v="tarefas" onclick="verAba('tarefas')"><span>✓</span>Tarefas</button>
+  <button class="aba a5" data-v="fechamento" onclick="verAba('fechamento')"><span>🔒</span>Fechamento</button>
 </div>
 <main>
 <div id="avisoOffline" class="aviso-offline so-tela" style="display:none"></div>
@@ -313,7 +333,24 @@
   <div class="quadro-tar"><table class="tar" id="tabTar"></table></div>
   <div style="font-size:13px;color:var(--cinza);margin-top:8px" id="tarStatus">Toque num quadradinho e escolha quem faz. Salva sozinho e todo mundo vê.</div>
 </section>
+<section id="vFechamento" class="oculto">
+  <h2>Fechamento</h2><div class="risco"></div>
+  <div id="fechHoje" class="fech-hoje"></div>
+  <div class="fech-form">
+    <h3>Registrar fechamento</h3>
+    <div class="fech-foto"><label class="btn linha" for="fotoTerm">🌡️ Foto dos termômetros</label><input type="file" id="fotoTerm" accept="image/*" capture="environment" multiple onchange="escolherFotos('termometros',this)"><span id="prevTerm"></span></div>
+    <div class="fech-foto"><label class="btn linha" for="fotoPorta">🚪 Foto da porta trancada</label><input type="file" id="fotoPorta" accept="image/*" capture="environment" multiple onchange="escolherFotos('porta',this)"><span id="prevPorta"></span></div>
+    <textarea id="fechObs" placeholder="Observação (opcional)"></textarea>
+    <button class="btn cheio" id="btnFech" onclick="enviarFechamento()">Enviar fechamento</button>
+    <div id="fechMsg" style="margin-top:8px;font-size:14px;color:var(--azul)"></div>
+  </div>
+  <div id="fechAvisos" style="font-size:13px;color:var(--cinza);margin:-6px 0 14px"></div>
+  <div class="semana"><button class="seta" onclick="mudarMesFech(-1)" aria-label="Mês anterior">‹</button><b id="fechTitMes"></b><button class="seta" onclick="mudarMesFech(1)" aria-label="Próximo mês">›</button></div>
+  <div class="cal" id="fechCal"></div>
+  <div id="fechDiaLista"></div>
+</section>
 </main>
+<div id="toast"></div>
 <footer>Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</footer>
 
 <script>
@@ -799,7 +836,8 @@ async function voltouInternet(){
   }
   await enviarPendentes();
   try{ await baixarEscalas(); }catch(e){ semNet=true; mostrarAvisoOffline(); return; }
-  if(!editando){ await carregarTarefas(); await carregarCientes(); desenhar(); }
+  ouvirFechamentos();
+  if(!editando){ await carregarTarefas(); await carregarCientes(); await carregarFechamentos(); desenhar(); }
   mostrarAvisoOffline();
 }
 window.addEventListener("online",()=>setTimeout(voltouInternet,1500));
@@ -824,6 +862,7 @@ async function entrar(sessao){
   if(veioDoLink) abrirSenha(true);
   verAcessos();
   mostrarAvisoOffline();
+  ouvirFechamentos(); fechamentosNovos().catch(()=>{});
 }
 // Ao salvar uma mudança: guarda no aparelho e manda para o banco (só coordenação/supervisão)
 const salvarAparelho=salvar;
@@ -1077,7 +1116,109 @@ function baixarAgenda(){
 function alertaMinha(t){ const el=document.getElementById("minhasTarefas"); if(el) el.insertAdjacentHTML("afterbegin","<div class='relat'>"+esc(t)+"</div>"); }
 
 // a aba Tarefas não fica guardada no aparelho (o site antigo não tem essa aba)
-verAba=function(v){ aba=v; if(v!=="tarefas") localStorage.setItem("escalaAP_aba",v); if(v==="hoje") inicio=segunda(new Date()); desenhar(); window.scrollTo(0,0); };
+verAba=function(v){ aba=v; if(v!=="tarefas"&&v!=="fechamento") localStorage.setItem("escalaAP_aba",v); if(v==="hoje") inicio=segunda(new Date()); desenhar(); window.scrollTo(0,0); };
+
+// ===== Fechamento: fotos dos termômetros e da porta =====
+let fechMes=null, fechDiaSel=null, fechLista=[], fechNovas={termometros:[],porta:[]};
+const urlFoto={};
+function hojeBelem(){ const b=new Date(new Date().toLocaleString("en-US",{timeZone:"America/Belem"})); if(b.getHours()<4) b.setDate(b.getDate()-1); return iso(b); } // até 4h da manhã conta como a noite anterior
+function horaBelem(q){ if(!q) return "agora"; return new Date(q).toLocaleTimeString("pt-BR",{timeZone:"America/Belem",hour:"2-digit",minute:"2-digit"}); }
+function dataBR(d){ const p=d.split("-"); return p[2]+"/"+p[1]; }
+function nomeFech(f){ return (f.nome||"").split(" ")[0]||nomeDe(f.email); }
+async function encolherFoto(file){
+  try{ const img=await createImageBitmap(file); const k=Math.min(1,1280/Math.max(img.width,img.height));
+    const c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(r,"image/jpeg",0.8)); }catch(e){ return file; }
+}
+async function escolherFotos(tipo,inp){
+  for(const f of Array.from(inp.files||[])) fechNovas[tipo].push(await encolherFoto(f));
+  inp.value=""; mostrarPrevias();
+}
+function mostrarPrevias(){
+  [["termometros","prevTerm"],["porta","prevPorta"]].forEach(([t,id])=>{ const el=document.getElementById(id); if(!el) return;
+    el.innerHTML=fechNovas[t].map((b,i)=>"<img class='mini' src='"+URL.createObjectURL(b)+"' title='Tocar para tirar' onclick=\"fechNovas['"+t+"'].splice("+i+",1);mostrarPrevias()\">").join(""); });
+}
+async function enviarFechamento(){
+  const m=document.getElementById("fechMsg"), b=document.getElementById("btnFech");
+  if(!fechNovas.termometros.length||!fechNovas.porta.length){ m.style.color="var(--vermelho)"; m.textContent="Tire pelo menos uma foto dos termômetros e uma da porta trancada."; return; }
+  if(navigator.onLine===false||soSalvo){ m.style.color="var(--vermelho)"; m.textContent="Sem internet agora. As fotos continuam aqui: toque em Enviar de novo quando tiver sinal."; return; }
+  b.disabled=true; m.style.color="var(--azul)"; m.textContent="Enviando fotos…";
+  const data=hojeBelem(), fotos=[];
+  try{
+    for(const t of ["termometros","porta"]) for(let i=0;i<fechNovas[t].length;i++){
+      const cam=data+"/"+Date.now()+"-"+t+"-"+i+".jpg";
+      const up=await sb.storage.from("fechamentos").upload(cam,fechNovas[t][i],{contentType:"image/jpeg"});
+      if(up.error) throw up.error; fotos.push({tipo:t,caminho:cam});
+    }
+    const r=await sb.from("fechamentos").insert({data:data,email:meuEmail,nome:meuNome||"",fotos:fotos,obs:document.getElementById("fechObs").value.trim()||null});
+    if(r.error) throw r.error;
+  }catch(e){ b.disabled=false; m.style.color="var(--vermelho)"; m.textContent="Não deu para enviar ("+(e.message||e)+"). As fotos continuam aqui: tente de novo."; return; }
+  b.disabled=false; fechNovas={termometros:[],porta:[]}; mostrarPrevias(); document.getElementById("fechObs").value="";
+  m.textContent="Fechamento enviado ✓ A equipe recebe o aviso."; fechDiaSel=data; await carregarFechamentos(); desenharFechamento();
+}
+async function carregarFechamentos(){
+  if(!entrou||soSalvo) return; if(!fechMes){ const h=hojeBelem().split("-"); fechMes=new Date(+h[0],+h[1]-1,1,12); }
+  const ini=iso(fechMes), fimD=new Date(fechMes.getFullYear(),fechMes.getMonth()+1,0,12);
+  let r; try{ r=await sb.from("fechamentos").select("id,data,email,nome,fotos,obs,registrado_em").gte("data",ini).lte("data",iso(fimD)).order("registrado_em",{ascending:false}); }catch(e){ r={error:e}; }
+  if(!r.error){ fechLista=r.data; localStorage.setItem("escalaAP_fech_"+ini,JSON.stringify(fechLista)); }
+  else { try{ fechLista=JSON.parse(localStorage.getItem("escalaAP_fech_"+ini)||"[]"); }catch(e){ fechLista=[]; } }
+}
+function mudarMesFech(n){ fechMes=new Date(fechMes.getFullYear(),fechMes.getMonth()+n,1,12); fechDiaSel=null; carregarFechamentos().then(desenharFechamento); }
+async function pegarUrls(caminhos){
+  const falta=caminhos.filter(c=>!urlFoto[c]); if(falta.length){ const r=await sb.storage.from("fechamentos").createSignedUrls(falta,3600); if(!r.error) r.data.forEach(x=>{ if(x.signedUrl) urlFoto[x.path]=x.signedUrl; }); }
+}
+function htmlFech(f){
+  return "<div class='fech-item'><b>🔒 Fechamento de "+esc(nomeFech(f))+"</b> · "+dataBR(f.data)+" às "+horaBelem(f.registrado_em)+(f.obs?"<div style='margin-top:4px'>"+esc(f.obs)+"</div>":"")+
+    "<div class='fotos'>"+(f.fotos||[]).map(x=>urlFoto[x.caminho]?"<a href='"+urlFoto[x.caminho]+"' target='_blank'><img class='mini' src='"+urlFoto[x.caminho]+"' alt='"+(x.tipo==="porta"?"porta":"termômetros")+"'></a>":"<span class='mini' style='display:inline-flex;align-items:center;justify-content:center;font-size:11px'>"+(x.tipo==="porta"?"🚪":"🌡️")+"</span>").join("")+"</div></div>";
+}
+async function desenharFechamento(){
+  const v=document.getElementById("vFechamento"); if(!v) return; v.classList.toggle("oculto",aba!=="fechamento"); if(aba!=="fechamento") return;
+  if(!fechMes){ await carregarFechamentos(); if(!fechMes){ const h=hojeBelem().split("-"); fechMes=new Date(+h[0],+h[1]-1,1,12); } }
+  const hoje=hojeBelem(), deHoje=fechLista.filter(f=>f.data===hoje);
+  const fh=document.getElementById("fechHoje");
+  if(deHoje.length){ const f=deHoje[0]; fh.className="fech-hoje ok"; fh.innerHTML="✅ Fechamento de hoje feito por <b>"+esc(nomeFech(f))+"</b> às "+horaBelem(f.registrado_em)+"."+(deHoje.length>1?" ("+deHoje.length+" registros)":""); }
+  else { fh.className="fech-hoje falta"; fh.innerHTML="⏳ O fechamento de hoje ("+dataBR(hoje)+") ainda não foi registrado."; }
+  const av=document.getElementById("fechAvisos");
+  if(av) av.innerHTML=("Notification" in window)?(Notification.permission==="granted"?"🔔 Avisos ligados neste aparelho.":"<button class='link-senha' style='margin:0' onclick='ligarAvisos()'>🔔 Ligar avisos neste aparelho</button>"+(/iPhone|iPad/.test(navigator.userAgent)?" (no iPhone, antes adicione o site à Tela de Início)":"")):(/iPhone|iPad/.test(navigator.userAgent)?"🔔 Para receber avisos no iPhone, adicione o site à Tela de Início e abra por lá.":"");
+  const nomesMes=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+  document.getElementById("fechTitMes").textContent=nomesMes[fechMes.getMonth()]+" "+fechMes.getFullYear();
+  const dias=new Set(fechLista.map(f=>f.data)), pri=(fechMes.getDay()+6)%7, n=new Date(fechMes.getFullYear(),fechMes.getMonth()+1,0).getDate();
+  let h=SIG.map(x=>"<div class='cab'>"+x+"</div>").join("")+"<div></div>".repeat(pri);
+  for(let d=1;d<=n;d++){ const k=iso(new Date(fechMes.getFullYear(),fechMes.getMonth(),d,12)); h+="<button class='"+(dias.has(k)?"tem ":"")+(k===fechDiaSel?"sel ":"")+(k===hoje?"hj":"")+"' onclick=\"fechDiaSel='"+k+"';desenharFechamento()\">"+d+"</button>"; }
+  document.getElementById("fechCal").innerHTML=h;
+  const sel=fechDiaSel||(dias.has(hoje)?hoje:null), lista=sel?fechLista.filter(f=>f.data===sel):[];
+  const dl=document.getElementById("fechDiaLista");
+  if(!sel){ dl.innerHTML="<p style='color:var(--cinza)'>Toque num dia do calendário para ver o fechamento.</p>"; return; }
+  if(!lista.length){ dl.innerHTML="<p style='color:var(--cinza)'>Nenhum fechamento em "+dataBR(sel)+".</p>"; return; }
+  dl.innerHTML=lista.map(htmlFech).join("");
+  if(!soSalvo){ await pegarUrls([].concat(...lista.map(f=>(f.fotos||[]).map(x=>x.caminho)))); if(aba==="fechamento") dl.innerHTML=lista.map(htmlFech).join(""); }
+}
+function ligarAvisos(){ if(!("Notification" in window)) return; Notification.requestPermission().then(()=>desenharFechamento()); }
+function mostrarToast(t){ const el=document.getElementById("toast"); if(!el) return; el.textContent=t; el.style.display="block"; clearTimeout(mostrarToast.tm); mostrarToast.tm=setTimeout(()=>el.style.display="none",8000); }
+function avisarFechamento(f){
+  const t="🔒 Fechamento de "+nomeFech(f)+" · "+dataBR(f.data)+" às "+horaBelem(f.registrado_em);
+  mostrarToast(t);
+  if(("Notification" in window)&&Notification.permission==="granted"&&document.visibilityState!=="visible"){ try{ new Notification("Escala AP",{body:t,icon:"icone-192.png"}); }catch(e){ if(navigator.serviceWorker) navigator.serviceWorker.ready.then(r=>r.showNotification("Escala AP",{body:t,icon:"icone-192.png"})).catch(()=>{}); } }
+}
+let canalFech=null;
+function ouvirFechamentos(){
+  if(canalFech||soSalvo||!sb.channel) return;
+  canalFech=sb.channel("fechamentos").on("postgres_changes",{event:"INSERT",schema:"public",table:"fechamentos"},p=>{
+    const f=p.new; if(!f) return; localStorage.setItem("escalaAP_fechVisto",f.registrado_em);
+    if((f.email||"")!==meuEmail) avisarFechamento(f);
+    if(fechMes&&f.data.slice(0,7)===iso(fechMes).slice(0,7)){ fechLista.unshift(f); if(aba==="fechamento") desenharFechamento(); }
+  }).subscribe();
+}
+// Ao entrar: mostra os fechamentos que chegaram desde a última vez
+async function fechamentosNovos(){
+  if(soSalvo) return; const visto=localStorage.getItem("escalaAP_fechVisto");
+  const desde=visto||new Date(Date.now()-864e5).toISOString();
+  const r=await sb.from("fechamentos").select("data,email,nome,registrado_em").gt("registrado_em",desde).order("registrado_em",{ascending:true}).limit(10);
+  if(r.error||!r.data.length) return;
+  localStorage.setItem("escalaAP_fechVisto",r.data[r.data.length-1].registrado_em);
+  const outros=r.data.filter(f=>f.email!==meuEmail); if(!outros.length||!visto) return;
+  mostrarToast(outros.map(f=>"🔒 Fechamento de "+nomeFech(f)+" · "+dataBR(f.data)+" às "+horaBelem(f.registrado_em)).join("\n"));
+}
 
 // ----- junta tudo no desenho da tela -----
 const desenharEtapas=desenhar;
@@ -1089,7 +1230,7 @@ desenhar=function(){
   if(ro&&!editando) document.getElementById("avisoModo").textContent="📅 Semana que já passou: só para consulta.";
   const ir=document.getElementById("irData"); if(ir) ir.value=iso(inicio);
   if(!entrou) return;
-  desenharTarefas(); desenharMinhasTarefas(); desenharSugestoes(); desenharHistorico(); desenharCiente();
+  desenharTarefas(); desenharMinhasTarefas(); desenharSugestoes(); desenharHistorico(); desenharCiente(); desenharFechamento();
 };
 
 // ----- Etapa 9: funciona sem internet (guarda a página no celular) -----
