@@ -2696,7 +2696,7 @@ const textoCel_B4=textoCel; textoCel=function(s,nome,i){ const t=textoCel_B4(s,n
 const zapPrevia_B4=zapPrevia;
 zapPrevia=function(texto,titulo,dica){
   Object.keys(DIAS_ESPECIAIS).forEach(k=>{ const p=k.split("-"), dm=p[2]+"/"+p[1], t=seloEspTxt(k); if(!t) return;
-    texto=String(texto).split(NL).map(l=>(l.indexOf(dm)>=0&&(/^\*/.test(l)||/^• /.test(l))&&l.indexOf(t)<0)?l.replace(/(\d\d\/\d\d(\/\d{4})?)/,"$1 ["+t+"]"):l).join(NL); });
+    texto=String(texto).split(NL).map(l=>(l.indexOf(dm)>=0&&(/^\*/.test(l)||(/^• /.test(l)&&l.indexOf(" – ")<0))&&l.indexOf(t)<0)?l.replace(/(\d\d\/\d\d(\/\d{4})?)/,"$1 ["+t+"]"):l).join(NL); });
   return zapPrevia_B4(texto,titulo,dica);
 };
 function trocarFeriadoTxt(el){ if(!el) return; el.querySelectorAll(".cel.feriado .hor,.h").forEach(x=>{ if(/FOLGA FERIADO|Folga de feriado/.test(x.textContent)) x.textContent=x.textContent.replace(/FOLGA FERIADO/,"FOLGA COMPENSATÓRIA").replace(/Folga de feriado/,"Folga compensatória (feriado)"); }); }
@@ -2733,6 +2733,75 @@ const desenhar_B4=desenhar; desenhar=function(){ desenhar_B4(); try{ arrumarBloc
   ".selo-esp{display:inline-block;margin-left:6px;font:700 11.5px Nunito,system-ui,sans-serif;letter-spacing:0;text-transform:none;background:#fff3cd;color:#7a5b00;border:1px solid #e6c65c;border-radius:999px;padding:1px 8px;vertical-align:middle;white-space:nowrap}"
  +"td.dia .selo-esp{display:block;margin:4px 0 0;width:max-content}.fp{font-size:12px;color:#8a5a00;margin-top:3px;font-weight:600}"
  +"@media print{.selo-esp{border:1px solid #999;background:none;color:#000}.fp{display:none}}";
+ document.head.appendChild(st); })();
+// ===== Bloco 4 parte 2 (23/12 noite): evento completo (dia, início, fim, local, responsável, estado) guardado em s.eventosLista; o texto s.eventos continua sendo gerado para WhatsApp/impressão =====
+function hTxt(h){ return h?h.replace(":00","h").replace(":","h"):""; }
+function evFimDate(e){ const a=new Date(e.data+"T"+(e.inicio||"00:00")+":00"), b=new Date(e.data+"T"+(e.fim||"23:59")+":00"); if(e.fim&&b<=a) b.setDate(b.getDate()+1); return [a,b]; }
+function estadoEvento(e){ if(!e||!e.data) return ""; const ag=new Date(), [a,b]=evFimDate(e);
+  if(ag>=a&&ag<b) return "Acontecendo agora"; if(ag>=b) return "Encerrado"; if(iso(ag)===e.data) return "Hoje, mais tarde"; return ""; }
+function linhaEvento(e){ const d=new Date(e.data+"T12:00:00"), dn=DIAS[(d.getDay()+6)%7]+(((d.getDay()+6)%7)<5?"-feira":"");
+  const p=[dn+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"), e.nome];
+  if(e.local) p.push(e.local); if(e.inicio) p.push(hTxt(e.inicio)+(e.fim?" às "+hTxt(e.fim):""));
+  if(e.resp&&e.resp.length) p.push("Responsável: "+e.resp.join(" e ")); return p.join(" – "); }
+function evRefazer(s){ const g=(s.eventosLista||[]).filter(e=>e.nome&&e.data).sort((a,b)=>(a.data+(a.inicio||"")).localeCompare(b.data+(b.inicio||""))).map(linhaEvento);
+  const l=(s.eventosLivre||"").split(NL).map(x=>x.trim()).filter(Boolean); s.eventos=g.concat(l).join(NL); }
+function evPassou(k){ return k<iso(new Date()); }
+function evNovo(){ mexer(s=>{ if(!s.eventosLista){ s.eventosLista=[]; s.eventosLivre=s.eventos||""; }
+  let k=iso(inicio); for(let i=0;i<7;i++){ const x=isoDiaSem(inicio,i); if(!evPassou(x)){ k=x; break; } }
+  const i=Math.round((new Date(k+"T12:00:00")-new Date(iso(inicio)+"T12:00:00"))/864e5);
+  const resp=EQUIPE.filter(p=>{ const c=(s.pessoas[p.nome]||[])[i]; return trabalha(c)&&c.x; }).map(p=>p.nome);
+  s.eventosLista.push({nome:"",data:k,inicio:"",fim:"",local:"",resp:resp}); evRefazer(s); }); }
+function evMudar(n,campo,v){ mexer(s=>{ const e=(s.eventosLista||[])[n]; if(!e||evPassou(e.data)) return; e[campo]=v; if(campo==="data"&&!(e.resp||[]).length){ const i=Math.round((new Date(v+"T12:00:00")-new Date(iso(inicio)+"T12:00:00"))/864e5); e.resp=EQUIPE.filter(p=>{ const c=(s.pessoas[p.nome]||[])[i]; return trabalha(c)&&c.x; }).map(p=>p.nome); } evRefazer(s); }); }
+function evResp(n,nome,on){ mexer(s=>{ const e=(s.eventosLista||[])[n]; if(!e||evPassou(e.data)) return; e.resp=(e.resp||[]).filter(x=>x!==nome); if(on) e.resp.push(nome); e.resp.sort((a,b)=>EQUIPE.findIndex(p=>p.nome===a)-EQUIPE.findIndex(p=>p.nome===b)); evRefazer(s); }); }
+function evTirar(n){ const s0=carregar(inicio), e=(s0.eventosLista||[])[n]; if(!e) return; if(!confirm("Tirar o evento "+(e.nome||"sem nome")+"?")) return; mexer(s=>{ s.eventosLista.splice(n,1); evRefazer(s); }); }
+const alterarTexto_B4b=alterarTexto;
+alterarTexto=function(k,v){ if(!k&&carregar(inicio).eventosLista){ mexer(s=>{ s.eventosLivre=v; evRefazer(s); }); return; } return alterarTexto_B4b(k,v); };
+function evCartaoHTML(e){ const st=estadoEvento(e), cl=st==="Acontecendo agora"?"ag":st==="Encerrado"?"enc":"mt";
+  return "<li class='evc'><b>"+esc(e.nome)+"</b>"+(st?" <span class='evst "+cl+"'>"+st+"</span>":"")+"<div class='evd'>"+esc(linhaEvento(Object.assign({},e,{nome:"",resp:[]})).replace(/ – $/,"").replace(" –  – "," – "))+"</div>"
+   +(e.resp&&e.resp.length?"<div class='evd'>Responsável: "+esc(e.resp.join(" e "))+"</div>":"")+"</li>"; }
+function evListaHTML(s,soDia){ const L=(s.eventosLista||[]).filter(e=>e.nome&&e.data&&(!soDia||e.data===soDia)).sort((a,b)=>(a.data+(a.inicio||"")).localeCompare(b.data+(b.inicio||"")));
+  const livres=soDia?[]:(s.eventosLivre||"").split(NL).map(x=>x.trim()).filter(Boolean);
+  return L.map(evCartaoHTML).join("")+livres.map(x=>"<li>"+esc(x)+"</li>").join(""); }
+function arrumarEventos(){
+  const s=carregar(inicio), box=document.getElementById("eventos"); if(!box) return;
+  if(editando){
+    if(box.querySelector("#evForm")) return;
+    const L=s.eventosLista||[], ta=box.querySelector("textarea");
+    let h="<div id='evForm'>";
+    L.forEach((e,n)=>{ const tr=evPassou(e.data), dis=tr?" disabled":"";
+      let ops=""; for(let i=0;i<7;i++){ const k=isoDiaSem(inicio,i), d=new Date(k+"T12:00:00"); ops+="<option value='"+k+"'"+(k===e.data?" selected":"")+(evPassou(k)&&k!==e.data?" disabled":"")+">"+DIAS[i]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"</option>"; }
+      h+="<div class='evbox'>"+(tr?"<div class='evd'>🔒 Dia já passou, travado</div>":"")
+       +"<label>Nome do evento<input"+dis+" value='"+esc(e.nome)+"' placeholder='Ex.: Réveillon' onchange='evMudar("+n+",\"nome\",this.value)'></label>"
+       +"<label>Dia<select"+dis+" onchange='evMudar("+n+",\"data\",this.value)'>"+ops+"</select></label>"
+       +"<div class='evlin'><label>Início<input type='time'"+dis+" value='"+esc(e.inicio)+"' onchange='evMudar("+n+",\"inicio\",this.value)'></label><label>Fim<input type='time'"+dis+" value='"+esc(e.fim)+"' onchange='evMudar("+n+",\"fim\",this.value)'></label></div>"
+       +"<label>Local<input"+dis+" value='"+esc(e.local)+"' placeholder='Ex.: Salão nobre' onchange='evMudar("+n+",\"local\",this.value)'></label>"
+       +"<div class='evd' style='margin-top:6px'>Responsável</div><div class='evresp'>"+EQUIPE.map(p=>"<label><input type='checkbox'"+dis+((e.resp||[]).includes(p.nome)?" checked":"")+" onchange='evResp("+n+",\""+p.nome+"\",this.checked)'> "+p.nome+"</label>").join("")+"</div>"
+       +(tr?"":"<button class='btn' style='margin-top:8px' onclick='evTirar("+n+")'>Tirar este evento</button>")+"</div>"; });
+    h+="<button class='btn' onclick='evNovo()'>+ Adicionar evento</button></div>";
+    box.querySelector("h3").insertAdjacentHTML("afterend",h);
+    if(ta&&s.eventosLista){ ta.value=s.eventosLivre||""; ta.placeholder="Outros avisos em texto livre (opcional)"; ta.insertAdjacentHTML("beforebegin","<div class='evd' style='margin-top:10px'>Outros avisos (texto livre)</div>"); }
+  } else if(s.eventosLista){
+    const ol=box.querySelector("ol"), html=evListaHTML(s);
+    if(ol) ol.innerHTML=html; else if(html){ const v=box.querySelector("h3+div"); if(v) v.outerHTML="<ol>"+html+"</ol>"; }
+  }
+  // Hoje
+  const ag=new Date(), sh=carregar(segunda(ag)), hc=document.getElementById("hojeConteudo");
+  if(hc&&sh.eventosLista){
+    const b=[...hc.querySelectorAll(".bloco h3")].find(x=>/Eventos da Semana/.test(x.textContent)); if(b&&b.nextElementSibling) b.nextElementSibling.innerHTML=evListaHTML(sh);
+    const sub=document.getElementById("hojeEvento"), hojeL=(sh.eventosLista||[]).filter(e=>e.nome&&e.data===iso(ag));
+    if(sub&&hojeL.length&&!document.getElementById("hojeEvInfo")) sub.insertAdjacentHTML("afterend","<ul id='hojeEvInfo' class='evlista'>"+hojeL.map(evCartaoHTML).join("")+"</ul>");
+  }
+}
+const desenhar_B4b=desenhar; desenhar=function(){ desenhar_B4b(); try{ arrumarEventos(); }catch(e){ console.error(e); } };
+// WhatsApp "Enviar hoje": evento com o estado
+const eventosDoDia_B4b=eventosDoDia;
+eventosDoDia=function(s,dt){ const r=eventosDoDia_B4b(s,dt); if(!s.eventosLista) return r; return r.map(x=>{ const e=s.eventosLista.find(e=>e.nome&&linhaEvento(e)===x), st=e&&estadoEvento(e); return st?x+" ("+st.toLowerCase()+")":x; }); };
+(function(){ const st=document.createElement("style"); st.textContent=
+  ".evc{margin-bottom:8px}.evd{font-size:13px;color:var(--cinza)}.evst{display:inline-block;font:700 11.5px Nunito,system-ui,sans-serif;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:middle}"
+ +".evst.ag{background:#e3f6ea;color:#1b6b3a;border:1px solid #9fd7b3}.evst.enc{background:#eee;color:#555;border:1px solid #ccc}.evst.mt{background:#e8eefb;color:#24418f;border:1px solid #b8c6ea}"
+ +".evbox{border:1px solid #dde3ef;border-radius:12px;padding:10px;margin:8px 0;background:#fff}.evbox label{display:block;font-size:13px;margin-top:6px}.evbox input:not([type=checkbox]),.evbox select{width:100%;box-sizing:border-box;font-size:15px;padding:7px;border:1px solid #ccd;border-radius:8px;margin-top:2px}"
+ +".evlin{display:flex;gap:8px}.evlin label{flex:1}.evresp{display:flex;flex-wrap:wrap;gap:4px 12px}.evresp label{display:inline-flex;align-items:center;gap:4px;margin:0}.evresp input{width:auto}"
+ +".evlista{list-style:none;padding:0 4px;margin:4px 0 10px}@media print{.evst{border:1px solid #999;background:none;color:#000}}";
  document.head.appendChild(st); })();
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
