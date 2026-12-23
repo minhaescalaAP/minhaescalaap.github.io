@@ -254,6 +254,13 @@
     <button class="btn cheio" onclick="salvarSenha()">Salvar senha</button>
     <button class="link-senha" onclick="fecharSenha()">Agora não</button>
     <div id="senhaMsg" class="senha-msg"></div>
+    <div id="liberarBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid #e3dede;text-align:left">
+      <b>Alguém esqueceu a senha?</b>
+      <p style="margin:6px 0">Escolha a pessoa e toque em Liberar. No próximo acesso ela digita o e-mail, escolhe uma senha nova e toca em Entrar.</p>
+      <select id="liberarQuem" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;font-size:16px"></select>
+      <button class="btn linha" style="margin-top:8px;width:100%" onclick="liberarSenha()">Liberar nova senha</button>
+      <div id="liberarMsg" class="senha-msg"></div>
+    </div>
   </div>
 </div>
 <div class="faixa so-tela">
@@ -757,6 +764,18 @@ function abrirSenha(primeira){
   document.getElementById("caixaSenhaTit").textContent=primeira?"Crie a sua senha":"Trocar a minha senha";
   document.getElementById("novaSenha").value=""; document.getElementById("novaSenha2").value=""; document.getElementById("senhaMsg").textContent="";
   document.getElementById("caixaSenha").style.display="flex"; document.getElementById("novaSenha").focus();
+  const lb=document.getElementById("liberarBox"); lb.style.display=(!primeira&&papel==="editor")?"block":"none"; document.getElementById("liberarMsg").textContent="";
+  if(lb.style.display==="block"){ const L=Object.keys(nomesPorEmail).filter(e=>e!==(meuEmail||"").toLowerCase()).sort((a,b)=>nomesPorEmail[a].localeCompare(nomesPorEmail[b]));
+    document.getElementById("liberarQuem").innerHTML="<option value=''>Escolha a pessoa…</option>"+L.map(e=>"<option value=\""+esc(e)+"\">"+esc(nomesPorEmail[e])+" ("+esc(e)+")</option>").join(""); }
+}
+async function liberarSenha(){
+  const e=document.getElementById("liberarQuem").value, m=document.getElementById("liberarMsg");
+  if(!e){ m.textContent="Escolha a pessoa primeiro."; return; }
+  if(soSalvo||!navigator.onLine){ m.textContent="Precisa de internet para liberar."; return; }
+  m.style.color="var(--azul)"; m.textContent="Liberando…";
+  const r=await sb.rpc("liberar_senha",{p_email:e}); m.style.color="";
+  if(r.error||r.data!=="ok"){ m.textContent=r.data==="sem_permissao"?"Só a coordenação pode liberar.":"Não deu para liberar agora. Tente de novo."; return; }
+  m.style.color="var(--azul)"; m.textContent="Pronto! Avise "+(nomesPorEmail[e]||e).split(" ")[0]+": é só digitar o e-mail, escolher uma senha nova e tocar em Entrar.";
 }
 function fecharSenha(){ document.getElementById("caixaSenha").style.display="none"; }
 async function salvarSenha(){
