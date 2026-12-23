@@ -479,7 +479,7 @@
   <div class="legenda">
     <span style="--c:var(--manha)">Manhã</span>
     <span style="--c:var(--tarde)">Tarde</span>
-    <span style="--c:var(--evento)">Evento (17h)</span>
+    <span style="--c:var(--evento)">Evento externo</span>
     <span style="--c:var(--dsr)">DSR (folga semanal)</span>
     <span style="--c:var(--feriado)">Folga feriado</span>
     <span style="--c:var(--fechado)">Clube fechado</span>
@@ -772,7 +772,7 @@ function desenharExtras(){
     // quem ainda está no turno que começou ontem (tarde/evento passa da meia-noite)
     h+='<div class="sub">Trabalhando Hoje <span>'+trab.length+(trab.length===1?" pessoa":" pessoas")+'</span></div>';
     h+=trab.length?'<div class="pessoas">'+trab.map(p=>{ const c=s.pessoas[p.nome][i], e=min(c.h), sa=c.x?e+JORNADA:saidaRel(c);
-      const selo=m<e?'<span class="selo depois">Entra '+ent(c.h)+"</span>":m<sa?'<span class="selo agora">No clube</span>':'<span class="selo saiu">Já saiu</span>';
+      const selo=c.x&&m>=e&&m<sa?'<span class="selo evento">Em evento externo</span>':m<e?'<span class="selo depois">Entra '+ent(c.h)+"</span>":m<sa?'<span class="selo agora">No clube</span>':'<span class="selo saiu">Já saiu</span>';
       return '<div class="pessoa"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+"</div><div class='h'>"+IC.rel+hBR(e)+" às "+hBR(sa)+'</div><div class="s">'+IC.pin+esc(nomeSetor(c.s))+"</div></div>"+selo+"</div>"; }).join("")+"</div>"
       :'<div class="pessoa folga">Ninguém escalado hoje.</div>';
     if(fol.length) h+='<div class="sub">De Folga Hoje <span>'+fol.length+(fol.length===1?" pessoa":" pessoas")+'</span></div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
@@ -2337,6 +2337,60 @@ function trocaPrevia(){
  +"#zapTexto{width:100%;box-sizing:border-box;min-height:220px;font:15px/1.4 system-ui,sans-serif;padding:10px;border:1px solid #d5d9e2;border-radius:10px}"
  +".zm-l{display:block;font-size:14px;margin:8px 0}.zm-l select,.zm-l input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #d5d9e2;border-radius:10px;font-size:16px}"
  +".zm-bt{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}"; document.head.appendChild(st); })();
+
+// ===== Lista de 31 (23/12 noite): navegação, Hoje, agenda, fechamento, impressão, toque =====
+// 10) a faixa de dias (fixa no topo) não cobre mais o cabeçalho do dia ao pular
+irDia=function(i){ const c=document.getElementById("diaCard"+i); if(!c) return; if(c.classList.contains("passado")){ verPassados=true; arrumarSemana(); } const pd=document.getElementById("pularDia"); const extra=pd&&pd.offsetHeight?pd.offsetHeight+12:0; const y=c.getBoundingClientRect().top+window.scrollY-(window.innerWidth>760?130:80+extra); window.scrollTo({top:y,behavior:"smooth"}); };
+// 11) Fechamento sempre abre no mês atual
+const verAba_C17=verAba;
+verAba=function(v){ if(v==="fechamento"&&aba!=="fechamento"&&typeof fechMes!=="undefined"&&fechMes){ const h=hojeBelem().split("-"); if(fechMes.getFullYear()!==+h[0]||fechMes.getMonth()!==+h[1]-1){ fechMes=new Date(+h[0],+h[1]-1,1,12); fechDiaSel=null; carregarFechamentos().then(()=>{ if(aba==="fechamento") desenharFechamento(); }); } } return verAba_C17.apply(this,arguments); };
+// 13) Imprimir com prévia do que vai sair
+function imprimirComPrevia(){
+  if(aba!=="semana") verAba("semana");
+  const tit=(document.getElementById("titSemana")||{}).textContent||"";
+  if(!publicada(inicio)&&!editando){ mostrarToast("Essa semana ainda não foi publicada. Não há o que imprimir."); return; }
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Imprimir'><div class='zm-caixa'><div class='zm-top'><b>🖨️ Imprimir a escala</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
+   +"<div class='zm-dica'>Vai sair a folha de <b>"+esc(tit)+"</b>, com todas as pessoas, os 7 dias, eventos e assinaturas da coordenação.<br><br>Na tela seguinte: escolha <b>Paisagem</b> (folha deitada) e, para guardar no celular, <b>Salvar como PDF</b>.</div>"
+   +"<div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove()\">Cancelar</button><button class='btn cheio' onclick=\"document.getElementById('zapModal').remove();setTimeout(()=>window.print(),250)\">Imprimir</button></div></div></div>");
+}
+document.querySelectorAll("button[onclick*='window.print']").forEach(b=>b.setAttribute("onclick","imprimirComPrevia()"));
+// 21) Agenda: escolher quais turnos vão para a agenda
+const baixarAgenda_C17=baixarAgenda;
+baixarAgenda=function(){
+  const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
+  const s=carregar(inicio), fut=diasFuturos(inicio).filter(i=>!s.fechado[i]&&trabalha((s.pessoas[q]||[])[i]));
+  const dt=k=>{const d=new Date(inicio);d.setDate(d.getDate()+k);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+  if(!fut.length){ mostrarToast("Você não tem turnos futuros nesta semana."); return; }
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Agenda'><div class='zm-caixa'><div class='zm-top'><b>📅 Pôr na agenda do celular</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
+   +"<div class='zm-dica'>Escolha os turnos. Cada um entra na agenda com lembrete 1 hora antes. Se a escala mudar, baixe de novo.</div>"
+   +fut.map(i=>"<label class='ag-l'><input type='checkbox' class='agChk' value='"+i+"' checked> <span><b>"+DIAS[i]+" "+dt(i)+"</b><br>"+esc(celExport(s,q,i))+"</span></label>").join("")
+   +"<div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove()\">Cancelar</button><button class='btn cheio' onclick='agendaBaixarEscolhidos()'>Baixar</button></div></div></div>");
+};
+function agendaBaixarEscolhidos(){
+  const q=localStorage.getItem("escalaAP_quem"), ok=new Set([...document.querySelectorAll(".agChk:checked")].map(x=>+x.value));
+  if(!ok.size){ mostrarToast("Marque pelo menos um turno."); return; }
+  document.getElementById("zapModal").remove();
+  const k=chave(inicio), orig=localStorage.getItem(k); const s=carregar(inicio);
+  // monta uma cópia só com os dias escolhidos e reaproveita o gerador da agenda
+  const c=JSON.parse(JSON.stringify(s)); c.pessoas[q]=c.pessoas[q].map((x,i)=>ok.has(i)?x:"");
+  try{ localStorage.setItem(k,JSON.stringify(c)); baixarAgenda_C17(); } finally { if(orig===null) localStorage.removeItem(k); else localStorage.setItem(k,orig); }
+}
+// 28) Fechamento: revisar antes de enviar
+const enviarFechamento_C17=enviarFechamento;
+enviarFechamento=async function(){
+  if(fechNovas.termometros.length&&fechNovas.porta.length&&navigator.onLine!==false&&!soSalvo){
+    const nv=fechNovas.porta.filter(a=>a&&a.type&&a.type.indexOf("video")===0).length;
+    if(!confirm("Conferir antes de enviar:"+NL+NL+"• Termômetro e cooler: "+fechNovas.termometros.length+" foto(s)"+NL+"• Porta trancada: "+fechNovas.porta.length+" arquivo(s)"+(nv?" ("+nv+" vídeo)":"")+NL+"• Quem envia: "+(meuNome||meuEmail)+NL+NL+"Depois de enviar, todos os nutricionistas recebem o aviso. Enviar agora?")) return;
+  }
+  return enviarFechamento_C17.apply(this,arguments);
+};
+// 29) toque confortável (44px) e texto mínimo
+(function(){ const st=document.createElement("style"); st.textContent=".btn{min-height:44px}.circ{width:44px;height:44px}.aba{min-height:48px}.cfg-it{min-height:52px}"
+ +".selo.evento{background:#f3e8ff;color:#6b21a8}"
+ +".cel select{max-width:100%;text-overflow:ellipsis}"
+ +".ag-l{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid #eef0f5;font-size:14px}.ag-l input{width:22px;height:22px;margin-top:2px}"; document.head.appendChild(st); })();
 
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
