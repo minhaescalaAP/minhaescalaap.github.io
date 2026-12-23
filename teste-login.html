@@ -419,7 +419,7 @@
 <main>
 <div id="avisoOffline" class="aviso-offline so-tela" style="display:none"></div>
 <div id="avisoAcessos" class="aviso-acessos so-tela" style="display:none"></div>
-<div class="natal" id="avisoNatal"><button class="fechar-natal" onclick="localStorage.setItem('escalaAP_natalVisto','1');this.parentNode.style.display='none'" aria-label="Fechar">✕</button><b>🎄 Feliz Natal!</b><span>Que seja leve, feliz e cheio de luz! ✨</span></div>
+<div class="natal" id="avisoNatal"><button class="fechar-natal" onclick="localStorage.setItem(recadoChave(),'1');this.parentNode.style.display='none'" aria-label="Fechar">✕</button><b>🎄 Feliz Natal!</b><span>Que seja leve, feliz e cheio de luz! ✨</span></div>
 <div id="avisoCiente"></div>
 <section id="vHoje">
   <div class="ola-hoje"><div class="ola" id="olaHoje">Olá 👋</div><div class="data-hoje"><span id="hojeData"></span> · <span id="hojeRelogio"></span></div></div>
@@ -1480,7 +1480,7 @@ function arrumarVisual(){
   if(sino) sino.style.display=papel==="editor"?"flex":"none";
   const pt=document.getElementById("sinoPonto"); if(pt) pt.style.display=av&&av.style.display!=="none"?"block":"none";
   // avisos de cima só na tela Hoje
-  const na=document.getElementById("avisoNatal"); if(na) na.style.display=(aba==="hoje"&&!localStorage.getItem("escalaAP_natalVisto")&&new Date()<new Date(2026,11,27))?"block":"none";
+  const na=document.getElementById("avisoNatal"); if(na) na.style.display=(aba==="hoje"&&!localStorage.getItem(recadoChave())&&new Date()<new Date(2027,0,3))?"block":"none";
   const ci=document.getElementById("avisoCiente"); if(ci) ci.style.display=(aba==="hoje"||aba==="minha")?"":"none";
   document.querySelectorAll(".aba").forEach(b=>b.classList.toggle("ativa",b.dataset.v===aba));
   if(aba==="hoje") desenharCardTurno();
@@ -1619,7 +1619,10 @@ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch
 
 // Para instalar como aplicativo no celular (Adicionar à tela inicial)
 document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:new URL("icone-192.png",location.href).href,sizes:"192x192",type:"image/png",purpose:"any"},{src:new URL("icone-512.png",location.href).href,sizes:"512x512",type:"image/png",purpose:"any"},{src:new URL("icone-512.png",location.href).href,sizes:"512x512",type:"image/png",purpose:"maskable"}]}));
-// aviso de Natal: some em 27/12 ou quando a pessoa fecha (ver arrumarVisual)
+// recado de fim de ano: Natal até 25/12, Ano Novo de 26/12 até 02/01; some quando a pessoa fecha (ver arrumarVisual)
+function anoNovo(){ return new Date()>=new Date(2026,11,26); }
+function recadoChave(){ return anoNovo()?"escalaAP_anoNovoVisto":"escalaAP_natalVisto"; }
+(function(){ const el=document.getElementById("avisoNatal"); if(!el||!anoNovo()) return; el.querySelector("b").textContent="🎆 Feliz Ano Novo!"; el.querySelector("span").textContent="Que 2027 chegue leve, feliz e cheio de conquistas! ✨"; })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
