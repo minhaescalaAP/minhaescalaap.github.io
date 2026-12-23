@@ -379,7 +379,7 @@
   <div class="login-caixa">
     <h2>Escala dos Nutricionistas</h2>
     <div class="login-form">
-      <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha agora e toque em Entrar. Dica: 6 números fáceis de lembrar (não use a senha do banco).</p>
+      <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha agora e toque em Entrar. Dica: 8 números fáceis de lembrar (não use a senha do banco).</p>
       <input id="loginEmail" type="email" autocomplete="username" inputmode="email" placeholder="seu e-mail" onkeydown="if(event.key==='Enter') document.getElementById('loginSenha').focus()">
       <div class="campo-senha"><input id="loginSenha" type="password" autocomplete="current-password" placeholder="sua senha" onkeydown="if(event.key==='Enter') entrarComSenha()"><button type="button" class="ver-senha" onclick="verSenha('loginSenha',this)">mostrar</button></div>
       <button class="btn cheio" id="btnEntrar" onclick="entrarComSenha()">Entrar</button>
@@ -922,7 +922,7 @@ async function entrarComSenha(){
   let r=await sb.auth.signInWithPassword({email:e,password:sen});
   if(r.error&&(r.error.message||"").toLowerCase().indexOf("invalid")>-1){
     // Primeira vez? Se o e-mail está liberado e ainda não tem senha, esta vira a senha da pessoa.
-    if(sen.length<8){ b.disabled=false; m.textContent="Senha errada. Se é a sua primeira vez, crie uma senha com pelo menos 8 letras ou números."; return; }
+    if(sen.length<8){ sb.rpc("registrar_senha_errada",{p_email:e}).then(()=>{}); b.disabled=false; m.textContent="Senha errada. Se é a sua primeira vez, crie uma senha com pelo menos 8 letras ou números."; return; }
     const p=await sb.rpc("primeira_senha",{p_email:e,p_senha:sen});
     if(!p.error&&p.data==="criada"){ m.textContent="Senha criada! Entrando…"; r=await sb.auth.signInWithPassword({email:e,password:sen}); }
     else if(!p.error&&p.data==="ja_tem"){ sb.rpc("registrar_senha_errada",{p_email:e}).then(()=>{}); }
