@@ -1012,7 +1012,7 @@ async function baixarEscalas(){
   if(r.error) throw r.error;
   const pend=filaNet().filter(x=>x.t==="escala").map(x=>x.semana); // mudanças feitas sem internet ainda não enviadas: não apaga
   Object.keys(localStorage).filter(k=>k.indexOf("escalaAP3_")===0&&pend.indexOf(k.slice(10))<0).forEach(k=>localStorage.removeItem(k));
-  r.data.forEach(l=>{ if(pend.indexOf(l.semana)>-1) return; localStorage.setItem("escalaAP3_"+l.semana,JSON.stringify(l.dados)); localStorage.setItem("escalaAP_upd_"+l.semana,l.atualizado_em||""); });
+  localStorage.setItem("escalaAP_semanasDB",JSON.stringify(r.data.map(l=>l.semana).sort())); r.data.forEach(l=>{ if(pend.indexOf(l.semana)>-1) return; localStorage.setItem("escalaAP3_"+l.semana,JSON.stringify(l.dados)); localStorage.setItem("escalaAP_upd_"+l.semana,l.atualizado_em||""); });
   localStorage.setItem("escalaAP_baixadoEm",new Date().toISOString()); semNet=false;
 }
 // ----- Sem internet: fila de mudanças para enviar quando a internet voltar -----
@@ -1109,7 +1109,7 @@ salvar=function(d,s){
   if(filaNet().some(x=>x.t==="escala"&&x.semana===k)||navigator.onLine===false){ porNaFila({t:"escala",semana:k,dados:s,base:(filaNet().find(x=>x.t==="escala"&&x.semana===k)||{}).base||base}); return; }
   sb.from("escalas").upsert({semana:k,dados:s,atualizado_em:new Date().toISOString(),atualizado_por:meuEmail}).then(r=>{
     if(r.error){ porNaFila({t:"escala",semana:k,dados:s,base:base}); return; }
-    if(r.data===null) localStorage.setItem("escalaAP_upd_"+k,new Date().toISOString());
+    marcarSemanaDB(k); if(r.data===null) localStorage.setItem("escalaAP_upd_"+k,new Date().toISOString());
   }).catch(()=>porNaFila({t:"escala",semana:k,dados:s,base:base}));
 };
 // Já entrou antes neste aparelho e está sem internet? Entra com o que ficou salvo (só para ver).
@@ -1910,7 +1910,7 @@ function arrumarNomes(){
 }
 const desenharAntesC8=desenhar; desenhar=function(){ desenharAntesC8(); arrumarNomes(); };
 // ===== Fechamento (23/12 noite): vídeo da porta trancada e "Termômetro e cooler" =====
-const VID_SEG=15, VID_MAX=50*1024*1024, VID_DIAS=30; // vídeo: até 15 s e 50 MB; apagado sozinho depois de 30 dias
+const VID_SEG=15, VID_MAX=50*1024*1024, VID_DIAS=30; // vídeo: até 15 s (limite de 20 MB no Bloco 1); apagado sozinho depois de 30 dias
 function ehVideo(f){ return !!f&&/^video\//.test(f.type||"")||/\.(mp4|mov|m4v|webm|3gp)$/i.test((f&&f.name)||""); }
 function extVideo(f){ const m=((f.name||"").match(/\.(mp4|mov|m4v|webm|3gp)$/i)||[])[1]; if(m) return m.toLowerCase(); return /webm/.test(f.type)?"webm":/quicktime/.test(f.type)?"mov":"mp4"; }
 function duracaoVideo(f){ return new Promise(res=>{ const v=document.createElement("video"), u=URL.createObjectURL(f); let ok=false; const fim=d=>{ if(ok) return; ok=true; URL.revokeObjectURL(u); res(d); };
@@ -2392,6 +2392,82 @@ enviarFechamento=async function(){
  +".cel select{max-width:100%;text-overflow:ellipsis}"
  +".ag-l{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid #eef0f5;font-size:14px}.ag-l input{width:22px;height:22px;margin-top:2px}"; document.head.appendChild(st); })();
 
+// ===== Bloco 1 (23/12 noite): semanas publicadas vêm do Supabase; vídeo até 20 MB e diminuído antes de enviar; espaço usado =====
+// 2) a lista de semanas publicadas é a que está no Supabase (guardada a cada vez que o site baixa a escala), não o que sobrou no celular
+function semanasDB(){ try{ const l=JSON.parse(localStorage.getItem("escalaAP_semanasDB")||"null"); return Array.isArray(l)?l:null; }catch(e){ return null; } }
+function marcarSemanaDB(k){ const l=semanasDB()||[]; if(l.indexOf(k)<0){ l.push(k); l.sort(); localStorage.setItem("escalaAP_semanasDB",JSON.stringify(l)); } }
+semanasPublicadas=function(){ const l=semanasDB(); if(!l) return Object.keys(localStorage).filter(k=>k.indexOf("escalaAP3_")===0).map(k=>k.slice(10)).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort(); /* antes da 1ª sincronização */ const pend=filaNet().filter(x=>x.t==="escala").map(x=>x.semana); return l.concat(pend.filter(k=>l.indexOf(k)<0)).sort(); };
+publicada=function(d){ return semanasPublicadas().indexOf(iso(d))>-1; };
+let conferindoSemanas=false;
+const mudarSemana_B1=mudarSemana;
+mudarSemana=function(n){
+  const alvo=new Date(inicio.getTime()+n*864e5);
+  if(dentroLimite(alvo,false)||!entrou||soSalvo||navigator.onLine===false||conferindoSemanas) return mudarSemana_B1(n);
+  // passou do limite: pergunta de novo ao Supabase (pode ter saído escala nova agora) antes de dizer não
+  conferindoSemanas=true;
+  baixarEscalas().catch(()=>{}).then(()=>{ conferindoSemanas=false; mudarSemana_B1(n); });
+};
+// 3) vídeo do fechamento: até 15 s e 20 MB; se for grande, o site diminui antes de enviar
+const VID_MAX2=20*1024*1024, VID_DIMINUIR=6*1024*1024;
+async function diminuirVideo(f,m){
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream) return null;
+  const tipos=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"], tipo=tipos.find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(e){ return false; } });
+  if(!tipo) return null;
+  const v=document.createElement("video"), u=URL.createObjectURL(f); v.muted=true; v.playsInline=true; v.setAttribute("playsinline",""); v.src=u;
+  try{
+    await new Promise((ok,er)=>{ v.onloadedmetadata=ok; v.onerror=er; setTimeout(er,8000); });
+    const k=Math.min(1,720/Math.max(v.videoWidth||720,v.videoHeight||720)), c=document.createElement("canvas");
+    c.width=Math.max(2,Math.round((v.videoWidth||720)*k/2)*2); c.height=Math.max(2,Math.round((v.videoHeight||1280)*k/2)*2);
+    const g=c.getContext("2d"), rec=new MediaRecorder(c.captureStream(24),{mimeType:tipo,videoBitsPerSecond:1500000}), partes=[];
+    rec.ondataavailable=e=>{ if(e.data&&e.data.size) partes.push(e.data); };
+    const parou=new Promise(ok=>rec.onstop=ok); let raf=0;
+    const quadro=()=>{ g.drawImage(v,0,0,c.width,c.height); if(m&&v.duration) m.textContent="Diminuindo o vídeo para enviar mais rápido… "+Math.min(99,Math.round(v.currentTime*100/v.duration))+"%"; if(!v.ended) raf=requestAnimationFrame(quadro); };
+    rec.start(500); await v.play(); quadro();
+    await new Promise(ok=>{ v.onended=ok; setTimeout(ok,(VID_SEG+5)*1000); });
+    cancelAnimationFrame(raf); rec.stop(); await parou;
+    const b=new Blob(partes,{type:tipo.split(";")[0]}); if(!b.size) return null;
+    return new File([b],"porta-"+Date.now()+"."+(/mp4/.test(tipo)?"mp4":"webm"),{type:b.type});
+  }catch(e){ return null; } finally{ try{ v.pause(); }catch(e){} URL.revokeObjectURL(u); }
+}
+escolherFotos=async function(tipo,inp){
+  const m=document.getElementById("fechMsg"), avisar=t=>{ if(m){ m.style.color="var(--vermelho)"; m.textContent=t; } };
+  if(m) m.textContent="";
+  for(const f of Array.from(inp.files||[])){
+    if(ehVideo(f)){
+      if(tipo!=="porta"){ avisar("Vídeo só na porta trancada. Para o termômetro e cooler, mande foto."); continue; }
+      const seg=await duracaoVideo(f);
+      if(seg&&seg>VID_SEG+0.9){ avisar("Esse vídeo tem "+Math.round(seg)+" segundos e o limite é 15. Grave de novo, mais curto."); continue; }
+      let usar=f;
+      if(f.size>VID_DIMINUIR){ if(m) m.style.color="var(--azul)"; const d=await diminuirVideo(f,m); if(d&&d.size<f.size) usar=d; }
+      if(usar.size>VID_MAX2){ avisar("Esse vídeo ficou com "+mb(usar.size)+" e o limite é 20 MB. Grave de novo, com até 15 segundos."); continue; }
+      if(m){ m.style.color="var(--azul)"; m.textContent=usar!==f?"Vídeo diminuído: "+mb(f.size)+" → "+mb(usar.size)+" ✓":""; }
+      usar._seg=seg?Math.round(seg):null; fechNovas[tipo].push(usar);
+    } else fechNovas[tipo].push(await encolherFoto(f));
+  }
+  inp.value=""; mostrarPrevias();
+};
+// 3) espaço que os fechamentos usam (só a chefia vê, no fim da aba Fechamento)
+let espacoFech=null;
+async function calcularEspaco(){
+  if(espacoFech&&Date.now()-espacoFech.t<60000) return espacoFech;
+  let tot=0, vid=0, n=0; const st=sb.storage.from("fechamentos"), raiz=await st.list("",{limit:1000});
+  if(raiz.error) throw raiz.error;
+  for(const d of raiz.data||[]){
+    const lista=d.id?[d]:((await st.list(d.name,{limit:1000})).data||[]);
+    lista.forEach(x=>{ const md=x.metadata||{}, s=+md.size||0; tot+=s; n++; if(/^video\//.test(md.mimetype||"")) vid+=s; });
+  }
+  espacoFech={t:Date.now(),tot:tot,vid:vid,n:n}; return espacoFech;
+}
+const desenharFechamento_B1=desenharFechamento;
+desenharFechamento=async function(){
+  await desenharFechamento_B1();
+  if(aba!=="fechamento"||papel!=="editor"||soSalvo) return;
+  const v=document.getElementById("vFechamento"); if(!v) return;
+  let el=document.getElementById("fechEspaco"); if(!el){ v.insertAdjacentHTML("beforeend","<div id='fechEspaco' class='leg-siglas'></div>"); el=document.getElementById("fechEspaco"); }
+  try{ const e=await calcularEspaco(), p=e.tot/1073741824*100;
+    el.innerHTML="💾 <b>Espaço usado pelos fechamentos:</b> "+mb(e.tot)+" de 1 GB do plano grátis ("+(e.tot&&p<1?"menos de 1":Math.round(p))+"%) · "+e.n+" arquivo(s), "+mb(e.vid)+" em vídeos.<br>Vídeos com mais de 30 dias são apagados do servidor sozinhos, todo dia às 3h.";
+  }catch(x){ el.textContent="💾 Não deu para calcular o espaço agora."; }
+};
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
