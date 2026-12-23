@@ -149,7 +149,7 @@
   .tar{width:100%;border-collapse:collapse;font-size:13px} .tar th,.tar td{border:1px solid var(--linha);padding:4px;text-align:center} .tar th{background:var(--fundo-topo);color:var(--texto);font-size:11px;text-transform:uppercase;padding:6px 4px} .tar td.l{text-align:left;font-weight:700;white-space:nowrap}
   .tar select{width:100%;border:0;background:transparent;font-size:13px;padding:4px 0} .tar td.minha{background:#e8eefb}
   .quadro-tar{overflow-x:auto} .tar{min-width:600px} .tar td.l{position:sticky;left:0;background:#fff}
-  @media (max-width:760px){ .quem-sou{max-width:96px} .aba{font-size:10px;letter-spacing:0} .topo nav .btn{padding:8px 9px} .topo nav #btnSair{display:inline-block} }
+  @media (max-width:760px){ .quem-sou{max-width:96px} .aba{font-size:10px;letter-spacing:0} .topo nav .btn{padding:8px 9px} .topo nav #btnSair,.topo nav #btnSenha{display:inline-block} }
   .dias-tar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0} .dias-tar button{border:1px solid var(--linha);background:#fff;border-radius:20px;padding:7px 12px;font-weight:700;cursor:pointer} .dias-tar button.ativo{background:var(--azul);color:#fff;border-color:var(--azul)}
   .relat{border:1px solid var(--linha);border-left:5px solid var(--azul);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
   .calendario{display:flex;justify-content:center;gap:8px;align-items:center;margin:-4px 0 10px;font-size:13px;color:var(--cinza)} .calendario input{width:auto;max-width:170px;font-size:14px;padding:5px;border:1px solid var(--linha);border-radius:8px}
@@ -163,6 +163,13 @@
   .login-caixa input{width:100%;box-sizing:border-box;font-size:16px;padding:12px;border:1px solid var(--linha);border-radius:10px;margin-bottom:10px}
   .login-caixa .btn{width:100%;padding:13px}
   #loginMsg{margin-top:12px;font-size:14px;color:var(--azul);min-height:18px}
+  .link-senha{background:none;border:0;color:var(--azul);font-size:14px;text-decoration:underline;margin-top:14px;cursor:pointer;font-family:inherit}
+  .caixa-senha{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  .campo-senha{position:relative} .campo-senha input{padding-right:84px}
+  .ver-senha{position:absolute;right:8px;top:7px;background:#fff;border:0;color:var(--azul);font-size:13px;padding:6px 8px;cursor:pointer;font-family:inherit}
+  .ou{margin:16px 0 8px;font-size:13px;color:var(--cinza)}
+  .senha-msg{margin-top:10px;font-size:14px;color:var(--vermelho);min-height:18px}
+  body.sem-login #btnSenha{display:none}
   body.carregando .login-form{display:none}
   #btnEditar{display:none} body.editor #btnEditar{display:inline-block}
   .quem-sou{font-size:11px;color:var(--cinza);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -192,6 +199,7 @@
       <button class="btn" onclick="window.print()">Imprimir / PDF</button>
       <button class="btn cheio" id="btnEditar" onclick="alternarEdicao()">Editar</button>
       <span class="quem-sou" id="quemSou"></span>
+      <button class="btn linha" id="btnSenha" onclick="abrirSenha(false)" title="Trocar minha senha" aria-label="Trocar minha senha">🔑</button>
       <button class="btn linha" id="btnSair" onclick="sair()">Sair</button>
     </nav>
   </div>
@@ -201,14 +209,28 @@
   <div class="login-caixa">
     <h2>Escala da Nutrição AP</h2>
     <div class="login-form">
-      <p>Entre com o seu e-mail. Você recebe um link e é só tocar nele para entrar. Não precisa de senha.</p>
-      <input id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="seu e-mail" onkeydown="if(event.key==='Enter') pedirLink()">
-      <button class="btn cheio" id="btnLink" onclick="pedirLink()">Receber link de acesso</button>
+      <p>Entre com o seu e-mail e a sua senha.</p>
+      <input id="loginEmail" type="email" autocomplete="username" inputmode="email" placeholder="seu e-mail" onkeydown="if(event.key==='Enter') document.getElementById('loginSenha').focus()">
+      <div class="campo-senha"><input id="loginSenha" type="password" autocomplete="current-password" placeholder="sua senha" onkeydown="if(event.key==='Enter') entrarComSenha()"><button type="button" class="ver-senha" onclick="verSenha('loginSenha',this)">mostrar</button></div>
+      <button class="btn cheio" id="btnEntrar" onclick="entrarComSenha()">Entrar</button>
+      <div class="ou">primeira vez aqui ou esqueceu a senha?</div>
+      <button class="btn linha" id="btnLink" onclick="pedirLink()">Receber link no e-mail</button>
     </div>
     <div id="loginMsg">Carregando…</div>
   </div>
 </section>
 
+<div id="caixaSenha" class="caixa-senha" style="display:none">
+  <div class="login-caixa">
+    <h2 id="caixaSenhaTit">Crie a sua senha</h2>
+    <p>Use pelo menos 6 letras ou números. Nas próximas vezes você entra com o e-mail e essa senha.</p>
+    <div class="campo-senha"><input id="novaSenha" type="password" autocomplete="new-password" placeholder="nova senha"><button type="button" class="ver-senha" onclick="verSenha('novaSenha',this)">mostrar</button></div>
+    <div class="campo-senha"><input id="novaSenha2" type="password" autocomplete="new-password" placeholder="repita a nova senha" onkeydown="if(event.key==='Enter') salvarSenha()"><button type="button" class="ver-senha" onclick="verSenha('novaSenha2',this)">mostrar</button></div>
+    <button class="btn cheio" onclick="salvarSenha()">Salvar senha</button>
+    <button class="link-senha" onclick="fecharSenha()">Agora não</button>
+    <div id="senhaMsg" class="senha-msg"></div>
+  </div>
+</div>
 <div class="faixa so-tela">
   <button class="aba a1" data-v="hoje" onclick="verAba('hoje')"><span>☀</span>Hoje</button>
   <button class="aba a2" data-v="semana" onclick="verAba('semana')"><span>▦</span>Semana</button>
@@ -647,17 +669,52 @@ document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.m
 // só e-mails autorizados e logados leem a escala, e só coordenação/supervisão alteram.
 const SB_URL="https://cpnisqrhjlwjssowpepv.supabase.co";
 const SB_CHAVE="sb_publishable_Hy4z5ztM3Y-Wi1uTEH4FEA_5NUjbj33";
+// Veio pelo link do e-mail (primeiro acesso ou esqueceu a senha)? Então pede para criar a senha depois de entrar.
+const veioDoLink=/access_token|type=(magiclink|signup|recovery|invite)/.test(location.hash)||/[?&]code=/.test(location.search);
 const sb=window.supabase.createClient(SB_URL,SB_CHAVE);
 let papel=null, meuEmail="", entrou=false;
 function limparCache(){ Object.keys(localStorage).filter(k=>k.indexOf("escalaAP3_")===0).forEach(k=>localStorage.removeItem(k)); localStorage.removeItem("escalaAP_papel"); }
-function mostrarLogin(msg){ entrou=false; papel=null; document.body.classList.remove("carregando","editor"); document.body.classList.add("sem-login"); document.getElementById("loginMsg").textContent=msg||""; }
+function mostrarLogin(msg){ fecharSenha(); const le=document.getElementById("loginEmail"); if(le&&!le.value) le.value=localStorage.getItem("escalaAP_email")||""; entrou=false; papel=null; document.body.classList.remove("carregando","editor"); document.body.classList.add("sem-login"); document.getElementById("loginMsg").textContent=msg||""; }
 async function pedirLink(){
   const e=document.getElementById("loginEmail").value.trim().toLowerCase(), m=document.getElementById("loginMsg"), b=document.getElementById("btnLink");
-  if(e.indexOf("@")<1){ m.textContent="Digite um e-mail válido."; return; }
+  if(e.indexOf("@")<1){ m.textContent="Escreva o seu e-mail no primeiro campo e toque de novo aqui."; document.getElementById("loginEmail").focus(); return; }
+  localStorage.setItem("escalaAP_email",e);
   b.disabled=true; m.textContent="Enviando…";
   const r=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:location.origin+location.pathname+location.search}});
   b.disabled=false;
-  m.textContent=r.error?"Não deu para enviar agora ("+r.error.message+"). Tente de novo em alguns minutos.":"Pronto! Abra o e-mail "+e+" neste aparelho e toque no link para entrar.";
+  m.textContent=r.error?((r.error.message||"").toLowerCase().indexOf("rate")>-1||(r.error.message||"").toLowerCase().indexOf("seconds")>-1?"Já mandamos um link há pouco. Espere 1 minuto e toque de novo, ou procure o e-mail (olhe também no spam).":"Não deu para enviar agora ("+r.error.message+"). Tente de novo em alguns minutos."):"Pronto! Abra o e-mail "+e+" neste aparelho e toque no link. Depois você cria a sua senha.";
+}
+async function entrarComSenha(){
+  const e=document.getElementById("loginEmail").value.trim().toLowerCase(), sen=document.getElementById("loginSenha").value, m=document.getElementById("loginMsg"), b=document.getElementById("btnEntrar");
+  if(e.indexOf("@")<1){ m.textContent="Digite um e-mail válido."; return; }
+  if(!sen){ m.textContent="Digite a sua senha. Se ainda não tem, toque em \"Receber link no e-mail\"."; return; }
+  b.disabled=true; m.textContent="Entrando…";
+  const r=await sb.auth.signInWithPassword({email:e,password:sen});
+  b.disabled=false;
+  if(r.error){
+    const t=(r.error.message||"").toLowerCase();
+    m.textContent=t.indexOf("invalid")>-1?"E-mail ou senha errados. Esqueceu ou ainda não criou a senha? Toque em \"Receber link no e-mail\" aqui embaixo.":t.indexOf("confirm")>-1?"Falta confirmar o e-mail. Toque em \"Receber link no e-mail\" aqui embaixo.":"Não deu para entrar agora ("+r.error.message+").";
+    return;
+  }
+  document.getElementById("loginSenha").value="";
+  localStorage.setItem("escalaAP_email",e);
+}
+function verSenha(id,b){ const i=document.getElementById(id); const ver=i.type==="password"; i.type=ver?"text":"password"; b.textContent=ver?"esconder":"mostrar"; }
+function abrirSenha(primeira){
+  document.getElementById("caixaSenhaTit").textContent=primeira?"Crie a sua senha":"Trocar a minha senha";
+  document.getElementById("novaSenha").value=""; document.getElementById("novaSenha2").value=""; document.getElementById("senhaMsg").textContent="";
+  document.getElementById("caixaSenha").style.display="flex"; document.getElementById("novaSenha").focus();
+}
+function fecharSenha(){ document.getElementById("caixaSenha").style.display="none"; }
+async function salvarSenha(){
+  const a=document.getElementById("novaSenha").value, b=document.getElementById("novaSenha2").value, m=document.getElementById("senhaMsg");
+  if(a.length<6){ m.textContent="A senha precisa ter pelo menos 6 letras ou números."; return; }
+  if(a!==b){ m.textContent="As duas senhas não estão iguais."; return; }
+  m.style.color="var(--azul)"; m.textContent="Salvando…";
+  const r=await sb.auth.updateUser({password:a});
+  m.style.color="";
+  if(r.error){ const t=(r.error.message||"").toLowerCase(); m.textContent=t.indexOf("different")>-1||t.indexOf("same")>-1?"Essa já é a sua senha. Escolha outra ou toque em \"Agora não\".":"Não deu para salvar ("+r.error.message+")."; return; }
+  m.style.color="var(--azul)"; m.textContent="Senha salva! ✓"; setTimeout(fecharSenha,1200);
 }
 async function sair(){ await sb.auth.signOut(); limparCache(); mostrarLogin("Você saiu."); }
 async function baixarEscalas(){
@@ -671,16 +728,18 @@ async function entrar(sessao){
   // Limpa o token do endereço para ninguém copiar a chave de acesso
   if(location.hash.indexOf("access_token")>-1){ history.replaceState(null,"",location.pathname+location.search); }
   meuEmail=(sessao.user.email||"").toLowerCase();
+  localStorage.setItem("escalaAP_email",meuEmail);
   const r=await sb.rpc("meu_papel");
   if(r.error){ papel=localStorage.getItem("escalaAP_papel"); } // sem internet: usa o que já estava salvo
   else { papel=r.data||null; if(papel) localStorage.setItem("escalaAP_papel",papel); }
-  if(!papel){ await sb.auth.signOut(); limparCache(); mostrarLogin("O e-mail "+meuEmail+" ainda não está liberado. Peça para a coordenação liberar."); return; }
+  if(!papel){ await sb.auth.signOut(); limparCache(); mostrarLogin("O e-mail "+meuEmail+" ainda não está liberado. Confira se escreveu certo ou peça para a coordenação liberar."); return; }
   try{ await baixarEscalas(); }catch(e){ /* sem internet: mostra a última escala salva no aparelho */ }
   document.getElementById("quemSou").textContent=meuEmail;
   document.body.classList.remove("sem-login","carregando");
   document.body.classList.toggle("editor",papel==="editor");
   await depoisDeEntrar();
   desenhar();
+  if(veioDoLink) abrirSenha(true);
 }
 // Ao salvar uma mudança: guarda no aparelho e manda para o banco (só coordenação/supervisão)
 const salvarAparelho=salvar;
