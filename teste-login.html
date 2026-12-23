@@ -1583,6 +1583,7 @@ function gerarDivisao(seed){
       else { const hr=H_LOCAL[l]&&H_LOCAL[l][i]; if(!hr) return null; let a=hr[0]*60, b=hr[1]*60;
         if(esp.ate) b=Math.min(b,min(esp.ate)); if(esp.desde) a=Math.max(a,min(esp.desde)); if(b-a<60) return null;
         cand=pes.filter(x=>!x.c.x).map(x=>({n:x.n,ov:Math.min(b,saidaRel(x.c))-Math.max(a,min(x.c.h))})).filter(y=>y.ov>=60); }
+      cand=cand.filter(y=>trabalha(s.pessoas[y.n][i])); // nunca quem está de folga
       const vaz=COLUNAS.filter(c=>livreAuto(dia+"|"+l+"|"+c,ant));
       if(!vaz.length) return null;
       if(!cand.length){ if(l!=="EVENTO") sem.push({dia:dia,l:l}); return null; }
@@ -1704,6 +1705,34 @@ desenhar=function(){
   if(entrou&&!editando&&tarDaSemana!==iso(inicio)) carregarTarefas().then(()=>{ if(tarDaSemana===iso(inicio)) desenhar(); }).catch(()=>{});
 };
 window.addEventListener("online",()=>setTimeout(desenharSync,1500));
+// ===== Correção 3 (23/12 tarde): tarefa só para quem trabalha no dia + aviso de concentração =====
+function folgaNoDia(dia){ const p=dia.split("-").map(Number), d=new Date(p[0],p[1]-1,p[2],12), s=carregar(segunda(d)), i=idxDia(d), out=new Set();
+  EQUIPE.forEach(e=>{ if(!trabalha((s.pessoas[e.nome]||[])[i])) out.add(e.nome); }); return out; }
+function marcarFolgas(){
+  const dt=new Date(inicio); dt.setDate(dt.getDate()+(diaTar||0)); const fo=folgaNoDia(iso(dt));
+  document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ [...sel.options].forEach(o=>{ const n=o.value||o.text; if(!n||!fo.has(n)) return; o.value=n;
+    if(o.selected){ o.text=n+" (está de folga!)"; sel.style.borderColor="var(--vermelho)"; sel.title=n+" está de folga neste dia. Escolha outra pessoa."; }
+    else { o.disabled=true; o.text=n+" (folga)"; } }); });
+}
+const salvarTarefaAntesC3=salvarTarefa;
+salvarTarefa=async function(dia,l,c,p){ if(p&&folgaNoDia(dia).has(p)){ const st=document.getElementById("tarStatus"); if(st) st.textContent=p+" está de folga neste dia. Escolha quem está trabalhando."; desenharTarefas(); return; } return salvarTarefaAntesC3(dia,l,c,p); };
+const desenharCardsAntesC3=desenharCardsTarefas;
+desenharCardsTarefas=function(){ desenharCardsAntesC3(); marcarFolgas(); };
+function avisoConcentracao(){
+  if(!autoPrev) return ""; const s=carregar(inicio), porDia={}, semana={}, todas=Object.assign({},tarefasSemana,autoPrev.t);
+  Object.keys(todas).forEach(k=>{ const q=k.split("|"), n=todas[k]; if(!n) return; semana[n]=(semana[n]||0)+1;
+    if(!(k in autoPrev.t)) return; const d=porDia[q[0]]=porDia[q[0]]||{}; (d[n]=d[n]||new Set()).add(q[1]); });
+  const av=[];
+  Object.keys(porDia).sort().forEach(dia=>{ const p=dia.split("-").map(Number), d=new Date(p[0],p[1]-1,p[2],12), i=idxDia(d);
+    const quem=EQUIPE.filter(e=>{ const c=s.pessoas[e.nome][i]; return trabalha(c)&&!c.x&&!/REFEIT/i.test(c.s||""); }).map(e=>e.nome);
+    const n=quem.map(q=>(porDia[dia][q]||new Set()).size), mx=Math.max.apply(null,n.concat([0])), mn=Math.min.apply(null,n.concat([mx]));
+    if(mx>=5||(quem.length>1&&mx-mn>=3)){ const q=quem[n.indexOf(mx)];
+      av.push("<b>"+SIG[i]+" "+String(p[2]).padStart(2,"0")+"/"+String(p[1]).padStart(2,"0")+"</b>: "+esc(q)+" ficou com "+mx+" locais"+(quem.length<2?" (é a única pessoa no clube nesse horário)":" (pelos horários, só ela cobre esses locais)")+". Se der, troque algum nos seletores abaixo."); } });
+  const tot=Object.keys(semana).sort((a,b)=>semana[b]-semana[a]).map(n=>esc(n)+" "+semana[n]).join(" · ");
+  return (av.length?"<div class='da-alerta'>⚠ Muitas tarefas para uma pessoa só:<br>"+av.join("<br>")+"</div>":"")+(tot?"<div style='font-size:13px;color:var(--cinza);margin:6px 0'>Tarefas na semana (com a prévia): "+tot+"</div>":"");
+}
+const desenharDivAutoAntesC3=desenharDivAuto;
+desenharDivAuto=function(){ desenharDivAutoAntesC3(); const el=document.getElementById("divAuto"), ac=el&&el.querySelector(".da-acoes"); if(ac) ac.insertAdjacentHTML("beforebegin",avisoConcentracao()); };
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
