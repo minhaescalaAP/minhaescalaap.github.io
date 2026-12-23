@@ -588,7 +588,7 @@ document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.m
 })();
 // Para instalar como aplicativo no celular (Adicionar à tela inicial)
 document.getElementById("manifesto").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Escala da Nutrição AP",short_name:"Escala AP",start_url:location.href.split("#")[0],display:"standalone",background_color:"#ffffff",theme_color:"#24418f",icons:[{src:"https://www.assembleiaparaense.com.br/wp-content/uploads/2020/07/logo-menu-300x110.png",sizes:"300x110",type:"image/png"}]}));
-if(new Date()>=new Date(2026,11,27)) document.getElementById("avisoNatal").style.display="none"; // aviso de Natal some em 27/12
+(function(){ const n=new Date(), el=document.getElementById("avisoNatal"); if(n>=new Date(2027,0,3)) el.style.display="none"; else if(n>=new Date(2026,11,26)) el.innerHTML='<b>🎆 Feliz Ano Novo!</b><span>Que 2027 chegue leve, feliz e cheio de conquistas! ✨</span>'; })(); // recado: Natal até 25/12, Ano Novo de 26/12 até 02/01
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
