@@ -751,7 +751,7 @@ function desenhar(){
   painelZap();
 }
 // ===== Hoje e Minha escala =====
-let aba=localStorage.getItem("escalaAP_aba")||"hoje";
+let aba="hoje"; // Bloco 2: o app abre sempre na aba Hoje
 function verAba(v){ aba=v; localStorage.setItem("escalaAP_aba",v); if(v==="hoje") inicio=segunda(new Date()); desenhar(); window.scrollTo(0,0); }
 function celulaDe(s,nome,i){ return s.fechado[i]?"FECHADO":s.pessoas[nome][i]; }
 function desenharExtras(){
@@ -2468,6 +2468,67 @@ desenharFechamento=async function(){
     el.innerHTML="💾 <b>Espaço usado pelos fechamentos:</b> "+mb(e.tot)+" de 1 GB do plano grátis ("+(e.tot&&p<1?"menos de 1":Math.round(p))+"%) · "+e.n+" arquivo(s), "+mb(e.vid)+" em vídeos.<br>Vídeos com mais de 30 dias são apagados do servidor sozinhos, todo dia às 3h.";
   }catch(x){ el.textContent="💾 Não deu para calcular o espaço agora."; }
 };
+// ===== Bloco 2 (23/12 noite): navegação sem se perder =====
+// 5) a faixa de dias acompanha o dia que está na tela ao rolar
+function marcarDiaVisivel(){
+  const pd=document.getElementById("pularDia"); if(!pd||!pd.offsetHeight||aba!=="semana") return;
+  const lim=pd.getBoundingClientRect().bottom+16; let at=-1;
+  for(let i=0;i<7;i++){ const c=document.getElementById("diaCard"+i); if(!c||!c.offsetHeight) continue; if(c.getBoundingClientRect().top<=lim) at=i; else break; }
+  if(at<0) for(let i=0;i<7;i++){ const c=document.getElementById("diaCard"+i); if(c&&c.offsetHeight){ at=i; break; } }
+  pd.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("ativo",i===at));
+}
+let rolarPend=false;
+window.addEventListener("scroll",()=>{ if(rolarPend) return; rolarPend=true; requestAnimationFrame(()=>{ rolarPend=false; marcarDiaVisivel(); }); },{passive:true});
+const arrumarSemana_B2=arrumarSemana; arrumarSemana=function(){ arrumarSemana_B2(); setTimeout(marcarDiaVisivel,0); };
+// 6) semana não publicada: todas as ações da semana travadas (inclusive "Enviar hoje")
+function travarAcoesNaoPublicada(){
+  const naoPub=!publicada(inicio)&&!editando, hojeNaoPub=!publicada(segunda(new Date()))&&!editando;
+  document.querySelectorAll("#vSemana .acoes button, #vMinha .acoes button").forEach(bt=>{ bt.disabled=naoPub; bt.style.opacity=naoPub?"0.45":""; bt.title=naoPub?"A escala desta semana ainda não foi publicada":""; });
+  const z=document.querySelector("#vHoje .acoes .zap"); if(z){ z.disabled=hojeNaoPub; z.style.opacity=hojeNaoPub?"0.45":""; z.title=hojeNaoPub?"A escala desta semana ainda não foi publicada":""; }
+}
+const desenhar_B2=desenhar; desenhar=function(){ desenhar_B2(); travarAcoesNaoPublicada(); };
+["zap","baixarAgenda","pedirTroca"].forEach(n=>{ const f=window[n]; if(typeof f!=="function") return; window[n]=function(t){ const alvo=(n==="zap"&&t==="hoje")?segunda(new Date()):inicio; if(!publicada(alvo)&&!editando){ mostrarToast("A escala dessa semana ainda não foi publicada."); return; } return f.apply(this,arguments); }; });
+// 6) imprimir / PDF: prévia com a semana, 1 ou 2 semanas e o destino escritos
+let impQtd=1, impDestino="pdf";
+function impProx(){ return new Date(inicio.getTime()+7*864e5); }
+function impTitulo(d){ const f=new Date(d); f.setDate(f.getDate()+6); return dmC7(d)+"/"+d.getFullYear()+" a "+dmC7(f)+"/"+f.getFullYear(); }
+imprimirComPrevia=function(){
+  if(aba!=="semana") verAba("semana");
+  if(!publicada(inicio)&&!editando){ mostrarToast("Essa semana ainda não foi publicada. Não há o que imprimir."); return; }
+  impQtd=1; impDestino="pdf"; desenharImp();
+};
+function desenharImp(){
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  const temProx=publicada(impProx()), op=(nome,val,atual,txt,dis)=>"<label class='ag-l"+(dis?" desab":"")+"'><input type='radio' name='"+nome+"' "+(val===atual?"checked ":"")+(dis?"disabled ":"")+"onchange=\""+(nome==="impQ"?"impQtd="+val:"impDestino='"+val+"'")+";desenharImp()\"> <span>"+txt+"</span></label>";
+  const sem="<b>"+impTitulo(inicio)+"</b>"+(impQtd===2?" e <b>"+impTitulo(impProx())+"</b>":"");
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Imprimir'><div class='zm-caixa'><div class='zm-top'><b>🖨️ Imprimir ou salvar em PDF</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
+   +"<div class='zm-l'><b>Quantas semanas?</b></div>"+op("impQ",1,impQtd,"Só a semana "+impTitulo(inicio)+" <small>(1 página)</small>")
+   +op("impQ",2,impQtd,"Esta e a seguinte <small>("+(temProx?"2 páginas, uma por semana":"a seguinte ainda não foi publicada")+")</small>",!temProx)
+   +"<div class='zm-l'><b>Para onde?</b></div>"+op("impD","pdf",impDestino,"Salvar como PDF no celular ou computador")+op("impD","papel",impDestino,"Imprimir em papel (impressora)")
+   +"<div class='zm-dica'>Vai sair: "+sem+", com todas as pessoas, os 7 dias, eventos e assinaturas. Sem avisos, faixas ou botões.<br><br>Na próxima tela: "+(impDestino==="pdf"?"em <b>Destino</b> (ou Impressora) escolha <b>Salvar como PDF</b>; no iPhone, toque em <b>Compartilhar › Salvar em Arquivos</b>.":"escolha a <b>impressora</b>.")+" Deixe a folha <b>deitada (Paisagem)</b>.</div>"
+   +"<div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove()\">Cancelar</button><button class='btn cheio' onclick='imprimirAgora()'>"+(impDestino==="pdf"?"Gerar PDF":"Imprimir")+"</button></div></div></div>");
+}
+function imprimirAgora(){
+  const m=document.getElementById("zapModal"); if(m) m.remove();
+  let ex=document.getElementById("impExtra"); if(ex) ex.remove();
+  if(impQtd===2&&publicada(impProx())){
+    const orig=new Date(inicio); inicio=impProx(); desenhar();
+    const q=document.querySelector("#vSemana .quadro"), t=document.getElementById("titSemana");
+    const html="<h2 class='imp-tit'>Escala dos Nutricionistas · Semana "+impTitulo(inicio)+"</h2>"+(q?q.outerHTML:"");
+    inicio=orig; desenhar();
+    const sec=document.getElementById("vSemana"); sec.insertAdjacentHTML("beforeend","<div id='impExtra' class='so-papel'>"+html+"</div>");
+  }
+  const fim=()=>{ const e=document.getElementById("impExtra"); if(e) e.remove(); window.removeEventListener("afterprint",fim); };
+  window.addEventListener("afterprint",fim);
+  setTimeout(()=>window.print(),250);
+}
+(function(){ const st=document.createElement("style"); st.textContent=
+  ".pular-dia button.ativo{box-shadow:inset 0 0 0 2px var(--azul)}.pular-dia button.ativo:not(.hj) b{color:var(--azul)}"
+ +".so-papel{display:none}.ag-l.desab{opacity:.5}.ag-l small{color:var(--cinza)}"
+ +"@media print{.so-papel{display:block!important;break-before:page;page-break-before:always}.so-papel .quadro{display:block!important}"
+ +"#avisoNatal,.natal,.volta-sem,.nao-pub,#sinoPainel,#alertas,.alertas,#avisoOffline,#avisoAcessos,.pular-dia,.zap-modal,#zapModal,.aviso-modo,#legSemana,#divAuto,.topo button,.abas,nav{display:none!important}"
+ +"#vSemana{zoom:.84}header .topo{padding:2px 8px}#vSemana .quadro{break-inside:avoid;page-break-inside:avoid}.imp-tit{font-size:16px;margin:0 0 8px}}";
+ document.head.appendChild(st); })();
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
