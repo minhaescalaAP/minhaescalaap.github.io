@@ -491,7 +491,7 @@
   <div class="bloco oculto so-tela" id="zapPainel"></div>
   <div class="bloco so-tela" id="cientesPainel" style="display:none"></div>
   <div class="bloco so-tela" id="historicoPainel"></div>
-  <div class="assinaturas"><div><b>Susiane Santos</b><span>Coordenadora de nutrição</span></div><div><b>Arianne Quebra</b><span>Supervisora de nutrição</span></div></div>
+  <div class="assinaturas"><div><b>Susiane Santos</b><span>Coordenadora de nutrição</span></div><div><b>Arianne Quebra</b><span>Supervisora de nutrição</span></div><div><b>Gislene Balbino</b><span>Supervisora de cozinha</span></div></div>
   <div class="acoes"><button class="btn zap" onclick="zap('semana')">Enviar semana no WhatsApp</button><button class="btn linha" onclick="window.print()">Imprimir / PDF</button></div>
 </section>
 <section id="vTarefas" class="oculto">
@@ -2948,7 +2948,7 @@ function barraProg(f,t){ const p=t?Math.round(f*100/t):0; return "<div class='pr
 function arrumarFeito(){
   if(aba!=="tarefas") return; const dia=diaTarIso(); let tf=0, tt=0;
   document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return; let f=0,t=0;
-    cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const c=COLUNAS[j], k=dia+"|"+l+"|"+c; if(!tarefasSemana[k]) return; t++; const ok=!!tarefasFeito[k]; if(ok) f++;
+    cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const c=COLUNAS[j], k=dia+"|"+l+"|"+c; if(!tarefasSemana[k]||ehApoio(tarefasSemana[k])) return; t++; const ok=!!tarefasFeito[k]; if(ok) f++;
       if(!lin.querySelector(".feito")) lin.insertAdjacentHTML("beforeend",podeMarcar(k)?"<button class='feito"+(ok?" ok":"")+"' onclick=\"marcarFeito('"+k+"')\" aria-label='"+(ok?"Feita. Toque para desmarcar":"Marcar como feita")+"'>✓</button>":(ok?"<span class='feito ok' title='Feita'>✓</span>":"")); });
     tf+=f; tt+=t; const cab=cd.querySelector(".tc-cab"); if(t&&cab&&!cd.querySelector(".prog")) (cd.querySelector(".tc-hor")||cab).insertAdjacentHTML("afterend",barraProg(f,t)); });
   document.querySelectorAll("#tabTar tr").forEach((tr,n)=>{ if(!n) return; const l=LOCAIS[n-1]; tr.querySelectorAll("td:not(.l)").forEach((td,j)=>{ const k=dia+"|"+l+"|"+COLUNAS[j]; if(tarefasFeito[k]&&!td.querySelector(".feito")) td.insertAdjacentHTML("beforeend","<span class='feito ok'>✓</span>"); }); });
@@ -2986,7 +2986,8 @@ const AJUDA_B6=[
  ["Tarefas","cada área mostra o horário em que abre no dia. Ao escolher alguém, aparece o turno da pessoa; quem está de folga ou em evento não pode ser escolhido. Trocar ou tirar pede confirmação e tem Desfazer. Quem faz a tarefa toca no ✓ quando termina e a barra mostra o progresso. A divisão automática a coordenação confere e autoriza."],
  ["Fechamento","foto dos termômetros e vídeo da porta trancada. Recebem o aviso quem trabalha no dia e a coordenação."],
  ["Tarefas feitas","na aba Minha, abra \"Tarefas feitas por período\", escolha De e Até (ou um atalho) e toque em Ver. Mostra quantas tarefas tiveram ✓, por área, por tipo e dia a dia, com a hora. A coordenação vê a equipe e pode escolher a pessoa. Gerar PDF salva ou imprime. O ✓ existe desde 23/12; sem ✓ não prova que a tarefa não foi feita."],
- ["Apoio","a coordenação pode pôr Gislaine nas tarefas de qualquer dia, e Susiane ou Arianne em dia com alguém Ausente. Quem é de apoio não entra na escala nem na divisão automática; a coordenação marca o ✓ dessas tarefas."],
+ ["Apoio","a coordenação pode pôr Gislene nas tarefas de qualquer dia, e Susiane ou Arianne em dia com alguém Ausente. Quem é de apoio não entra na escala nem na divisão automática. Essas tarefas aparecem só com o nome, sem ✓, e não contam no progresso."],
+ ["Marcar ✓","o ✓ só libera no dia da tarefa e depois de tocar em Cheguei ao clube (aba Hoje). O Estagiário(a) usa a chegada da nutricionista responsável. Sem internet, a chegada fica guardada no celular e é enviada sozinha depois."],
  ["Intervalo","para Hemilly, Rayssa, Luiz e Danilo no dia em que estão em PDV/Centrais. Depois de 3 horas de trabalho (contadas da chegada ou da entrada), toque em Entrar em intervalo no Hoje e escolha o horário. Começa um cronômetro de 1 hora, quem está em PDV/Centrais no turno recebe um aviso e, no fim, você recebe o lembrete de bater o ponto. Não substitui o ponto oficial."],
  ["Chegada","no dia de turno, toque em Cheguei ao clube no Hoje. A coordenação confirma. Se você não marcar até 5 minutos depois da entrada, recebe um lembrete. Não substitui o ponto oficial."],
  ["Ausência","em Minha, toque em Não vou poder ir no dia (não precisa dizer o motivo). A coordenação confirma. A equipe vê apenas Ausente. A coordenação também registra a ausência no Hoje ou pelo Assistente (ex.: Hemilly não irá comparecer amanhã)."],
@@ -3479,12 +3480,13 @@ function desenharPlanilha(){
           const k=mtDia+"|"+l+"|"+c; if(ks.indexOf(k)<0) return "<td class='vz'>·</td>";
           const fd=tarefasFeito[k], pode=podeMarcar(k), est=respDe(tarefasSemana[k])?"<i class='mt-est'>Estag.</i>":"";
           return "<td>"+(pode?"<button class='mt-ok"+(fd?" on":"")+"' data-k=\""+esc(k)+"\" aria-label='"+esc(nomeLocal(l)+" "+COL_CURTA[c])+(fd?" feita":" marcar")+"'>"+(fd?"✓":"")+"</button>":"<span class='mt-ok trav"+(fd?" on":"")+"'>"+(fd?"✓":"")+"</span>")+(fd?"<small>"+horaDe(fd.em)+"</small>":"")+est+"</td>"; }).join("")+"</tr>"; }).join("")+"</tbody></table>";
-      if(mtDia>hj) h+="<div class='mt-dica'>Dia futuro: o ✓ libera no próprio dia.</div>";
+      if(mtDia>hj) h+="<div class='mt-dica'>"+(papel==="editor"&&mtDia===TESTE_FUTURO?"Teste: a coordenação pode marcar o ✓ deste sábado antes do dia. Depois do teste, desmarque.":"Dia futuro: o ✓ libera no próprio dia.")+"</div>";
     }
   }
   // equipe ao vivo
   if(mtDia){
-    const ks=todas.filter(k=>k.split("|")[0]===mtDia);
+    const ksT=todas.filter(k=>k.split("|")[0]===mtDia), ks=ksT.filter(k=>!ehApoio(tarefasSemana[k])), apo={}; ksT.filter(k=>ehApoio(tarefasSemana[k])).forEach(k=>{ (apo[tarefasSemana[k]]=apo[tarefasSemana[k]]||[]).push(nomeLocal(k.split("|")[1])+" "+COL_CURTA[k.split("|")[2]]); });
+    if(Object.keys(apo).length) h+="<div class='mt-eq'><small class='mt-apoio'>"+Object.keys(apo).map(n=>"<b>"+esc(n)+"</b> (apoio, sem ✓): "+esc(apo[n].join(", "))).join("<br>")+"</small></div>";
     if(ks.length){
       const pes={}; ks.forEach(k=>{ const v=tarefasSemana[k], n=v; (pes[n]=pes[n]||[]).push(k); });
       const ar={}; ks.forEach(k=>{ const l=k.split("|")[1]; (ar[l]=ar[l]||[]).push(k); });
@@ -3579,8 +3581,8 @@ const desenharIntervalos_MIN=desenharIntervalos; desenharIntervalos=function(){ 
 const entrarIntervalo_MIN=entrarIntervalo; entrarIntervalo=async function(){ const i=document.getElementById("intHora"); if(i&&i.min&&i.value&&i.value<i.min){ mostrarToast("O intervalo só pode começar a partir das "+i.min+" (depois de 3 horas de trabalho)."); return; } return entrarIntervalo_MIN.apply(this,arguments); };
 // Semana: título só na impressão/PDF (Deco 24/12); "Não vou poder ir" cabe na tela de 390px
 (function(){ const st=document.createElement("style"); st.textContent="#vSemana>h2.tit-imp,#vSemana>.risco.tit-imp{display:none}@media print{#vSemana>h2.tit-imp,#vSemana>.risco.tit-imp{display:block!important}}#listaMinha .item{flex-wrap:wrap}#listaMinha .item .aus-av{flex-basis:100%;text-align:left;min-height:44px;padding:0}"; document.head.appendChild(st); })();
-// ===== Gislaine (apoio, 24/12 Deco): só a chefia coloca, à mão, em qualquer dia. Fora da escala, da divisão automática, das trocas, do Cheguei e do intervalo; a chefia marca o ✓ dela =====
-const APOIO_LIVRE=["Gislaine"];
+// ===== Gislene (apoio, 24/12 Deco): só a chefia coloca, à mão, em qualquer dia. Fora da escala, da divisão automática, das trocas, do Cheguei e do intervalo; a chefia marca o ✓ dela =====
+const APOIO_LIVRE=["Gislene"];
 const arrumarNomesExtras_GIS=arrumarNomesExtras; arrumarNomesExtras=function(){ arrumarNomesExtras_GIS.apply(this,arguments);
   if(aba!=="tarefas"||papel!=="editor") return;
   document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ if(sel.dataset.gis) return; sel.dataset.gis="1";
@@ -3613,7 +3615,7 @@ async function hfBuscar(){ const de=document.getElementById("hfDe"), ate=documen
   hfDados=todos; hfMostrar(); }
 function hfMostrar(){ const res=document.getElementById("hfRes"); if(!res||!hfDados) return; const hoje=hojeBelem(), ed=papel==="editor";
   const quem=ed?hfPes:(localStorage.getItem("escalaAP_quem")||"");
-  const L=hfDados.filter(t=>t.pessoa&&(typeof colOk!=="function"||colOk(t.local,t.coluna))&&(!quem||hfDono(t.pessoa)===quem));
+  const L=hfDados.filter(t=>t.pessoa&&!ehApoio(t.pessoa)&&(typeof colOk!=="function"||colOk(t.local,t.coluna))&&(!quem||hfDono(t.pessoa)===quem));
   const conta=L.filter(t=>t.dia>=HF_DESDE&&t.dia<=hoje), feitas=conta.filter(t=>t.feito_em), fut=L.filter(t=>t.dia>hoje).length, antes=L.filter(t=>t.dia<HF_DESDE).length;
   const pc=conta.length?Math.round(feitas.length*100/conta.length):0;
   const grupo=(f)=>{ const m={}; conta.forEach(t=>{ const k=f(t); m[k]=m[k]||[0,0]; m[k][1]++; if(t.feito_em) m[k][0]++; }); return Object.entries(m).sort((a,b)=>b[1][1]-a[1][1]); };
@@ -3638,7 +3640,7 @@ function desenharHistFeitas(){ if(aba!=="minha"||!entrou) return; const ref=docu
     box.innerHTML='<details id="hfDet"><summary class="hf-tit">📊 Tarefas feitas por período</summary><div id="hfForm"></div><div id="hfRes"></div></details>';
     document.getElementById("hfDet").addEventListener("toggle",e=>{ if(e.target.open&&!hfDe){ hfAtalho(7); } }); }
   if(!hfAte){ hfAte=hojeBelem(); }
-  const ed=papel==="editor"; const nomes=ed?[...new Set(DIVISAO_NOMES.concat(APOIO_CHEFIA,typeof APOIO_LIVRE!=="undefined"?APOIO_LIVRE:[],["Dayane"]))]:[];
+  const ed=papel==="editor"; const nomes=ed?[...new Set(DIVISAO_NOMES.concat(["Dayane"]))]:[];
   document.getElementById("hfForm").innerHTML='<div class="hf-at">'+[["Hoje",1],["3 dias",3],["7 dias",7],["15 dias",15],["1 mês","mes"]].map(a=>'<button type="button" class="hf-chip" onclick="hfAtalho('+(typeof a[1]==="string"?"'mes'":a[1])+')">'+a[0]+'</button>').join("")+'</div>'
     +'<div class="hf-datas"><label>De<input type="date" id="hfDe" value="'+hfDe+'" min="'+HF_DESDE+'"></label><label>Até<input type="date" id="hfAte" value="'+hfAte+'"></label></div>'
     +(ed?'<label class="hf-pes">Pessoa<select id="hfPes"><option value="">Toda a equipe</option>'+nomes.map(n=>'<option'+(n===hfPes?' selected':'')+'>'+n+'</option>').join("")+'</select></label>':'')
@@ -3658,6 +3660,40 @@ function desenharHistFeitas(){ if(aba!=="minha"||!entrou) return; const ref=docu
 +"@media print{body.imp-hist *{visibility:hidden!important}body.imp-hist #histBox,body.imp-hist #histBox *{visibility:visible!important}body.imp-hist #histBox{position:absolute;left:0;top:0;width:100%;box-shadow:none}body.imp-hist #hfForm{display:none}}";
  document.head.appendChild(st); })();
 const desenharMinhasTarefas_HF=desenharMinhasTarefas; desenharMinhasTarefas=function(){ desenharMinhasTarefas_HF.apply(this,arguments); try{ desenharHistFeitas(); }catch(e){ console.log("hist",e); } };
+// ===== Planilha no celular estreito (24/12 Deco: "Check Bar está em cima de Amostra"): com 4+ campos, cada área vira um cartão com os quadradinhos e o nome embaixo =====
+function empilharPlanilha(){ const tb=document.querySelector("#mtPlan table.mt-tab"); if(!tb) return; const ths=[...tb.querySelectorAll("thead th")].slice(1).map(t=>t.innerHTML.replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").trim());
+  if(ths.length<4||window.innerWidth>560){ tb.classList.remove("mt-pilha"); return; } tb.classList.add("mt-pilha");
+  tb.querySelectorAll("tbody tr").forEach(tr=>{ [...tr.children].slice(1).forEach((td,i)=>{ if(!td.querySelector(".mt-ok")){ td.classList.add("mt-vazio"); return; } if(!td.querySelector(".mt-cl")){ const s=document.createElement("span"); s.className="mt-cl"; s.textContent=ths[i]||""; td.appendChild(s); } }); }); }
+const desenharPlanilha_PI=desenharPlanilha; desenharPlanilha=function(){ const r=desenharPlanilha_PI.apply(this,arguments); try{ empilharPlanilha(); }catch(e){} return r; };
+window.addEventListener("resize",()=>{ try{ empilharPlanilha(); }catch(e){} });
+(function(){ const st=document.createElement("style"); st.textContent=
+ "table.mt-tab.mt-pilha thead{display:none}table.mt-tab.mt-pilha tr{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 10px;padding:8px 10px}"
++"table.mt-tab.mt-pilha tr>th{flex-basis:100%;border:0!important;padding:0 0 4px!important}table.mt-tab.mt-pilha td{display:flex;flex-direction:column;align-items:center;border:0!important;padding:0!important;min-width:60px}"
++"table.mt-tab.mt-pilha td.mt-vazio{display:none}table.mt-tab.mt-pilha .mt-cl{font-size:13px;color:#24418f;font-weight:600;margin-top:3px;text-align:center;line-height:1.1}";
+ document.head.appendChild(st); })();
+// ===== Regra do ✓ (24/12 Deco): só no dia, depois de "Cheguei"; tarefa de apoio (Gislene, Susiane, Arianne) mostra só o nome =====
+const APOIO_SO_NOME=["Gislene","Gislaine","Susiane","Arianne"];
+function ehApoio(v){ return APOIO_SO_NOME.indexOf(v)>=0; }
+function chegouHoje(nome){ if(!nome) return false; if((chegadasHoje||[]).some(x=>x.nome===nome)) return true; try{ const l=JSON.parse(localStorage.getItem("escalaAP_chegLocal")||"null"); return !!l&&l.dia===hojeIso()&&l.nome===nome; }catch(e){ return false; } }
+// EXCEÇÃO SÓ PARA TESTE (24/12 Deco): a conta da coordenação pode marcar ✓ no sábado 26/12 antes do dia. TIRAR depois do teste e NUNCA levar ao site oficial.
+const TESTE_FUTURO="2026-12-26";
+const podeMarcar_CH=podeMarcar; podeMarcar=function(k){ const q=k.split("|"), v=tarefasSemana[k]||""; if(!v||ehApoio(v)) return false;
+  if(papel==="editor"&&q[0]===TESTE_FUTURO&&!semanaPassada(inicio)) return true;
+  if(!podeMarcar_CH.apply(this,arguments)) return false; if(q[0]!==hojeIso()) return papel==="editor"; return chegouHoje(respDe(v)||v); };
+// Cheguei sem internet: fica guardado no aparelho (libera o ✓) e é enviado quando a internet voltar.
+const marcarChegada_CH=marcarChegada; marcarChegada=async function(){ if(navigator.onLine===false||soSalvo){ const eu=meuNomeEscalaLocal(); if(!eu){ mostrarToast("Sem internet agora. Tente de novo quando tiver sinal."); return; }
+    localStorage.setItem("escalaAP_chegLocal",JSON.stringify({dia:hojeIso(),nome:eu,em:new Date().toISOString()})); mostrarToast("Sem internet: sua chegada ficou guardada no celular e o ✓ já está liberado. Quando a internet voltar, ela é enviada sozinha."); try{ desenhar(); }catch(e){} return; }
+  return marcarChegada_CH.apply(this,arguments); };
+function meuNomeEscalaLocal(){ const q=localStorage.getItem("escalaAP_quem")||""; return (typeof meuNome!=="undefined"&&daEquipeNome&&daEquipeNome(meuNome)&&daEquipeNome(meuNome).nome)||q; }
+async function enviarChegadaLocal(){ try{ const l=JSON.parse(localStorage.getItem("escalaAP_chegLocal")||"null"); if(!l) return; if(l.dia!==hojeIso()){ localStorage.removeItem("escalaAP_chegLocal"); return; }
+  if((chegadasHoje||[]).some(x=>x.nome===l.nome)){ localStorage.removeItem("escalaAP_chegLocal"); return; } if(navigator.onLine===false||soSalvo||!entrou) return;
+  const r=await sb.rpc("chegada_marcar",{}); if(!r.error){ localStorage.removeItem("escalaAP_chegLocal"); carregarExtras(true); } }catch(e){} }
+window.addEventListener("online",()=>setTimeout(enviarChegadaLocal,3000)); setInterval(enviarChegadaLocal,60000);
+// Dica na Minha quando falta o Cheguei
+const desenharPlanilha_CH=desenharPlanilha; desenharPlanilha=function(){ const r=desenharPlanilha_CH.apply(this,arguments); try{ const box=document.getElementById("mtPlan"), quem=localStorage.getItem("escalaAP_quem")||"";
+  if(box&&papel!=="editor"&&quem&&mtDia===hojeIso()&&!chegouHoje(quem)&&Object.keys(tarefasSemana).some(k=>k.indexOf(mtDia+"|")===0&&(tarefasSemana[k]===quem||respDe(tarefasSemana[k])===quem))&&!box.querySelector(".mt-cheg"))
+    box.insertAdjacentHTML("afterbegin","<div class='mt-dica mt-cheg'>Para marcar o ✓, toque primeiro em <b>Cheguei ao clube</b> na aba Hoje.</div>"); }catch(e){} return r; };
+(function(){ const st=document.createElement("style"); st.textContent=".assinaturas{gap:24px!important}.mt-apoio{display:block;font-size:13px;color:#555;margin:4px 0}"; document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
