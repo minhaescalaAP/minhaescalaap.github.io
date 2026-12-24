@@ -1634,7 +1634,7 @@ function gerarDivisao(seed){
     if(dia<hoje||s.fechado[i]) continue;
     const esp=DIAS_ESPECIAIS[dia]||{}; if(esp.semServico) continue; // dia especial do cartaz
     // só quem está no clube no dia; quem está no refeitório fica de fora; quem está em evento só pega o EVENTO
-    const pes=EQUIPE.map(p=>({n:p.nome,c:s.pessoas[p.nome][i]})).filter(x=>trabalha(x.c)&&!/REFEIT/i.test(x.c.s||""));
+    const pes=EQUIPE.map(p=>({n:p.nome,c:s.pessoas[p.nome][i]})).filter(x=>trabalha(x.c)&&!/REFEIT/i.test(x.c.s||"")&&FORA_DIVISAO.indexOf(x.n)<0);
     const doDia={}; pes.forEach(x=>doDia[x.n]=0);
     const locs=LOCAIS.map(l=>{ let cand;
       if(l==="EVENTO") cand=pes.filter(x=>x.c.x).map(x=>({n:x.n,ov:60}));
@@ -3079,8 +3079,17 @@ salvarTarefa=async function(dia,l,c,p){ if(!colOk(l,c,dia)){ alert(linhaExiste(l
 function infoLinhaDia(l){ const o=LINHA_DIA[l]; if(!o) return ""; const p=[];
   p.push(o.ini?"Horário a definir":o.fim?"Começa às "+horaCurta(o.h[0]*60)+" · fim a definir":"Das "+horaCurta(o.h[0]*60)+" às "+horaCurta(o.h[1]*60));
   p.push("amostra "+(o.am?"às "+o.am:"a definir")); return p.join(" · "); }
+// Quem entra no quadro de divisão (Deco 24/12): Hemilly, Rayssa, Luiz e Danilo; Dayane nunca; quem está no refeitório no dia fica fora.
+const FORA_DIVISAO=["Dayane"];
+function entraDivisao(nome,i){ if(FORA_DIVISAO.indexOf(nome)>=0) return false; const c=(carregar(inicio).pessoas[nome]||[])[i]; return !(c&&/REFEIT/i.test(c.s||"")); }
+function filtrarNomesDivisao(){ const i=diaTar||0;
+  document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ [...sel.options].forEach(o=>{ const n=(o.getAttribute("value")||o.text).split(" (")[0]; if(!n||!EQUIPE.some(p=>p.nome===n)||o.selected) return;
+    if(FORA_DIVISAO.indexOf(n)>=0) o.remove(); else if(!entraDivisao(n,i)) o.disabled=true; }); }); }
+const arrumarTarefasB5_QD=arrumarTarefasB5;
+arrumarTarefasB5=function(){ const r=arrumarTarefasB5_QD.apply(this,arguments); try{ filtrarNomesDivisao(); }catch(e){ console.error(e); } return r; };
 function arrumarCamposCL(){
   const dt=new Date(inicio); dt.setDate(dt.getDate()+(diaTar||0)); const dia=iso(dt), i=diaSem(dia);
+  try{ filtrarNomesDivisao(); }catch(e){}
   document.querySelectorAll("#tabTar tr").forEach((tr,n)=>{ if(!n) return; const l=LOCAIS[n-1]; if(!l) return;
     if(!linhaExiste(l,dia)||(l!=="EVENTO"&&!janelaArea(l,i,dia))){ tr.style.display="none"; return; } tr.style.display="";
     tr.querySelectorAll("td:not(.l)").forEach((td,j)=>{ if(!colOk(l,COLUNAS[j],dia)){ td.innerHTML="<span class='na' aria-label='Não tem nesta área'>—</span>"; td.className="na"; td.title="Não tem nesta área"; } });
