@@ -2069,7 +2069,7 @@ async function carregarSino(forcar){
     if(!r.error) r.data.forEach(x=>{ const t=(x.depois&&x.depois.tipo)||""; if(x.por===meuEmail) return;
       if(t==="tarefas") L.push({q:x.quando,ic:"✅",tx:"A divisão de tarefas de "+dmSemana(x.semana)+" foi liberada.",ir:"tarefas",sem:x.semana});
       else if(t==="senha_liberada"||t==="equipe"){ if(papel==="editor") L.push({q:x.quando,ic:"👤",tx:(x.descricao||"").split(NL)[0],ir:"config"}); }
-      else if(t!=="exportacao") L.push({q:x.quando,ic:"📅",tx:"A escala de "+dmSemana(x.semana)+" mudou: "+(x.descricao||"").split(NL).slice(0,2).join(" / "),ir:"semana",sem:x.semana}); });
+      else if(t!=="exportacao"&&t!=="relatorio") L.push({q:x.quando,ic:"📅",tx:"A escala de "+dmSemana(x.semana)+" mudou: "+(x.descricao||"").split(NL).slice(0,2).join(" / "),ir:"semana",sem:x.semana}); });
   }catch(e){}
   try{ const r=await sb.from("fechamentos").select("data,email,nome,registrado_em").gte("registrado_em",desde).order("registrado_em",{ascending:false}).limit(20);
     if(!r.error) r.data.filter(f=>f.email!==meuEmail).forEach(f=>L.push({q:f.registrado_em,ic:"🔒",tx:"Fechamento de "+nomeFech(f)+" · "+dataBR(f.data)+" às "+horaBelem(f.registrado_em),ir:"fechamento"}));
@@ -4091,6 +4091,46 @@ const marcarFeito_B4=marcarFeito; marcarFeito=async function(k){ const antes=!!t
 +".zm-erro{color:#a33;font-size:13.5px;font-weight:700;margin:-4px 0 8px}[aria-invalid=true]{border-color:#c0392b!important}"
 +".sino-painel li.lido{opacity:.75}.sino-painel .sp-est{font-weight:700;color:#24418f}.sino-painel li.lido .sp-est{color:#6b7280;font-weight:600}.sp-todos{display:block;margin:0 12px}"
 +".ci-mud{font-size:14px;margin:6px 0 8px}.ci-mud ul{margin:2px 0 4px 18px;padding:0}.ci-sub{font-weight:700;color:#24418f;margin-top:4px}";
+ document.head.appendChild(st); })();
+
+
+// ===== Histórico de Relatórios (24/12 Deco): igual ao quadro da parede. Rodízio Rayssa → Hemilly → Luiz; nº 165 = semana de 02/11/2026 =====
+const REL_BASE="2026-11-02", REL_RESP=["Rayssa","Hemilly","Luiz"];
+let relFeitos={}; try{ relFeitos=JSON.parse(localStorage.getItem("escalaAP_relFeitos")||"{}"); }catch(e){ relFeitos={}; }
+let relTodos=false, relEm=0;
+function relNum(segIso){ return 165+Math.round((dataDe(segIso)-dataDe(REL_BASE))/(7*864e5)); }
+function relSem(n){ const a=dataDe(REL_BASE); a.setDate(a.getDate()+(n-165)*7); const b=new Date(a); b.setDate(b.getDate()+6); return {seg:iso(a),txt:dmBR(iso(a))+" – "+dmBR(iso(b))}; }
+function relResp(n){ return REL_RESP[(((n-165)%3)+3)%3]; }
+function relAtual(){ return relNum(iso(segunda(dataDiaTrab()))); }
+async function carregarRelatorios(forcar){ if(!sb||soSalvo||!entrou) return; if(!forcar&&Date.now()-relEm<60000) return; relEm=Date.now();
+  try{ const r=await sb.from("relatorios_feitos").select("*"); if(r.error) return; relFeitos={}; (r.data||[]).forEach(x=>relFeitos[x.numero]=x); localStorage.setItem("escalaAP_relFeitos",JSON.stringify(relFeitos)); desenharRelatorios(); desenharRelHoje(); }catch(e){} }
+function podeMarcarRel(n){ return n<=relAtual()&&(papel==="editor"||meuNomeEscala()===relResp(n)); }
+function linhaRel(n){ const f=relFeitos[n], s=relSem(n), at=relAtual(), r=relResp(n);
+  const st=f?"<span class='rel-ok'>✓ Feito</span><small>"+(f.feito_por==="quadro-da-parede"?"conferido no quadro da parede":"por "+esc(f.feito_por_nome)+" em "+new Date(f.feito_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+"</small>"
+    :n>at?"<span class='rel-fut'>Próxima semana</span>":n===at?"<span class='rel-pend'>Desta semana</span>":"<span class='rel-atr'>Pendente</span>";
+  const bt=podeMarcarRel(n)&&!(f&&f.feito_por==="quadro-da-parede"&&papel!=="editor")?"<button class='btn "+(f?"linha":"cheio")+" rel-bt' onclick='marcarRel("+n+","+(!f)+")'>"+(f?"Desmarcar":"Marcar feito")+"</button>":"";
+  return "<tr class='"+(n===at?"rel-hj":"")+"'><td><b>nº "+n+"</b></td><td>"+s.txt+"</td><td>"+esc(r)+"</td><td class='rel-st'>"+st+bt+"</td></tr>"; }
+function desenharRelatorios(){ if(aba!=="minha"||!entrou) return; const ref=document.getElementById("minhasTarefas"); if(!ref) return;
+  let box=document.getElementById("relBox"); if(!box){ box=document.createElement("div"); box.id="relBox"; box.className="bloco rel-box"; ref.after(box); }
+  const at=relAtual(), ini=relTodos?165:Math.max(165,at-4), L=[]; for(let n=at+1;n>=ini;n--) L.push(n);
+  const pend=[]; for(let n=165;n<at;n++) if(!relFeitos[n]) pend.push(n);
+  box.innerHTML="<h3>📄 Histórico de Relatórios</h3><div class='rel-sub'>Relatório semanal · rodízio Rayssa → Hemilly → Luiz"+(pend.length?" · <b class='rel-atr'>"+pend.length+" pendente"+(pend.length>1?"s":"")+"</b>":"")+"</div>"
+   +"<div class='rel-tab'><table><tr><th>Nº</th><th>Semana</th><th>Responsável</th><th>Situação</th></tr>"+L.map(linhaRel).join("")+"</table></div>"
+   +(at-4>165?"<button class='lnk' onclick='relTodos=!relTodos;desenharRelatorios()'>"+(relTodos?"Mostrar só os últimos":"Ver todos desde o nº 165")+"</button>":"")
+   +"<div class='rel-sub'>Quem é o responsável marca quando entregar. A coordenação também pode marcar. Tudo fica no Histórico.</div>"; }
+async function marcarRel(n,feito){ const s=relSem(n); if(!confirm((feito?"Marcar como feito":"Voltar para pendente")+": relatório nº "+n+" ("+s.txt+", "+relResp(n)+")?")) return;
+  const v=await rpcX("relatorio_marcar",{p_numero:n,p_feito:feito},feito?"Relatório nº "+n+" marcado como feito ✓":"Relatório nº "+n+" voltou a pendente.");
+  if(v){ await carregarRelatorios(true); desenharRelatorios(); desenharRelHoje(); if(feito) avisoDesfazer("Relatório nº "+n+" marcado como feito.",()=>marcarRel(n,false)); } }
+// Hoje: lembrete só para quem é responsável e ainda não marcou
+function desenharRelHoje(){ const old=document.getElementById("relHoje"); if(old) old.remove(); if(aba!=="hoje"||!entrou) return; const eu=meuNomeEscala(); if(!eu) return; const hc=document.getElementById("hojeConteudo"); if(!hc) return;
+  const at=relAtual(), meus=[]; for(let n=Math.max(165,at-3);n<=at;n++) if(relResp(n)===eu&&!relFeitos[n]) meus.push(n); if(!meus.length) return;
+  hc.insertAdjacentHTML("afterbegin","<div id='relHoje' class='bloco rel-box'>📄 "+meus.map(n=>"Relatório <b>nº "+n+"</b> ("+relSem(n).txt+") é seu"+(n<at?" e está <b class='rel-atr'>pendente</b>":"")).join("<br>")+". <button class='lnk' onclick=\"verAba('minha');setTimeout(()=>{ const b=document.getElementById('relBox'); if(b) b.scrollIntoView({behavior:'smooth'}); },300)\">Abrir</button></div>"); }
+const desenhar_REL=desenhar; desenhar=function(){ const r=desenhar_REL.apply(this,arguments); try{ desenharRelatorios(); desenharRelHoje(); carregarRelatorios(); }catch(e){} return r; };
+(function(){ const st=document.createElement("style"); st.textContent=
+ ".rel-box h3{margin:0 0 4px}.rel-sub{font-size:13px;color:#4b5563;margin:4px 0}.rel-tab{overflow-x:auto}.rel-box table{width:100%;border-collapse:collapse;font-size:14px}"
++".rel-box th{text-align:left;font-size:13px;color:#24418f;border-bottom:2px solid #dfe5f2;padding:6px 4px}.rel-box td{border-bottom:1px solid #eef1f7;padding:6px 4px;vertical-align:top}"
++".rel-box tr.rel-hj td{background:#f2f6ff}.rel-st small{display:block;font-size:13px;color:#6b7280}.rel-ok{color:#2e7d4f;font-weight:800}.rel-atr{color:#a33;font-weight:800}.rel-pend{color:#8a5a00;font-weight:800}.rel-fut{color:#6b7280}"
++".rel-bt{display:block;margin-top:4px;min-height:44px;padding:0 12px;font-size:14px}#relHoje{font-size:14.5px}";
  document.head.appendChild(st); })();
 
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
