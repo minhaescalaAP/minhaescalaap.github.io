@@ -465,7 +465,7 @@
   <button class="btn linha so-tela" id="btnDesfazerEd" style="display:none;margin:6px 0" onclick="desfazerEdicao()">↶ Desfazer minhas mudanças desta edição</button>
   <div class="assistente" id="assistente" style="display:none">
     <b>✍️ Assistente da escala</b>
-    <small>Escreva as mudanças do jeito que você fala, uma por linha. Exemplos: "Luiz folga terça" · "Rayssa entra 10h quarta no Majestic" · "troca a folga do LF de segunda para quarta". Os dias da semana valem para a semana que está aparecendo.</small>
+    <small>Escreva as mudanças do jeito que você fala, uma por linha. Exemplos: "Luiz folga terça" · "Rayssa entra 10h quarta no Majestic" · "troca a folga do LU de segunda para quarta". Os dias da semana valem para a semana que está aparecendo.</small>
     <textarea id="assTexto" rows="3" placeholder="Ex.: Danilo folga sábado"></textarea>
     <button class="btn cheio" onclick="lerAssistente()">Entender</button>
     <div id="assResp"></div>
@@ -3383,7 +3383,7 @@ desenharTarefas=function(){ const r=desenharTarefas_AU.apply(this,arguments); tr
 const desenharCardsTarefas_AU=desenharCardsTarefas;
 desenharCardsTarefas=function(){ const r=desenharCardsTarefas_AU.apply(this,arguments); try{ arrumarNomesExtras(); arrumarChegadaTar(); }catch(e){ console.error(e); } return r; };
 // --- Assistente: "Hemilly não irá comparecer amanhã", "Rayssa faltou hoje" ---
-Object.assign(APELIDOS,{"raíssa":"Rayssa","emilly":"Hemilly","hemilly":"Hemilly"});
+Object.assign(APELIDOS,{"lu":"Luiz","raíssa":"Rayssa","emilly":"Hemilly","hemilly":"Hemilly"});
 const entenderFrase_AU=entenderFrase;
 entenderFrase=function(frase){ const t=semAcento(frase);
   const falta=/\bfalt(ou|ar|ara|ou hoje)\b/.test(t), aus=/(nao (ira|vai|vem|vira|podera|pode|conseguira|consegue) (comparecer|vir|ir|trabalhar))|(nao (ira|vai|vem|vira|comparece))|hospital|atestado|ausente|doente|medico/.test(t);
