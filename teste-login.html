@@ -1642,7 +1642,7 @@ function gerarDivisao(seed){
         if(esp.ate) b=Math.min(b,min(esp.ate)); if(esp.desde) a=Math.max(a,min(esp.desde)); if(b-a<60) return null;
         cand=pes.filter(x=>!x.c.x).map(x=>({n:x.n,ov:Math.min(b,saidaRel(x.c))-Math.max(a,min(x.c.h))})).filter(y=>y.ov>=60); }
       cand=cand.filter(y=>trabalha(s.pessoas[y.n][i])); // nunca quem está de folga
-      const vaz=COLUNAS.filter(c=>livreAuto(dia+"|"+l+"|"+c,ant));
+      const vaz=COLUNAS.filter(c=>colOk(l,c)&&livreAuto(dia+"|"+l+"|"+c,ant));
       if(!vaz.length) return null;
       if(!cand.length){ if(l!=="EVENTO") sem.push({dia:dia,l:l}); return null; }
       return {l:l,cand:cand,vaz:vaz}; }).filter(Boolean);
@@ -2258,7 +2258,7 @@ async function baixarTudo(){
     msg("Lendo escalas…");
     const E=await lerTudo("escalas","semana,dados,atualizado_em,atualizado_por","semana"); if(E.erro) faltas.push("escalas: "+E.erro);
     msg("Lendo tarefas, cientes e histórico…");
-    const T=await lerTudo("tarefas","dia,local,coluna,pessoa,por,quando","dia"), C=await lerTudo("cientes","semana,email,quando","semana"), H=await lerTudo("historico","id,semana,descricao,por,quando,depois","id");
+    const T=await lerTudo("tarefas","dia,local,coluna,pessoa,por,quando","dia"), C=await lerTudo("cientes","semana,email,quando","semana"), H=await lerTudo("historico","id,semana,descricao,por,quando,depois","id"); if(T&&T.dados) T.dados=T.dados.filter(t=>colOk(t.local,t.coluna));
     const F=await lerTudo("fechamentos","id,data,email,nome,fotos,obs,registrado_em","data"), Q=await lerTudo("equipe","nome,matricula,ativo,criado_em,desativado_em","ordem");
     const A=await lerTudo("autorizados","email,nome,papel,gestor","nome"), S=await lerTudo("autorizados_saida","email,nome,papel,saiu_em,saiu_por","saiu_em"), X=await lerTudo("acessos","email,tipo,quando","quando");
     [["tarefas",T],["cientes",C],["histórico",H],["fechamentos",F],["equipe",Q],["acessos",A],["saídas",S],["avisos de acesso",X]].forEach(([n,r])=>{ if(r.erro) faltas.push(n+": "+r.erro); });
@@ -3038,6 +3038,31 @@ const desenhar_B7=desenhar; desenhar=function(){ desenhar_B7(); try{ arrumarCfgB
  +".selo{font-size:13px!important}.card-turno .rot{font-size:13px!important}"
  +"@media(max-width:760px){.faixa .aba{font-size:13px!important}}.pular-dia button{font-size:13px!important}.cel .set{font-size:13px!important}.sec-tit{font-size:13px!important}";
  document.head.appendChild(st); })();
+// ===== Campos por área (24/12): Padaria, Doce e Salgado só Check List + 1ª e 2ª temp; Produção só Check List; Check Bar só nos bares (Tênis, TocToc, Parquinho, Restô, Central, Larena); Evento só 1ª e 2ª temp + Amostra =====
+// O que já estava gravado nesses campos continua no banco, mas não aparece nem conta.
+const COL_LOCAL={"PADARIA":["CHECK LIST","1ª TEMP","2ª TEMP"],"DOCE":["CHECK LIST","1ª TEMP","2ª TEMP"],"SALGADO":["CHECK LIST","1ª TEMP","2ª TEMP"],"PRODUÇÃO":["CHECK LIST"],"EVENTO":["1ª TEMP","2ª TEMP","AMOSTRA"]};
+function colOk(l,c){ const v=COL_LOCAL[l]; return !v||v.indexOf(c)>=0; }
+function kOk(k){ const q=k.split("|"); return colOk(q[1],q[2]); }
+let tarForaN=0;
+const carregarTarefas_CL=carregarTarefas;
+carregarTarefas=async function(){ await carregarTarefas_CL(); tarForaN=0;
+  Object.keys(tarefasSemana).forEach(k=>{ if(!kOk(k)){ delete tarefasSemana[k]; tarForaN++; } });
+  Object.keys(tarefasFeito||{}).forEach(k=>{ if(!kOk(k)) delete tarefasFeito[k]; }); };
+const salvarTarefa_CL=salvarTarefa;
+salvarTarefa=async function(dia,l,c,p){ if(!colOk(l,c)){ alert("A área "+nomeLocal(l)+" não tem "+(NOME_COL[c]||c)+"."); return; } return salvarTarefa_CL(dia,l,c,p); };
+function arrumarCamposCL(){
+  document.querySelectorAll("#tabTar tr").forEach((tr,n)=>{ if(!n) return; const l=LOCAIS[n-1];
+    tr.querySelectorAll("td:not(.l)").forEach((td,j)=>{ if(!colOk(l,COLUNAS[j])){ td.innerHTML="<span class='na' aria-label='Não tem nesta área'>—</span>"; td.className="na"; td.title="Não tem nesta área"; } }); });
+  document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l||!COL_LOCAL[l]) return;
+    cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ if(!colOk(l,COLUNAS[j])) lin.style.display="none"; });
+    const sm=cd.querySelector(".tc-cab small"); if(sm&&/definidas/.test(sm.textContent)){ const dt=new Date(inicio); dt.setDate(dt.getDate()+(diaTar||0)); const dia=iso(dt);
+      sm.textContent=COL_LOCAL[l].filter(c=>tarefasSemana[dia+"|"+l+"|"+c]).length+" de "+COL_LOCAL[l].length+" definidas"; } });
+}
+const desenharTarefas_CL=desenharTarefas;
+desenharTarefas=function(){ const r=desenharTarefas_CL.apply(this,arguments); try{ arrumarCamposCL(); }catch(e){ console.error(e); } return r; };
+const desenharCardsTarefas_CL=desenharCardsTarefas;
+desenharCardsTarefas=function(){ const r=desenharCardsTarefas_CL.apply(this,arguments); try{ arrumarCamposCL(); }catch(e){ console.error(e); } return r; };
+if(!document.getElementById("cssCL")) document.head.insertAdjacentHTML("beforeend","<style id='cssCL'>#tabTar td.na{background:#f1f2f5;color:#5f6b80;text-align:center}</style>");
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
