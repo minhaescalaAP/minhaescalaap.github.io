@@ -1580,7 +1580,7 @@ desenhar=function(){ desenharAntesVisual(); arrumarVisual(); };
 
 // ===== Etapa 2 do visual: Tarefas em cartões (celular) e Semana com hoje em destaque =====
 const NOME_COL={"CHECK LIST":"Check List","1ª TEMP":"1ª Temperatura","2ª TEMP":"2ª Temperatura","AMOSTRA":"Amostra","CHECK BAR":"Check Bar"};
-const nomeLocal=l=>l==="TOCTOC"?"TocToc":l.charAt(0)+l.slice(1).toLowerCase();
+const nomeLocal=l=>l==="TOCTOC"?"TocToc":l.toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());
 let verPassados=false;
 function desenharCardsTarefas(){
   const el=document.getElementById("cardsTar"); if(!el||aba!=="tarefas") return;
@@ -1642,7 +1642,7 @@ function gerarDivisao(seed){
         if(esp.ate) b=Math.min(b,min(esp.ate)); if(esp.desde) a=Math.max(a,min(esp.desde)); if(b-a<60) return null;
         cand=pes.filter(x=>!x.c.x).map(x=>({n:x.n,ov:Math.min(b,saidaRel(x.c))-Math.max(a,min(x.c.h))})).filter(y=>y.ov>=60); }
       cand=cand.filter(y=>trabalha(s.pessoas[y.n][i])); // nunca quem está de folga
-      const vaz=COLUNAS.filter(c=>colOk(l,c)&&livreAuto(dia+"|"+l+"|"+c,ant));
+      const vaz=COLUNAS.filter(c=>colOk(l,c,dia)&&livreAuto(dia+"|"+l+"|"+c,ant));
       if(!vaz.length) return null;
       if(!cand.length){ if(l!=="EVENTO") sem.push({dia:dia,l:l}); return null; }
       return {l:l,cand:cand,vaz:vaz}; }).filter(Boolean);
@@ -2258,7 +2258,7 @@ async function baixarTudo(){
     msg("Lendo escalas…");
     const E=await lerTudo("escalas","semana,dados,atualizado_em,atualizado_por","semana"); if(E.erro) faltas.push("escalas: "+E.erro);
     msg("Lendo tarefas, cientes e histórico…");
-    const T=await lerTudo("tarefas","dia,local,coluna,pessoa,por,quando","dia"), C=await lerTudo("cientes","semana,email,quando","semana"), H=await lerTudo("historico","id,semana,descricao,por,quando,depois","id"); if(T&&T.dados) T.dados=T.dados.filter(t=>colOk(t.local,t.coluna));
+    const T=await lerTudo("tarefas","dia,local,coluna,pessoa,por,quando","dia"), C=await lerTudo("cientes","semana,email,quando","semana"), H=await lerTudo("historico","id,semana,descricao,por,quando,depois","id"); if(T&&T.dados) T.dados=T.dados.filter(t=>colOk(t.local,t.coluna,t.dia));
     const F=await lerTudo("fechamentos","id,data,email,nome,fotos,obs,registrado_em","data"), Q=await lerTudo("equipe","nome,matricula,ativo,criado_em,desativado_em","ordem");
     const A=await lerTudo("autorizados","email,nome,papel,gestor","nome"), S=await lerTudo("autorizados_saida","email,nome,papel,saiu_em,saiu_por","saiu_em"), X=await lerTudo("acessos","email,tipo,quando","quando");
     [["tarefas",T],["cientes",C],["histórico",H],["fechamentos",F],["equipe",Q],["acessos",A],["saídas",S],["avisos de acesso",X]].forEach(([n,r])=>{ if(r.erro) faltas.push(n+": "+r.erro); });
@@ -3038,25 +3038,50 @@ const desenhar_B7=desenhar; desenhar=function(){ desenhar_B7(); try{ arrumarCfgB
  +".selo{font-size:13px!important}.card-turno .rot{font-size:13px!important}"
  +"@media(max-width:760px){.faixa .aba{font-size:13px!important}}.pular-dia button{font-size:13px!important}.cel .set{font-size:13px!important}.sec-tit{font-size:13px!important}";
  document.head.appendChild(st); })();
-// ===== Campos por área (24/12): Padaria, Doce e Salgado só Check List + 1ª e 2ª temp; Produção só Check List; Check Bar só nos bares (Tênis, TocToc, Parquinho, Restô, Central, Larena); Evento só 1ª e 2ª temp + Amostra =====
-// O que já estava gravado nesses campos continua no banco, mas não aparece nem conta.
-const COL_LOCAL={"PADARIA":["CHECK LIST","1ª TEMP","2ª TEMP"],"DOCE":["CHECK LIST","1ª TEMP","2ª TEMP"],"SALGADO":["CHECK LIST","1ª TEMP","2ª TEMP"],"PRODUÇÃO":["CHECK LIST"],"EVENTO":["1ª TEMP","2ª TEMP","AMOSTRA"]};
-function colOk(l,c){ const v=COL_LOCAL[l]; return !v||v.indexOf(c)>=0; }
-function kOk(k){ const q=k.split("|"); return colOk(q[1],q[2]); }
+// ===== Campos por área (24/12): igual ao quadro de divisão de papel (Deco confirmou) =====
+// Padaria, Doce, Salgado: Check List + 1ª e 2ª temp. Produção: só Check List (no domingo vira Buffet Dominical).
+// Check Bar só nos bares (Tênis, TocToc, Parquinho, Restô, Central, Larena). Terça Central e quarta Restô = pré-preparo: Check List + 1ª temp.
+// Evento e as linhas do dia (Diretoria, Sushi, Happy Central, Feijoada, Buffets de domingo): 1ª e 2ª temp + Amostra.
+// O que já estava gravado em campos que não existem continua no banco, mas não aparece nem conta.
+const SO_TEMP_AM=["1ª TEMP","2ª TEMP","AMOSTRA"];
+const COL_LOCAL={"PADARIA":["CHECK LIST","1ª TEMP","2ª TEMP"],"DOCE":["CHECK LIST","1ª TEMP","2ª TEMP"],"SALGADO":["CHECK LIST","1ª TEMP","2ª TEMP"],"PRODUÇÃO":["CHECK LIST"],"EVENTO":SO_TEMP_AM,
+  "DIRETORIA":SO_TEMP_AM,"SUSHI":SO_TEMP_AM,"HAPPY CENTRAL":SO_TEMP_AM,"FEIJOADA":SO_TEMP_AM,"BUFFET CENTRAL":SO_TEMP_AM,"BUFFET RESTÔ":SO_TEMP_AM,"BUFFET DOMINICAL":SO_TEMP_AM};
+// pré-preparo: [local, dia da semana 0=seg]
+const PRE_PREPARO={"CENTRAL":1,"RESTÔ":2};
+// linhas que só existem em um dia da semana (0=seg … 6=dom), com o que o quadro de horários diz
+const LINHA_DIA={"DIRETORIA":{d:1,h:[18,20]},"SUSHI":{d:3,h:[19,22],am:"19h"},"HAPPY CENTRAL":{d:4,h:[18,22],am:"16h30"},"FEIJOADA":{d:5,h:[11,15],am:"10h30"},
+  "BUFFET CENTRAL":{d:6,h:[11.5,18],am:"10h",fim:true},"BUFFET RESTÔ":{d:6,h:[8,18],ini:true,fim:true},"BUFFET DOMINICAL":{d:6,h:[12,18],fim:true}};
+(function(){ const ix=LOCAIS.indexOf("EVENTO"); LOCAIS.splice(ix,0,...Object.keys(LINHA_DIA));
+  Object.keys(LINHA_DIA).forEach(l=>{ const a=[null,null,null,null,null,null,null]; a[LINHA_DIA[l].d]=LINHA_DIA[l].h; H_LOCAL[l]=a; });
+  H_LOCAL["PRODUÇÃO"][6]=null; // domingo é Buffet Dominical
+  H_LOCAL["RESTÔ"][2]=[8,17]; // quarta: pré-preparo (horário a definir; usa o mesmo do Central de terça)
+})();
+function diaSem(dia){ const p=dia.split("-").map(Number); return (new Date(p[0],p[1]-1,p[2]).getDay()+6)%7; }
+function linhaExiste(l,dia){ const i=diaSem(dia); if(LINHA_DIA[l]) return LINHA_DIA[l].d===i; if(l==="PRODUÇÃO") return i!==6; return true; }
+function colOk(l,c,dia){ if(dia&&!linhaExiste(l,dia)) return false; if(dia&&PRE_PREPARO[l]===diaSem(dia)) return c==="CHECK LIST"||c==="1ª TEMP"; const v=COL_LOCAL[l]; return !v||v.indexOf(c)>=0; }
+function kOk(k){ const q=k.split("|"); return colOk(q[1],q[2],q[0]); }
 let tarForaN=0;
 const carregarTarefas_CL=carregarTarefas;
 carregarTarefas=async function(){ await carregarTarefas_CL(); tarForaN=0;
   Object.keys(tarefasSemana).forEach(k=>{ if(!kOk(k)){ delete tarefasSemana[k]; tarForaN++; } });
   Object.keys(tarefasFeito||{}).forEach(k=>{ if(!kOk(k)) delete tarefasFeito[k]; }); };
 const salvarTarefa_CL=salvarTarefa;
-salvarTarefa=async function(dia,l,c,p){ if(!colOk(l,c)){ alert("A área "+nomeLocal(l)+" não tem "+(NOME_COL[c]||c)+"."); return; } return salvarTarefa_CL(dia,l,c,p); };
+salvarTarefa=async function(dia,l,c,p){ if(!colOk(l,c,dia)){ alert(linhaExiste(l,dia)?"A área "+nomeLocal(l)+" não tem "+(NOME_COL[c]||c)+" neste dia.":nomeLocal(l)+" não acontece neste dia."); return; } return salvarTarefa_CL(dia,l,c,p); };
+function infoLinhaDia(l){ const o=LINHA_DIA[l]; if(!o) return ""; const p=[];
+  p.push(o.ini?"Horário a definir":o.fim?"Começa às "+horaCurta(o.h[0]*60)+" · fim a definir":"Das "+horaCurta(o.h[0]*60)+" às "+horaCurta(o.h[1]*60));
+  p.push("amostra "+(o.am?"às "+o.am:"a definir")); return p.join(" · "); }
 function arrumarCamposCL(){
-  document.querySelectorAll("#tabTar tr").forEach((tr,n)=>{ if(!n) return; const l=LOCAIS[n-1];
-    tr.querySelectorAll("td:not(.l)").forEach((td,j)=>{ if(!colOk(l,COLUNAS[j])){ td.innerHTML="<span class='na' aria-label='Não tem nesta área'>—</span>"; td.className="na"; td.title="Não tem nesta área"; } }); });
-  document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l||!COL_LOCAL[l]) return;
-    cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ if(!colOk(l,COLUNAS[j])) lin.style.display="none"; });
-    const sm=cd.querySelector(".tc-cab small"); if(sm&&/definidas/.test(sm.textContent)){ const dt=new Date(inicio); dt.setDate(dt.getDate()+(diaTar||0)); const dia=iso(dt);
-      sm.textContent=COL_LOCAL[l].filter(c=>tarefasSemana[dia+"|"+l+"|"+c]).length+" de "+COL_LOCAL[l].length+" definidas"; } });
+  const dt=new Date(inicio); dt.setDate(dt.getDate()+(diaTar||0)); const dia=iso(dt), i=diaSem(dia);
+  document.querySelectorAll("#tabTar tr").forEach((tr,n)=>{ if(!n) return; const l=LOCAIS[n-1]; if(!l) return;
+    if(!linhaExiste(l,dia)){ tr.style.display="none"; return; } tr.style.display="";
+    tr.querySelectorAll("td:not(.l)").forEach((td,j)=>{ if(!colOk(l,COLUNAS[j],dia)){ td.innerHTML="<span class='na' aria-label='Não tem nesta área'>—</span>"; td.className="na"; td.title="Não tem nesta área"; } });
+    const h=tr.querySelector("td.l .tc-hor"); if(h&&LINHA_DIA[l]&&!tr.classList.contains("tc-fechada")) h.textContent=infoLinhaDia(l);
+    else if(h&&PRE_PREPARO[l]===i&&!tr.classList.contains("tc-fechada")&&!/^pré-preparo/.test(h.textContent)) h.textContent="pré-preparo"+(l==="RESTÔ"?" · horário a definir":" · "+h.textContent); });
+  document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return;
+    if(!linhaExiste(l,dia)){ cd.style.display="none"; return; } cd.style.display="";
+    let tot=0, def=0; cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const c=COLUNAS[j]; if(!colOk(l,c,dia)){ lin.style.display="none"; return; } tot++; if(tarefasSemana[dia+"|"+l+"|"+c]) def++; });
+    const sm=cd.querySelector(".tc-cab small"); if(sm&&/definidas/.test(sm.textContent)) sm.textContent=def+" de "+tot+" definidas";
+    const h=cd.querySelector(".tc-hor"); if(h&&!cd.classList.contains("tc-fechada")){ if(LINHA_DIA[l]) h.textContent=infoLinhaDia(l); else if(PRE_PREPARO[l]===i&&!/^Pré-preparo/.test(h.textContent)) h.textContent="Pré-preparo"+(l==="RESTÔ"?" · horário a definir":" · "+h.textContent.replace(/ · horário das medições: a definir$/,""))+" · horário das medições: a definir"; } });
 }
 const desenharTarefas_CL=desenharTarefas;
 desenharTarefas=function(){ const r=desenharTarefas_CL.apply(this,arguments); try{ arrumarCamposCL(); }catch(e){ console.error(e); } return r; };
