@@ -2985,6 +2985,7 @@ const AJUDA_B6=[
  ["Eventos","cada evento tem dia, início, fim, local e responsável, e mostra se está acontecendo agora ou se já encerrou."],
  ["Tarefas","cada área mostra o horário em que abre no dia. Ao escolher alguém, aparece o turno da pessoa; quem está de folga ou em evento não pode ser escolhido. Trocar ou tirar pede confirmação e tem Desfazer. Quem faz a tarefa toca no ✓ quando termina e a barra mostra o progresso. A divisão automática a coordenação confere e autoriza."],
  ["Fechamento","foto dos termômetros e vídeo da porta trancada. Recebem o aviso quem trabalha no dia e a coordenação."],
+ ["Apoio","a coordenação pode pôr Gislaine nas tarefas de qualquer dia, e Susiane ou Arianne em dia com alguém Ausente. Quem é de apoio não entra na escala nem na divisão automática; a coordenação marca o ✓ dessas tarefas."],
  ["Intervalo","para Hemilly, Rayssa, Luiz e Danilo no dia em que estão em PDV/Centrais. Depois de 3 horas de trabalho (contadas da chegada ou da entrada), toque em Entrar em intervalo no Hoje e escolha o horário. Começa um cronômetro de 1 hora, quem está em PDV/Centrais no turno recebe um aviso e, no fim, você recebe o lembrete de bater o ponto. Não substitui o ponto oficial."],
  ["Chegada","no dia de turno, toque em Cheguei ao clube no Hoje. A coordenação confirma. Se você não marcar até 5 minutos depois da entrada, recebe um lembrete. Não substitui o ponto oficial."],
  ["Ausência","em Minha, toque em Não vou poder ir no dia (não precisa dizer o motivo). A coordenação confirma. A equipe vê apenas Ausente. A coordenação também registra a ausência no Hoje ou pelo Assistente (ex.: Hemilly não irá comparecer amanhã)."],
@@ -3577,6 +3578,13 @@ const desenharIntervalos_MIN=desenharIntervalos; desenharIntervalos=function(){ 
 const entrarIntervalo_MIN=entrarIntervalo; entrarIntervalo=async function(){ const i=document.getElementById("intHora"); if(i&&i.min&&i.value&&i.value<i.min){ mostrarToast("O intervalo só pode começar a partir das "+i.min+" (depois de 3 horas de trabalho)."); return; } return entrarIntervalo_MIN.apply(this,arguments); };
 // Semana: título só na impressão/PDF (Deco 24/12); "Não vou poder ir" cabe na tela de 390px
 (function(){ const st=document.createElement("style"); st.textContent="#vSemana>h2.tit-imp,#vSemana>.risco.tit-imp{display:none}@media print{#vSemana>h2.tit-imp,#vSemana>.risco.tit-imp{display:block!important}}#listaMinha .item{flex-wrap:wrap}#listaMinha .item .aus-av{flex-basis:100%;text-align:left;min-height:44px;padding:0}"; document.head.appendChild(st); })();
+// ===== Gislaine (apoio, 24/12 Deco): só a chefia coloca, à mão, em qualquer dia. Fora da escala, da divisão automática, das trocas, do Cheguei e do intervalo; a chefia marca o ✓ dela =====
+const APOIO_LIVRE=["Gislaine"];
+const arrumarNomesExtras_GIS=arrumarNomesExtras; arrumarNomesExtras=function(){ arrumarNomesExtras_GIS.apply(this,arguments);
+  if(aba!=="tarefas"||papel!=="editor") return;
+  document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ if(sel.dataset.gis) return; sel.dataset.gis="1";
+    const m=(sel.getAttribute("onchange")||"").match(/salvarTarefa\('([^']*)','([^']*)','([^']*)'/); const atual=m?(tarefasSemana[m[1]+"|"+m[2]+"|"+m[3]]||""):"";
+    APOIO_LIVRE.forEach(n=>{ [...sel.options].filter(o=>o.value===n).forEach(o=>o.remove()); const o=document.createElement("option"); o.value=n; o.text=n+" (apoio)"; if(atual===n) o.selected=true; const est=[...sel.options].find(x=>x.value==="__EST"); sel.insertBefore(o,est||null); }); }); };
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
