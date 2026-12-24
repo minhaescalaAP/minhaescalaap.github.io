@@ -1082,10 +1082,7 @@ async function enviarPendentes(){
   for(const x of L){
     try{
       if(x.t==="escala"){
-        const r=await sb.from("escalas").select("atualizado_em,atualizado_por").eq("semana",x.semana).maybeSingle();
-        if(r.error){ resto.push(x); continue; }
-        if(r.data&&x.base&&new Date(r.data.atualizado_em)>new Date(x.base)&&(r.data.atualizado_por||"")!==meuEmail){ conflitos.push(x.semana.split("-").reverse().slice(0,2).join("/")); localStorage.setItem("escalaAP_conflito_"+x.semana,JSON.stringify(x.dados)); continue; }
-        const u=await sb.from("escalas").upsert({semana:x.semana,dados:x.dados,atualizado_em:new Date().toISOString(),atualizado_por:meuEmail}); if(u.error) resto.push(x);
+        const res=await subirSemana(x.semana,x.dados,x.base); if(res==="rede") resto.push(x); else if(res==="conflito") conflitos.push(x.semana.split("-").reverse().slice(0,2).join("/"));
       } else if(x.t==="tarefa"){
         const r=await sb.from("tarefas").select("quando").eq("dia",x.dia).eq("local",x.local).eq("coluna",x.coluna).maybeSingle();
         if(r.error){ resto.push(x); continue; }
@@ -1096,10 +1093,10 @@ async function enviarPendentes(){
         const u=await sb.from("cientes").upsert({semana:x.semana,email:meuEmail,quando:x.quando}); if(u.error) resto.push(x);
       } else if(x.t==="historico"){
         const u=await sb.from("historico").insert(x.linhas); if(u.error) resto.push(x);
-      }
+      } else resto.push(x);
     }catch(e){ resto.push(x); }
   }
-  guardarPendentes(resto);
+  { const env=L.filter(x=>resto.indexOf(x)<0).map(x=>JSON.stringify(x)); guardarPendentes(filaNet().filter(x=>env.indexOf(JSON.stringify(x))<0)); }
   if(conflitos.length) avisoConflito="⚠️ Enquanto você estava sem internet, outra pessoa mudou a escala da semana de "+conflitos.join(", ")+". Para não apagar a mudança dela, a sua não foi enviada. Confira a escala e refaça o que for preciso.";
 }
 async function voltouInternet(){
@@ -3421,7 +3418,7 @@ marcarFeito=async function(k){ if(!podeMarcar(k)) return; const q=k.split("|"), 
 const enviarPendentes_AU=enviarPendentes;
 enviarPendentes=async function(){ const L=filaNet(), fs=L.filter(x=>x.t==="feito");
   if(fs.length&&entrou){ const resto=[]; for(const x of fs){ try{ const r=await sb.rpc("tarefa_marcar_feito",{p_dia:x.dia,p_local:x.local,p_coluna:x.coluna,p_feito:x.feito,p_quando:x.quando}); if(r.error) resto.push(x); }catch(e){ resto.push(x); } }
-    guardarPendentes(filaNet().filter(x=>x.t!=="feito").concat(resto)); }
+    { const env=fs.filter(x=>resto.indexOf(x)<0).map(x=>JSON.stringify(x)); guardarPendentes(filaNet().filter(x=>env.indexOf(JSON.stringify(x))<0)); } }
   return enviarPendentes_AU.apply(this,arguments); };
 // --- andamento ao vivo: Tarefas e Minha se atualizam sozinhas a cada 30 s ---
 setInterval(async()=>{ if(!entrou||soSalvo||editando||document.hidden||(aba!=="tarefas"&&aba!=="minha")) return; if(document.getElementById("zapModal")) return;
@@ -3864,6 +3861,112 @@ let siglaT=null; new MutationObserver(()=>{ if(siglaT) return; siglaT=setTimeout
 const zapPrevia_A2=zapPrevia; zapPrevia=function(t){ arguments[0]=semSiglas(t); return zapPrevia_A2.apply(this,arguments); };
 const open_A2=window.open; window.open=function(u){ try{ if(typeof u==="string"&&u.indexOf("wa.me/")>=0){ const i=u.indexOf("text="); if(i>=0){ const t=decodeURIComponent(u.slice(i+5)); arguments[0]=u.slice(0,i+5)+encodeURIComponent(semSiglas(t)); } } }catch(e){} return open_A2.apply(window,arguments); };
 window.addEventListener("beforeprint",()=>{ const e=editando; editando=false; try{ trocarSiglasDOM(); }finally{ editando=e; } });
+// ===== 2ª auditoria, lote 2 (24/12): não perder mudanças =====
+// Grava a semana só se ninguém mudou desde que você abriu. Resposta: ok | conflito | permissao | rede
+function tipoErro(e){ const m=String((e&&e.message)||"")+" "+String((e&&e.code)||""); return /42501|permission|row-level|policy|JWT|401|403/i.test(m)?"permissao":"rede"; }
+async function subirSemana(k,dados,base){ const agora=new Date().toISOString(), lin={dados:dados,atualizado_em:agora,atualizado_por:meuEmail};
+  const conflito=()=>{ localStorage.setItem("escalaAP_conflito_"+k,JSON.stringify(dados)); return "conflito"; };
+  try{ let feito=false;
+    if(base){ const r=await sb.from("escalas").update(lin).eq("semana",k).eq("atualizado_em",base).select("semana"); if(r.error) return tipoErro(r.error); feito=!!(r.data&&r.data.length); }
+    if(!feito){ const c=await sb.from("escalas").select("atualizado_em,atualizado_por").eq("semana",k).maybeSingle(); if(c.error) return tipoErro(c.error);
+      if(c.data&&(c.data.atualizado_por||"")!==meuEmail&&(!base||new Date(c.data.atualizado_em)>new Date(base))) return conflito();
+      const u=await sb.from("escalas").upsert(Object.assign({semana:k},lin)); if(u.error) return tipoErro(u.error); }
+    marcarSemanaDB(k); localStorage.setItem("escalaAP_upd_"+k,agora); return "ok"; }catch(e){ return "rede"; } }
+// Fila sem internet: uma vez só, e só tira o que foi enviado
+const enviarPendentes_A2=enviarPendentes; let filaOcupada=null;
+enviarPendentes=function(){ if(filaOcupada) return filaOcupada; filaOcupada=Promise.resolve(enviarPendentes_A2.apply(this,arguments)).finally(()=>{ filaOcupada=null; }); return filaOcupada; };
+// Salvar fora do modo Editar (Desfazer, ausência, etc.): espera o banco
+let baseEd={};
+salvar=function(d,s){ const k=iso(d);
+  if(editando&&papel==="editor"){ if(!(k in baseEd)) baseEd[k]=localStorage.getItem("escalaAP_upd_"+k)||""; salvarAparelho(d,s); guardarRascunho(); return; }
+  salvarAparelho(d,s); if(papel!=="editor") return; const base=localStorage.getItem("escalaAP_upd_"+k)||"";
+  if(filaNet().some(x=>x.t==="escala"&&x.semana===k)||navigator.onLine===false){ porNaFila({t:"escala",semana:k,dados:s,base:base}); return; }
+  subirSemana(k,s,base).then(res=>{ if(res==="rede") porNaFila({t:"escala",semana:k,dados:s,base:base}); else if(res!=="ok") avisoPublicar(res,[k]); }); };
+function dmK(k){ return k.split("-").reverse().slice(0,2).join("/"); }
+function avisoPublicar(res,ks){ const av=document.getElementById("avisoModo"); let t="";
+  if(res==="conflito") t="⚠️ Outra pessoa da chefia mudou a semana de "+ks.map(dmK).join(", ")+" enquanto você editava. Para não apagar a mudança dela, a sua não foi publicada. Ela ficou guardada no aparelho. <button class='lnk' onclick='abrirConflitos()'>Ver a minha versão guardada</button>";
+  else if(res==="permissao") t="⛔ O banco recusou: este acesso não pode publicar a escala. Nada foi gravado.";
+  const mostra=()=>{ const a2=document.getElementById("avisoModo"); if(a2&&t){ a2.innerHTML=t; a2.scrollIntoView({block:"center"}); } }; mostra(); if(res!=="ok") baixarEscalas().then(()=>{ desenhar(); mostra(); }).catch(()=>{}); }
+// Concluir: só diz "Publicado" depois que o banco confirmar
+const alternarEdicao_A2=alternarEdicao;
+alternarEdicao=async function(){
+  if(!editando){ baseEd={}; return alternarEdicao_A2.apply(this,arguments); }
+  if(papel!=="editor") return alternarEdicao_A2.apply(this,arguments);
+  const av=document.getElementById("avisoModo");
+  const mud=Object.keys(fotos).filter(k=>JSON.stringify(fotos[k])!==JSON.stringify(carregar(semanaDe(k))));
+  if(!mud.length){ fotos={}; editando=false; limparRascunho(); desenhar(); av.textContent="Nada mudou. A escala continua igual e ninguém precisa dar ciente de novo."; return; }
+  const copia=JSON.parse(JSON.stringify(fotos)), L=[];
+  mud.forEach(k=>{ const antes=copia[k], depois=carregar(semanaDe(k)), lin=[];
+    EQUIPE.forEach(pe=>{ if(!antes.pessoas[pe.nome]||!depois.pessoas[pe.nome]) return; for(let i=0;i<7;i++) if(JSON.stringify(antes.pessoas[pe.nome][i])!==JSON.stringify(depois.pessoas[pe.nome][i])) lin.push(pe.nome+", "+SIG[i]+": "+textoCel(antes,pe.nome,i)+" → "+textoCel(depois,pe.nome,i)); });
+    if(JSON.stringify(antes.fechado)!==JSON.stringify(depois.fechado)) lin.push("Dias de clube fechado alterados");
+    if((antes.eventos||"")!==(depois.eventos||"")||(antes.obs||"")!==(depois.obs||"")) lin.push("Eventos/observação alterados");
+    L.push({semana:k,antes:antes,depois:depois,descricao:lin.join(NL)||"Alteração",por:meuEmail}); });
+  const t=resumoMudancas();
+  if(!confirm("Confira o que mudou:"+NL+NL+L.map(x=>x.descricao).join(NL).slice(0,900)+NL+NL+"OK: publicar, registrar no Histórico e pedir ciente da equipe."+NL+"Cancelar: continuar editando.")){ fotos=copia; return; }
+  editando=false; desenhar(); av.textContent="Publicando… aguarde a confirmação do banco.";
+  const res={}; for(const k of mud){ const s=carregar(semanaDe(k)), base=(k in baseEd)?baseEd[k]:(localStorage.getItem("escalaAP_upd_"+k)||"");
+    if(navigator.onLine===false){ res[k]="rede"; } else res[k]=await subirSemana(k,s,base);
+    if(res[k]==="rede") porNaFila({t:"escala",semana:k,dados:s,base:base}); }
+  const ok=L.filter(x=>res[x.semana]==="ok"), fila=L.filter(x=>res[x.semana]==="rede"), conf=mud.filter(k=>res[k]==="conflito"), perm=mud.filter(k=>res[k]==="permissao");
+  if(ok.length){ try{ const r=await sb.from("historico").insert(ok); if(r.error) porNaFila({t:"historico",linhas:ok}); else carregarHistorico().then(desenharHistorico); }catch(e){ porNaFila({t:"historico",linhas:ok}); } }
+  if(fila.length) porNaFila({t:"historico",linhas:fila});
+  limparRascunho(); baseEd={}; desenhar();
+  let msg=[]; if(ok.length) msg.push("✅ Publicado e registrado no Histórico ("+ok.map(x=>dmK(x.semana)).join(", ")+"). A equipe vai ver o aviso para dar ciente.");
+  if(fila.length) msg.push("📴 Sem internet agora: a mudança de "+fila.map(x=>dmK(x.semana)).join(", ")+" ficou guardada e será publicada quando a conexão voltar.");
+  av.innerHTML=msg.map(esc).join("<br>")+((ok.length||fila.length)&&t?" <button class='lnk' id='btZapConcluir'>Avisar no WhatsApp</button>":"");
+  const bz=document.getElementById("btZapConcluir"); if(bz) bz.onclick=()=>abrirZap(t);
+  if(conf.length) avisoPublicar("conflito",conf); else if(perm.length) avisoPublicar("permissao",perm); };
+// Rascunho: fechar o site no meio da edição não perde nada
+function guardarRascunho(){ try{ const sem={}; Object.keys(fotos).forEach(k=>sem[k]=carregar(semanaDe(k))); localStorage.setItem("escalaAP_rascunho",JSON.stringify({em:new Date().toISOString(),por:meuEmail,fotos:fotos,base:baseEd,semanas:sem})); }catch(e){} }
+function limparRascunho(){ localStorage.removeItem("escalaAP_rascunho"); const b=document.getElementById("rascBanner"); if(b) b.remove(); }
+function lerRascunho(){ try{ const R=JSON.parse(localStorage.getItem("escalaAP_rascunho")||"null"); if(!R||R.por!==meuEmail) return null; const muda=Object.keys(R.semanas||{}).some(k=>JSON.stringify(R.semanas[k])!==JSON.stringify(R.fotos[k])); return muda?R:null; }catch(e){ return null; } }
+function continuarRascunho(){ const R=lerRascunho(); if(!R) return limparRascunho(); const ks=Object.keys(R.semanas).sort(); verAba("semana"); inicio=semanaDe(ks[0]);
+  if(!editando) alternarEdicao_A2(); fotos=R.fotos; baseEd=R.base||{}; ks.forEach(k=>salvarAparelho(semanaDe(k),R.semanas[k])); guardarRascunho(); const b=document.getElementById("rascBanner"); if(b) b.remove(); desenhar();
+  document.getElementById("avisoModo").textContent="Edição retomada. Confira e toque em Concluir para publicar."; }
+function descartarRascunho(){ if(!confirm("Descartar a edição que não foi concluída? Ela não foi publicada e vai se perder.")) return; const R=lerRascunho(); limparRascunho(); if(R) baixarEscalas().then(()=>desenhar()); }
+function bannerRascunho(){ if(papel!=="editor"||editando||!entrou) return; const R=lerRascunho(); const v=document.getElementById("vSemana"); if(!v) return; let b=document.getElementById("rascBanner");
+  if(!R){ if(b) b.remove(); return; } if(b) return; const q=new Date(R.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"America/Belem"});
+  v.insertAdjacentHTML("afterbegin","<div id='rascBanner' class='bloco a2-ban'>✏️ Você tem uma edição que <b>não foi concluída</b> ("+q+", semana de "+Object.keys(R.semanas).map(dmK).join(", ")+"). <div class='a2-bts'><button class='btn cheio' onclick='continuarRascunho()'>Continuar edição</button><button class='btn linha' onclick='descartarRascunho()'>Descartar</button></div></div>"); }
+// Conflito com saída: ver e recuperar a minha versão
+function conflitosGuardados(){ return Object.keys(localStorage).filter(k=>k.indexOf("escalaAP_conflito_")===0).map(k=>k.slice(18)).sort(); }
+function difSemana(a,b){ const lin=[]; const nomes=[...new Set(Object.keys((a&&a.pessoas)||{}).concat(Object.keys((b&&b.pessoas)||{})))];
+  nomes.forEach(n=>{ for(let i=0;i<7;i++){ const x=a&&a.pessoas[n]?a.pessoas[n][i]:"", y=b&&b.pessoas[n]?b.pessoas[n][i]:""; if(JSON.stringify(x)!==JSON.stringify(y)) lin.push(n+", "+SIG[i]+": "+(a&&a.pessoas[n]?textoCel(a,n,i):"—")+" → "+(b&&b.pessoas[n]?textoCel(b,n,i):"—")); } });
+  if(a&&b&&JSON.stringify(a.fechado)!==JSON.stringify(b.fechado)) lin.push("Dias de clube fechado diferentes"); if(a&&b&&((a.eventos||"")!==(b.eventos||"")||(a.obs||"")!==(b.obs||""))) lin.push("Eventos/observação diferentes"); return lin; }
+function abrirConflitos(){ const ks=conflitosGuardados(); let m=document.getElementById("confModal"); if(m) m.remove(); if(!ks.length) return;
+  const h=ks.map(k=>{ let mine=null; try{ mine=JSON.parse(localStorage.getItem("escalaAP_conflito_"+k)); }catch(e){} const atual=carregar(semanaDe(k)), d=difSemana(atual,mine);
+    return "<div class='bloco'><b>Semana de "+dmK(k)+"</b><div class='a2-sub'>O que muda se publicar a sua versão (como está agora → sua versão):</div><ul>"+(d.length?d.map(x=>"<li>"+esc(x)+"</li>").join(""):"<li>As duas versões são iguais.</li>")+"</ul><div class='a2-bts'><button class='btn cheio' onclick=\"usarMinhaVersao('"+k+"')\">Publicar a minha por cima</button><button class='btn linha' onclick=\"descartarConflito('"+k+"')\">Descartar a minha</button></div></div>"; }).join("");
+  document.body.insertAdjacentHTML("beforeend","<div id='confModal' class='a2-modal'><div class='a2-cx'><h3>Sua versão guardada</h3><p class='a2-sub'>Outra pessoa da chefia publicou antes de você. Compare e escolha.</p>"+h+"<button class='btn linha' onclick=\"document.getElementById('confModal').remove()\">Fechar</button></div></div>"); }
+async function usarMinhaVersao(k){ let mine=null; try{ mine=JSON.parse(localStorage.getItem("escalaAP_conflito_"+k)); }catch(e){} if(!mine) return;
+  await baixarEscalas(); const atual=carregar(semanaDe(k)), d=difSemana(atual,mine); if(!confirm("Publicar a sua versão da semana de "+dmK(k)+" por cima da atual?"+NL+NL+d.slice(0,15).join(NL))) return;
+  const res=await subirSemana(k,mine,localStorage.getItem("escalaAP_upd_"+k)||""); if(res!=="ok"){ alert(res==="rede"?"Sem internet agora. Tente de novo quando a conexão voltar.":res==="conflito"?"Mudou de novo enquanto você olhava. Abra outra vez para comparar.":"O banco recusou: sem permissão."); return; }
+  salvarAparelho(semanaDe(k),mine); localStorage.removeItem("escalaAP_conflito_"+k);
+  await sb.from("historico").insert({semana:k,antes:atual,depois:mine,descricao:"Versão guardada publicada por cima:"+NL+d.join(NL),por:meuEmail}); carregarHistorico().then(desenharHistorico); abrirConflitos(); desenhar(); }
+function descartarConflito(k){ if(!confirm("Descartar a sua versão guardada da semana de "+dmK(k)+"?")) return; localStorage.removeItem("escalaAP_conflito_"+k); abrirConflitos(); desenhar(); }
+function bannerConflito(){ if(papel!=="editor") return; const v=document.getElementById("vSemana"); if(!v) return; let b=document.getElementById("confBanner"); const ks=conflitosGuardados();
+  if(!ks.length){ if(b) b.remove(); return; } if(!b){ v.insertAdjacentHTML("afterbegin","<div id='confBanner' class='bloco a2-ban'></div>"); b=document.getElementById("confBanner"); }
+  b.innerHTML="⚠️ Há uma versão sua da semana de "+ks.map(dmK).join(", ")+" que não foi publicada porque outra pessoa mudou antes. <button class='lnk' onclick='abrirConflitos()'>Ver e decidir</button>"; }
+// Desfazer do Histórico: volta só as células daquela mudança, com confirmação
+desfazerHistorico=async function(id){ const x=historicoSemana.find(h=>h.id===id); if(!x||!x.antes) return;
+  if(x.antes.tipo){ alert("Esta linha é de tarefas. Para desfazer, use o botão Desfazer na aba Tarefas."); return; }
+  const d=semanaDe(x.semana), agora=carregar(d), novo=JSON.parse(JSON.stringify(agora)), lin=[];
+  if(x.depois&&x.depois.pessoas){ Object.keys(x.antes.pessoas||{}).forEach(n=>{ if(!novo.pessoas[n]||!x.depois.pessoas[n]) return; for(let i=0;i<7;i++){ const a=x.antes.pessoas[n][i], b=x.depois.pessoas[n][i]; if(JSON.stringify(a)===JSON.stringify(b)) continue; if(JSON.stringify(novo.pessoas[n][i])===JSON.stringify(a)) continue; lin.push(n+", "+SIG[i]+": "+textoCel(agora,n,i)+" → "+textoCel(x.antes,n,i)); novo.pessoas[n][i]=JSON.parse(JSON.stringify(a)); } });
+    for(let i=0;i<7;i++) if(JSON.stringify((x.antes.fechado||[])[i])!==JSON.stringify((x.depois.fechado||[])[i])&&novo.fechado){ novo.fechado[i]=(x.antes.fechado||[])[i]; lin.push(SIG[i]+": dia de clube fechado volta como antes"); }
+    ["eventos","obs","eventosLista","eventosLivre"].forEach(c=>{ if(JSON.stringify(x.antes[c])!==JSON.stringify(x.depois[c])){ novo[c]=JSON.parse(JSON.stringify(x.antes[c]===undefined?null:x.antes[c])); if(novo[c]===null) delete novo[c]; if(c==="eventos"||c==="obs") lin.push((c==="obs"?"Observação":"Eventos")+" voltam como antes"); } }); }
+  else { const l2=difSemana(agora,x.antes); if(!l2.length){ alert("Nada para desfazer: a semana já está como antes."); return; } if(!confirm("Esta linha antiga não guardou só as células mudadas. Desfazer volta a SEMANA INTEIRA para como estava, e apaga as mudanças feitas depois:"+NL+NL+l2.slice(0,15).join(NL)+NL+NL+"Continuar?")) return; Object.assign(novo,JSON.parse(JSON.stringify(x.antes))); lin.push.apply(lin,l2); }
+  if(!lin.length){ alert("Nada para desfazer: essas células já estão como antes."); return; }
+  if(x.depois&&x.depois.pessoas&&!confirm("Desfazer só esta mudança?"+NL+NL+lin.slice(0,15).join(NL)+NL+NL+"As outras mudanças da semana continuam.")) return;
+  const res=await subirSemana(x.semana,novo,localStorage.getItem("escalaAP_upd_"+x.semana)||""); if(res!=="ok"){ alert(res==="rede"?"Sem internet agora. Tente de novo quando a conexão voltar.":res==="conflito"?"Outra pessoa mudou esta semana agora há pouco. Atualizei a tela; confira e tente de novo.":"O banco recusou: sem permissão."); await baixarEscalas(); desenhar(); return; }
+  salvarAparelho(d,novo); await sb.from("historico").insert({semana:x.semana,antes:agora,depois:novo,descricao:"Desfeito: "+lin.join(" / "),por:meuEmail}); await carregarHistorico(); desenhar(); };
+// Histórico: além dos 60 mais novos, traz todos da semana aberta
+const carregarHistorico_A2=carregarHistorico; let histSemanaCarregada="";
+carregarHistorico=async function(){ await carregarHistorico_A2.apply(this,arguments); const k=iso(inicio); histSemanaCarregada=k;
+  try{ const r=await sb.from("historico").select("id,semana,antes,depois,descricao,por,quando").eq("semana",k).order("quando",{ascending:false}).limit(300); if(!r.error&&r.data){ const ids=new Set(historicoSemana.map(x=>x.id)); r.data.forEach(x=>{ if(!ids.has(x.id)) historicoSemana.push(x); }); historicoSemana.sort((a,b)=>a.quando<b.quando?1:-1); } }catch(e){} };
+const desenhar_A2L2=desenhar; desenhar=function(){ const r=desenhar_A2L2.apply(this,arguments); try{ bannerRascunho(); bannerConflito(); if(entrou&&!soSalvo&&papel==="editor"&&histSemanaCarregada&&histSemanaCarregada!==iso(inicio)){ histSemanaCarregada=iso(inicio); carregarHistorico().then(desenharHistorico); } }catch(e){} return r; };
+(function(){ const st=document.createElement("style"); st.textContent=".a2-ban{border-left:4px solid #c27c00;font-size:14px}.a2-bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.a2-bts .btn{min-height:44px}.a2-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}.a2-cx{background:#fff;border-radius:16px;padding:16px;max-width:560px;width:100%}.a2-cx ul{font-size:14px;padding-left:18px}.a2-sub{font-size:13px;color:#555}"; document.head.appendChild(st); })();
+
+// Deco: Dev. = Devolução, Direx = Diretoria
+SETOR_NOME["PDV/CENT/DEV."]="PDV / Centrais / Devolução"; SETOR_NOME["PDV/CENT/DIREX"]="PDV / Centrais / Diretoria";
+semSiglas=(o=>t=>o(t).replace(/\/ Dev\.(?=\s|$|\))/g,"/ Devolução").replace(/\/ DEV\.(?=\s|$|\))/g,"/ DEVOLUÇÃO").replace(/\/ Direx\b/g,"/ Diretoria").replace(/\/ DIREX\b/g,"/ DIRETORIA"))(semSiglas);
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
