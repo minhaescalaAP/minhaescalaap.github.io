@@ -3100,8 +3100,8 @@ function arrumarCamposCL(){
     const h=tr.querySelector("td.l .tc-hor"); if(h&&LINHA_DIA[l]&&!tr.classList.contains("tc-fechada")) h.textContent=infoLinhaDia(l);
     else if(h&&PRE_PREPARO[l]===i&&!tr.classList.contains("tc-fechada")&&!/^pré-preparo/.test(h.textContent)) h.textContent="pré-preparo · "+h.textContent; });
   document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return;
-    if(!linhaExiste(l,dia)||(l!=="EVENTO"&&!janelaArea(l,i,dia))){ cd.style.display="none"; return; } cd.style.display="";
-    let tot=0, def=0; cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const c=COLUNAS[j]; if(!colOk(l,c,dia)){ lin.style.display="none"; return; } tot++; if(tarefasSemana[dia+"|"+l+"|"+c]) def++; });
+    if(!linhaExiste(l,dia)||(l!=="EVENTO"&&!janelaArea(l,i,dia))){ cd.style.display="none"; cd.dataset.fora="1"; return; } cd.style.display=""; delete cd.dataset.fora;
+    let tot=0, def=0; cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const c=COLUNAS[j]; if(!colOk(l,c,dia)){ lin.style.display="none"; lin.dataset.fora="1"; return; } delete lin.dataset.fora; tot++; if(tarefasSemana[dia+"|"+l+"|"+c]) def++; });
     const sm=cd.querySelector(".tc-cab small"); if(sm&&/definidas/.test(sm.textContent)) sm.textContent=def+" de "+tot+" definidas";
     const h=cd.querySelector(".tc-hor"); if(h&&l==="EVENTO"){ const ev=eventosDia(dia); if(ev.nomes.length) h.textContent=ev.nomes.join(" · ")+" · horário das medições: a definir"; }
     if(h&&!cd.classList.contains("tc-fechada")){ if(LINHA_DIA[l]) h.textContent=infoLinhaDia(l); else if(PRE_PREPARO[l]===i&&!/^Pré-preparo/.test(h.textContent)) h.textContent="Pré-preparo · "+h.textContent.replace(/ · horário das medições: a definir$/,"")+" · horário das medições: a definir"; } });
@@ -3799,9 +3799,9 @@ function textoCard(cd){ let t=(cd.querySelector(".tc-cab")||{}).textContent||"";
 function linhaMinha(l,eu){ const s=l.querySelector("select"); const t=s?((s.options[s.selectedIndex]||{}).text||""):l.textContent; return !!eu&&t.indexOf(eu)>=0; }
 function aplicarFiltroTar(){ const ct=document.getElementById("cardsTar"); if(!ct) return; const eu=euTarefas(), q=tarBusca.trim().toLowerCase(); let vis=0;
   ct.querySelectorAll(".tar-card").forEach(cd=>{ let ok=true; const lins=[...cd.querySelectorAll(".tc-lin")];
-    lins.forEach(l=>{ l.style.display=(tarFiltro==="minhas"&&eu&&!linhaMinha(l,eu))?"none":""; });
+    lins.forEach(l=>{ l.style.display=(l.dataset.fora||(tarFiltro==="minhas"&&eu&&!linhaMinha(l,eu)))?"none":""; });
     if(tarFiltro==="minhas"&&eu&&!lins.some(l=>linhaMinha(l,eu))) ok=false;
-    if(q&&textoCard(cd).indexOf(q)<0) ok=false; cd.style.display=ok?"":"none"; if(ok) vis++; });
+    if(q&&textoCard(cd).indexOf(q)<0) ok=false; if(cd.dataset.fora) ok=false; cd.style.display=ok?"":"none"; if(ok) vis++; });
   let nada=document.getElementById("tarNada"); if(!vis&&(q||tarFiltro==="minhas")){ if(!nada){ ct.insertAdjacentHTML("beforeend","<div id='tarNada' class='tm-vazio'></div>"); nada=document.getElementById("tarNada"); } nada.textContent=q?"Nada encontrado para \""+tarBusca+"\" neste dia.":"Você não tem tarefas neste dia."; } else if(nada) nada.remove();
   document.querySelectorAll("#tarFiltro button").forEach(b=>b.classList.toggle("ativo",b.dataset.f===tarFiltro)); }
 function desenharFiltroTar(){ const ct=document.getElementById("cardsTar"); if(!ct) return; let fb=document.getElementById("tarFiltro");
