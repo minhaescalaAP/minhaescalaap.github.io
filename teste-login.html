@@ -4293,6 +4293,36 @@ async function usarPrevia(){ if(!previaGerada||papel!=="editor") return; const g
   inicio=new Date(g.k+"T12:00:00"); if(!editando) await alternarEdicao();
   if(!fotos[g.k]) fotos[g.k]=carregar(inicio); salvar(inicio,JSON.parse(JSON.stringify(g.s))); desenhar(); mostrarToast("Prévia colocada. Confira, ajuste se precisar e toque em Concluir para publicar."); }
 (function(){ const st=document.createElement("style"); st.textContent=".pv-auto{font-size:13px;color:#4b5563;margin:0 0 10px}.pv-tar{margin-top:6px;padding:6px 8px;background:#f3f6fc;border-radius:8px;font-size:13px}.pv-tar small{display:block;color:#6b7280;font-size:13px}.pv-avisos{margin:12px 0;padding:10px;border:1px solid #f0c36d;background:#fff8e6;border-radius:10px;font-size:13px}.pv-avisos ul{margin:6px 0 0 18px;padding:0}"; document.head.appendChild(st); })();
+// ===== Painel ao vivo da equipe (Deco 24/12): só chefia, no topo do Hoje. Quem está em turno, chegada, intervalo, tarefas feitas e pendentes, fechamento. Atualiza a cada 1 min =====
+function desenharPainelVivo(){
+  const box=document.getElementById("hojeConteudo"); if(!box) return; let el=document.getElementById("painelVivo");
+  if(papel!=="editor"||!entrou){ if(el) el.remove(); return; }
+  const hoje=hojeIso(), dHoje=dataDe(hoje); if(iso(segunda(dHoje))!==iso(inicio)){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement("div"); el.id="painelVivo"; el.className="bloco pv-vivo"; box.insertBefore(el,box.firstChild); }
+  else if(el.parentNode!==box||box.firstChild!==el) box.insertBefore(el,box.firstChild);
+  const trab=EQUIPE.filter(p=>{ const c=celDiaAU(p.nome,dHoje); return trabalha(c); });
+  const ks=Object.keys(tarefasSemana||{}).filter(k=>k.split("|")[0]===hoje&&!ehApoio(tarefasSemana[k]));
+  const totF=ks.filter(k=>tarefasFeito[k]).length;
+  let fech=""; try{ const inf=infoDiaFech(hoje), feito=(fechLista||[]).find(f=>f.data===hoje);
+    fech=feito?"✓ Fechamento enviado por "+esc(feito.nome||"")+" às "+horaDe(feito.registrado_em):(inf&&inf.resp?"Fechamento pendente · responsável: "+esc(inf.resp)+(inf.sai?" (sai às "+esc(typeof inf.sai==="number"?hm2(inf.sai):inf.sai)+")":""):(inf&&inf.fechado?"Clube fechado hoje":"")); }catch(e){}
+  const aus=EQUIPE.filter(p=>celDiaAU(p.nome,dHoje)==="AUSENTE").map(p=>p.nome);
+  let h="<div class='pv-cab'><h3>Painel da Equipe <small>ao vivo · "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+"</small></h3>"
+   +"<div class='pv-tot'><span><b>"+trab.length+"</b> em turno</span><span><b>"+(chegadasHoje||[]).length+"</b> chegaram</span><span><b>"+totF+"/"+ks.length+"</b> tarefas</span></div></div>";
+  if(ks.length) h+="<div class='prog'><div style='width:"+Math.round(totF*100/ks.length)+"%'></div></div>";
+  if(aus.length) h+="<div class='pv-aus'>Ausente hoje: "+esc(aus.join(", "))+"</div>";
+  h+=trab.map(p=>{ const c=celDiaAU(p.nome,dHoje), st=(typeof statusPresenca==="function"?statusPresenca(p.nome):null)||{cls:"",txt:""}, iv=(typeof intAberto==="function")?intAberto(p.nome):null;
+    const L=ks.filter(k=>tarefasSemana[k]===p.nome), F=L.filter(k=>tarefasFeito[k]), P=L.filter(k=>!tarefasFeito[k]);
+    const lst=a=>a.map(k=>{ const q=k.split("|"); return esc(nomeLocal(q[1]))+" "+esc(COL_CURTA[q[2]]||q[2]); }).join(", ");
+    return "<div class='pv-p'><div class='pv-p1'><b>"+esc(p.nome)+"</b><span>"+esc(linhaHorario(c))+(c.s?" · "+esc(c.s):"")+"</span></div>"
+      +"<div class='pv-p2'><span class='pv-st "+(st.cls||"")+"'>"+esc(st.txt||"")+"</span>"+(iv?"<span class='pv-iv'>☕ Em intervalo até "+hmDe(iv.fim_previsto)+"</span>":"")+(L.length?"<span class='pv-n'>"+F.length+"/"+L.length+" tarefas</span>":"<span class='pv-n'>sem tarefas</span>")+"</div>"
+      +(P.length?"<small class='pv-falta'>Falta: "+lst(P)+"</small>":"")+(F.length?"<small class='pv-feito'>Feito: "+lst(F)+"</small>":"")+"</div>"; }).join("")||"<p class='pv-vazio'>Ninguém em turno hoje.</p>";
+  if(fech) h+="<div class='pv-fech'>"+fech+"</div>";
+  el.innerHTML=h; }
+const desenhar_PV=desenhar; desenhar=function(){ desenhar_PV.apply(this,arguments); try{ if(aba==="hoje") desenharPainelVivo(); else { const e=document.getElementById("painelVivo"); if(e) e.remove(); } }catch(e){ console.error(e); } };
+let pvEm=0;
+setInterval(async()=>{ if(!entrou||soSalvo||papel!=="editor"||aba!=="hoje"||editando||document.hidden) return; if(Date.now()-pvEm<55000) return; pvEm=Date.now();
+  try{ await Promise.all([carregarTarefas(),carregarExtras(true),carregarIntervalos(true),carregarFechamentos()]); }catch(e){} try{ desenharPainelVivo(); }catch(e){} },15000);
+(function(){ const st=document.createElement("style"); st.textContent=".pv-vivo{border:2px solid #24418f22}.pv-cab h3{margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pv-cab h3 small{font-size:13px;color:#16a34a;font-weight:600}.pv-tot{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:#374151;margin-bottom:6px}.pv-p{padding:8px 0;border-top:1px solid #eef0f5}.pv-p1{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.pv-p1 span{font-size:13px;color:#4b5563}.pv-p2{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:13px}.pv-st{color:#6b7280}.pv-st.ok{color:#15803d}.pv-st.atr{color:#b91c1c}.pv-iv{color:#92400e}.pv-n{margin-left:auto;font-weight:600;color:#24418f}.pv-falta{display:block;color:#b45309;font-size:13px;margin-top:2px}.pv-feito{display:block;color:#15803d;font-size:13px}.pv-fech{margin-top:8px;padding:8px;background:#f3f6fc;border-radius:8px;font-size:13px}.pv-aus{font-size:13px;color:#b91c1c;margin:4px 0}.pv-vazio{font-size:14px;color:#6b7280}"; document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
