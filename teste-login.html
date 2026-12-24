@@ -3781,6 +3781,63 @@ function marcarPresenca(){ if(aba!=="hoje") return; document.querySelectorAll("#
 +".leg-fech{font-size:13px!important;color:#444!important}.semana .seta:disabled{opacity:.35;cursor:default}"
 +".chg.pres{display:inline-block;font-size:13px;border-radius:8px;padding:2px 8px;background:#eef2fa;color:#24418f}.chg.pres.ok{background:#e9f7ee;color:#1a7f45}.chg.pres.atr{background:#fdecec;color:#b3261e;font-weight:700}";
  document.head.appendChild(st); })();
+// ===== Auditoria Bloco 3 (24/12): Tarefas e Minha mais simples =====
+function euTarefas(){ return quemSouEu()||(papel!=="editor"?(localStorage.getItem("escalaAP_quem")||""):""); }
+function ehMinha(v,eu){ return !!eu&&!!v&&(v===eu||respDe(v)===eu); }
+function minhasHojeK(eu){ const d=hojeBelem(); return Object.keys(tarefasSemana).filter(k=>k.startsWith(d+"|")&&ehMinha(tarefasSemana[k],eu)).sort(); }
+// Item 7: "Minhas tarefas de hoje" no topo da aba Tarefas
+function desenharMinhasHojeTar(){ const sec=document.getElementById("vTarefas"); if(!sec) return; let bx=document.getElementById("tarMinhas");
+  const eu=euTarefas(); if(!eu){ if(bx) bx.remove(); return; }
+  if(!bx){ const rs=document.getElementById("relatorioSemana"); rs.insertAdjacentHTML("beforebegin","<div id='tarMinhas' class='bloco tm-box'></div>"); bx=document.getElementById("tarMinhas"); }
+  const d=hojeBelem(), ks=minhasHojeK(eu), c=celDiaAU(eu,new Date(d+"T12:00:00")), folga=!c||typeof c!=="object"||!c.h;
+  let h="<h3>Minhas tarefas de hoje · "+dmBR(d)+"</h3>";
+  if(!ks.length) h+="<div class='tm-vazio'>"+(folga?"🌴 Hoje é sua folga. Você não tem tarefas.":"Você não tem tarefas hoje. Se achar que falta alguma, fale com a coordenação.")+"</div>";
+  else { const feitas=ks.filter(k=>tarefasFeito[k]).length; h+="<div class='tm-instr'>Ao terminar cada uma, toque em <b>✓ Feito</b>. "+feitas+" de "+ks.length+" feitas.</div>";
+    h+=ks.map(k=>{ const q=k.split("|"), f=!!tarefasFeito[k], v=tarefasSemana[k], ap=ehApoio(v), pm=!f&&!ap&&podeMarcar(k);
+      return "<div class='tm-lin"+(f?" ok":"")+"'><div><b>"+esc(nomeLocal(q[1]))+"</b> · "+esc(NOME_COL[q[2]]||q[2])+(v!==eu?" <small>("+esc(v)+")</small>":"")+"</div>"+(f?"<span class='tm-st ok'>✓ Feito</span>":pm?"<button class='btn cheio tm-bt' onclick=\"marcarFeito('"+k.replace(/'/g,"\\'")+"')\">✓ Feito</button>":"<span class='tm-st'>"+(chegouHoje(eu)?"Ainda não liberado":"Toque em Cheguei primeiro")+"</span>")+"</div>"; }).join(""); }
+  h+="<div class='tm-dica'>Abaixo está a divisão da equipe inteira.</div>"; bx.innerHTML=h; }
+// Item 9: filtro "Só as minhas", busca e grupos que abrem e fecham
+let tarFiltro=localStorage.getItem("escalaAP_tarFiltro")||"todas", tarBusca="";
+function textoCard(cd){ let t=(cd.querySelector(".tc-cab")||{}).textContent||""; cd.querySelectorAll(".tc-lin").forEach(l=>{ const s=l.querySelector("select"); t+=" "+(s?(s.options[s.selectedIndex]||{}).text||"":l.textContent); }); return t.toLowerCase(); }
+function linhaMinha(l,eu){ const s=l.querySelector("select"); const t=s?((s.options[s.selectedIndex]||{}).text||""):l.textContent; return !!eu&&t.indexOf(eu)>=0; }
+function aplicarFiltroTar(){ const ct=document.getElementById("cardsTar"); if(!ct) return; const eu=euTarefas(), q=tarBusca.trim().toLowerCase(); let vis=0;
+  ct.querySelectorAll(".tar-card").forEach(cd=>{ let ok=true; const lins=[...cd.querySelectorAll(".tc-lin")];
+    lins.forEach(l=>{ l.style.display=(tarFiltro==="minhas"&&eu&&!linhaMinha(l,eu))?"none":""; });
+    if(tarFiltro==="minhas"&&eu&&!lins.some(l=>linhaMinha(l,eu))) ok=false;
+    if(q&&textoCard(cd).indexOf(q)<0) ok=false; cd.style.display=ok?"":"none"; if(ok) vis++; });
+  let nada=document.getElementById("tarNada"); if(!vis&&(q||tarFiltro==="minhas")){ if(!nada){ ct.insertAdjacentHTML("beforeend","<div id='tarNada' class='tm-vazio'></div>"); nada=document.getElementById("tarNada"); } nada.textContent=q?"Nada encontrado para \""+tarBusca+"\" neste dia.":"Você não tem tarefas neste dia."; } else if(nada) nada.remove();
+  document.querySelectorAll("#tarFiltro button").forEach(b=>b.classList.toggle("ativo",b.dataset.f===tarFiltro)); }
+function desenharFiltroTar(){ const ct=document.getElementById("cardsTar"); if(!ct) return; let fb=document.getElementById("tarFiltro");
+  if(!fb){ ct.insertAdjacentHTML("beforebegin","<div id='tarFiltro' class='tar-filtro'><div class='tf-bts'>"+(euTarefas()?"<button data-f='minhas' onclick=\"tarFiltro='minhas';localStorage.setItem('escalaAP_tarFiltro','minhas');aplicarFiltroTar()\">Só as minhas</button>":"")+"<button data-f='todas' onclick=\"tarFiltro='todas';localStorage.setItem('escalaAP_tarFiltro','todas');aplicarFiltroTar()\">Equipe toda</button></div><label class='tf-busca'><span class='sr'>Buscar pessoa ou área</span><input type='search' id='tarBuscaIn' placeholder='Buscar pessoa ou área (ex.: Rayssa, Padaria)' oninput='tarBusca=this.value;aplicarFiltroTar()'></label><button class='lnk tf-rec' onclick='recolherTodos()'>Fechar/abrir todos os grupos</button></div>"); }
+  if(!euTarefas()&&tarFiltro==="minhas") tarFiltro="todas"; aplicarFiltroTar(); }
+function recolherTodos(){ const cs=[...document.querySelectorAll("#cardsTar .tar-card")]; const fechar=cs.some(c=>!c.classList.contains("recolhido")); cs.forEach(c=>c.classList.toggle("recolhido",fechar)); }
+document.addEventListener("click",e=>{ const cab=e.target.closest&&e.target.closest("#cardsTar .tc-cab"); if(!cab||e.target.closest("select,button,input,a")) return; cab.parentNode.classList.toggle("recolhido"); });
+// Item 10: sem "a definir" repetido (fica escondido até o horário ser definido)
+function semADefinir(root){ (root||document).querySelectorAll(".tc-hor").forEach(h=>{ let t=h.textContent, n=t.replace(/ · horário das medições: a definir/g,"").replace(/Horário a definir · /g,"").replace(/ · fim a definir/g,"").replace(/ · amostra a definir/g,"").replace(/^horário das medições: a definir$/,""); if(n!==t){ h.textContent=n; if(!n.trim()) h.style.display="none"; } }); }
+const desenharTarefas_AB3=desenharTarefas; desenharTarefas=function(){ const r=desenharTarefas_AB3.apply(this,arguments); const pos=()=>{ try{ if(aba!=="tarefas") return; desenharMinhasHojeTar(); desenharFiltroTar(); semADefinir(document.getElementById("vTarefas")); }catch(e){ console.error(e); } }; if(r&&r.then) return r.then(x=>{ pos(); return x; }); pos(); return r; };
+// Item 8: Minha só com escala e tarefas; o resto em "Relatórios, WhatsApp e agenda"
+function arrumarMinha(){ const sec=document.getElementById("vMinha"); if(!sec) return; let ex=document.getElementById("minhaExtra");
+  if(!ex){ const tr=document.getElementById("trocasMinha"); const alvo=tr||sec.lastElementChild; alvo.insertAdjacentHTML("afterend","<details id='minhaExtra' class='bloco minha-extra'><summary>📂 Relatórios, WhatsApp e agenda</summary><div id='minhaExtraC'></div></details>"); ex=document.getElementById("minhaExtra"); }
+  const c=document.getElementById("minhaExtraC"), hb=document.getElementById("histBox"), ac=sec.querySelector(":scope > .acoes"); if(hb&&hb.parentNode!==c) c.appendChild(hb); if(ac) c.appendChild(ac); }
+// Itens 9: atalhos no Hoje
+function desenharAtalhosHoje(){ const ho=document.getElementById("hojeConteudo"); if(!ho) return; let at=document.getElementById("atalhosHoje"); const eu=quemSouEu();
+  if(!at){ document.getElementById("cardTurno").insertAdjacentHTML("afterend","<div id='atalhosHoje' class='atalhos'></div>"); at=document.getElementById("atalhosHoje"); }
+  const cb=document.getElementById("chegBox"), temCheg=cb&&cb.querySelector("button")&&!chegouHoje(eu); const ks=eu?minhasHojeK(eu):[], pend=ks.filter(k=>!tarefasFeito[k]).length;
+  at.innerHTML=(temCheg?"<button class='at-bt' onclick=\"document.getElementById('chegBox').scrollIntoView({behavior:'smooth',block:'center'})\">📍 Cheguei</button>":"")
+   +"<button class='at-bt' onclick=\"verAba('tarefas');setTimeout(()=>{ const t=document.getElementById('tarMinhas'); if(t) t.scrollIntoView({block:'start'}); },200)\">✓ Minhas tarefas"+(pend?" <span class='at-n'>"+pend+"</span>":"")+"</button>"
+   +"<button class='at-bt' onclick=\"verAba('fechamento')\">🔒 Fechamento</button>"; }
+const desenhar_AB3=desenhar; desenhar=function(){ const r=desenhar_AB3.apply(this,arguments); try{ if(aba==="minha") arrumarMinha(); if(aba==="hoje") desenharAtalhosHoje(); if(aba==="tarefas"){ desenharMinhasHojeTar(); desenharFiltroTar(); semADefinir(document.getElementById("vTarefas")); } }catch(e){ console.error(e); } return r; };
+const verAba_AB3=verAba; verAba=function(v){ const r=verAba_AB3.apply(this,arguments); try{ if(v==="minha") arrumarMinha(); if(v==="hoje") desenharAtalhosHoje(); if(v==="tarefas"){ desenharMinhasHojeTar(); desenharFiltroTar(); semADefinir(document.getElementById("vTarefas")); } }catch(e){ console.error(e); } return r; };
+const marcarFeito_AB3=marcarFeito; marcarFeito=async function(){ const r=await marcarFeito_AB3.apply(this,arguments); try{ desenharMinhasHojeTar(); }catch(e){} return r; };
+(function(){ const st=document.createElement("style"); st.textContent=
+ ".tm-box h3{margin:0 0 6px}.tm-instr,.tm-dica{font-size:14px;color:#444;margin:4px 0 8px}.tm-dica{margin:10px 0 0;color:#5a6275}.tm-vazio{font-size:15px;padding:10px 0;color:#333}"
++".tm-lin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--linha);font-size:15px}.tm-lin.ok b{color:#1a7f45}.tm-bt{min-height:44px;padding:0 14px;white-space:nowrap}.tm-st{font-size:13px;color:#5a6275;text-align:right}.tm-st.ok{color:#1a7f45;font-weight:700}"
++".tar-filtro{margin:10px 0}.tf-bts{display:flex;gap:8px;margin-bottom:8px}.tf-bts button{flex:1;min-height:44px;border:1px solid #24418f;background:#fff;color:#24418f;border-radius:22px;font:inherit;font-weight:700}.tf-bts button.ativo{background:#24418f;color:#fff}"
++".tf-busca input{width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--linha);border-radius:12px;padding:0 12px;font:inherit;font-size:15px}.sr{position:absolute;left:-9999px}.tf-rec{min-height:44px;font-size:14px}"
++".tar-card .tc-cab{cursor:pointer}.tar-card .tc-cab::after{content:'▾';margin-left:6px;color:#24418f}.tar-card.recolhido .tc-cab::after{content:'▸'}.tar-card.recolhido .tc-lin,.tar-card.recolhido .tc-hor{display:none!important}"
++".minha-extra summary{font-weight:700;color:#24418f;min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px}.minha-extra .acoes{margin-top:8px}"
++".atalhos{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.at-bt{flex:1;min-width:30%;min-height:44px;border:1px solid var(--linha);background:#fff;border-radius:14px;font:inherit;font-size:14px;font-weight:700;color:#24418f}.at-n{display:inline-block;background:#ba272d;color:#fff;border-radius:10px;padding:0 7px;font-size:13px;margin-left:4px}";
+ document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
