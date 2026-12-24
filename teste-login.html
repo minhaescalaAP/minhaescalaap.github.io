@@ -445,7 +445,7 @@
   <div class="semana"><button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button><b id="titSemana2"></b><button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button></div>
   <div class="lista-minha" id="listaMinha"></div>
   <div id="minhasTarefas"></div>
-  <div class="acoes"><button class="btn zap" onclick="zap('minha')">Enviar no WhatsApp</button><button class="btn linha" onclick="baixarAgenda()">📅 Pôr na agenda do celular</button><button class="btn linha" onclick="pedirTroca()">🔁 Pedir troca</button></div>
+  <div class="acoes"><button class="btn zap" onclick="zap('minha')">Enviar no WhatsApp</button><button class="btn linha" onclick="baixarAgenda()">📅 Pôr na agenda do celular</button></div>
 </section>
 <section id="vSemana">
   <h2>Escala dos Nutricionistas – 5x2</h2>
@@ -2606,7 +2606,7 @@ function cartaoTroca(t,modo){
   if(t.decidido_em&&t.estado!=="cancelada") reg+=" · "+(t.estado==="aprovada"?"Aprovada":"Recusada")+" por "+esc(nomeDe(t.decidido_por))+" em "+quando(t.decidido_em);
   if(t.estado==="cancelada") reg+=" · Cancelada em "+quando(t.decidido_em);
   h+="<div class='tr-reg'>"+reg+(t.obs?" · Obs.: "+esc(t.obs):"")+"</div><div class='tr-bt'>";
-  if(souCol&&t.estado==="colega") h+="<button class='btn linha' onclick='responderTroca("+t.id+",false)'>Recusar</button><button class='btn cheio' onclick='responderTroca("+t.id+",true)'>Aceitar</button>";
+  if(false&&souCol&&t.estado==="colega") h+="<button class='btn linha' onclick='responderTroca("+t.id+",false)'>Recusar</button><button class='btn cheio' onclick='responderTroca("+t.id+",true)'>Aceitar</button>";
   if(souPed&&(t.estado==="colega"||t.estado==="chefia")) h+="<button class='btn linha' onclick='cancelarTroca("+t.id+")'>Desistir do pedido</button>";
   if(papel==="editor"&&!souPed&&(t.estado==="colega"||t.estado==="chefia")){
     if(t.estado==="colega") h+="<div class='tr-aviso'>"+esc(t.colega)+" ainda não respondeu no app. Só aprove se ela já concordou.</div>";
@@ -2617,7 +2617,7 @@ function cartaoTroca(t,modo){
 function desenharTrocas(){
   const eu=meuNomeEscala(), abertas=t=>t.estado==="colega"||t.estado==="chefia";
   // Hoje: só o que precisa de uma ação minha
-  const acao=trocasLista.filter(t=>abertas(t)&&((t.colega===eu&&t.estado==="colega")||(papel==="editor"&&t.pedinte!==eu)));
+  const acao=trocasLista.filter(t=>abertas(t)&&((papel==="editor"&&t.pedinte!==eu)));
   let h=document.getElementById("trocasHoje"); const vh=document.getElementById("vHoje");
   if(vh&&!h){ const ct=document.getElementById("cardTurno"); (ct||vh.firstElementChild).insertAdjacentHTML("afterend","<div id='trocasHoje'></div>"); h=document.getElementById("trocasHoje"); }
   if(h) h.innerHTML=acao.length?"<div class='tr-box'><div class='tr-tit'>🔁 Troca esperando você ("+acao.length+")</div>"+acao.map(t=>cartaoTroca(t)).join("")+"</div>":"";
@@ -2934,7 +2934,7 @@ function podeMarcar(k){ const q=k.split("|"), quem=localStorage.getItem("escalaA
 async function marcarFeito(k){ if(!podeMarcar(k)) return; const q=k.split("|"), on=!tarefasFeito[k], st=document.getElementById("tarStatus");
   if(navigator.onLine===false||soSalvo){ if(st) st.textContent="Precisa de internet para marcar como feita."; return; }
   if(!on&&!confirm("Desmarcar "+nomeLocal(q[1])+" – "+NOME_COL[q[2]]+" como feita?")) return;
-  const em=new Date().toISOString(); const r=await sb.from("tarefas").update({feito_em:on?em:null,feito_por:on?meuEmail:null}).match({dia:q[0],local:q[1],coluna:q[2]});
+  const em=new Date().toISOString(); const r0=await sb.rpc("tarefa_marcar_feito",{p_dia:q[0],p_local:q[1],p_coluna:q[2],p_feito:on}); const r=(r0.error||r0.data!=="ok")?{error:r0.error||r0.data}:{};
   if(r&&r.error){ if(st) st.textContent="Não consegui salvar. Confira a internet e tente de novo."; return; }
   if(on) tarefasFeito[k]={em:em,por:meuEmail}; else delete tarefasFeito[k];
   localStorage.setItem("escalaAP_tarFeito_"+iso(inicio),JSON.stringify(tarefasFeito));
@@ -2980,7 +2980,8 @@ const AJUDA_B6=[
  ["Folgas","DSR é a folga da semana (2 por pessoa). Folga de feriado em dia comum aparece como Folga compensatória."],
  ["Em turno hoje","a aba Hoje mostra quem está em turno pela escala e, separado, quem está em evento externo."],
  ["Ciente","quando a escala da semana muda, aparece o botão Ciente. Em Configurações a coordenação vê quem já deu, quem falta e as semanas anteriores (setas)."],
- ["Troca de turno","em Minha, toque em Pedir troca. A colega aceita ou recusa e a coordenação aprova. Só depois disso a escala muda sozinha."],
+ ["Troca de turno","só a coordenação muda o turno, no Editar. A equipe não pede troca de turno pelo app."],
+ ["Troca de tarefa","no quadro de Tarefas, toque em 🔁 numa tarefa sua e escolha a colega. Ela aceita ou recusa, e a coordenação aprova. Só depois disso a tarefa muda. Quem pode trocar: Luiz, Rayssa, Hemilly e Danilo (quando não está no refeitório)."],
  ["Eventos","cada evento tem dia, início, fim, local e responsável, e mostra se está acontecendo agora ou se já encerrou."],
  ["Tarefas","cada área mostra o horário em que abre no dia. Ao escolher alguém, aparece o turno da pessoa; quem está de folga ou em evento não pode ser escolhido. Trocar ou tirar pede confirmação e tem Desfazer. Quem faz a tarefa toca no ✓ quando termina e a barra mostra o progresso. A divisão automática a coordenação confere e autoriza."],
  ["Fechamento","foto dos termômetros e vídeo da porta trancada. Todos recebem o aviso."],
@@ -3145,6 +3146,92 @@ alternarEdicao=function(){
   desenhar();
   av.textContent="Publicado e registrado no Histórico. A equipe vai ver o aviso para dar ciente."+(t?(auto?" Aviso enviado no WhatsApp.":" Envie a mensagem que abriu no WhatsApp."):"");
 };
+// ===== Troca de TAREFA (24/12, Deco): nutricionista só vê o quadro, marca ✓ nas suas e pede troca; colega aceita; chefia aprova =====
+const PODE_TROCAR_TAR=["Luiz","Rayssa","Hemilly","Danilo"];
+let trocasTar=[], trocasTarEm=0;
+const ESTADO_TT={colega:"Esperando a colega",chefia:"Esperando a coordenação",aprovada:"Aprovada",recusada:"Recusada",cancelada:"Cancelada"};
+const ERROS_TT={sem_permissao:"Você não tem permissão para isso.",fora_da_escala:"Só quem está na escala pode pedir troca.",dia_passado:"Esse dia já passou.",colega_errada:"Escolha a colega.",nao_e_sua:"Essa tarefa não é sua.",colega_fora:"Essa colega não entra na divisão nesse dia.",ja_pedida:"Já existe um pedido aberto para essa tarefa.",nao_achou:"Pedido não encontrado.",ja_respondida:"Esse pedido já foi respondido.",falta_colega:"A colega ainda não aceitou.",mudou:"A tarefa já tinha mudado. Pedido encerrado."};
+function eNutri(){ return papel!=="editor"; }
+function diaIdx(dia){ const p=dia.split("-").map(Number); return idxDia(new Date(p[0],p[1]-1,p[2],12)); }
+function podePedirTar(k){ const q=k.split("|"), eu=meuNomeEscala(); return eNutri()&&!!eu&&tarefasSemana[k]===eu&&PODE_TROCAR_TAR.indexOf(eu)>=0&&q[0]>=iso(new Date())&&!semanaPassada(inicio)&&entraDivisao(eu,diaIdx(q[0])); }
+function trocaAbertaTar(k){ const q=k.split("|"); return trocasTar.find(t=>t.dia===q[0]&&t.local===q[1]&&t.coluna===q[2]&&(t.estado==="colega"||t.estado==="chefia")); }
+async function carregarTrocasTar(forcar){
+  if(!entrou||soSalvo||!sb) return; if(!forcar&&Date.now()-trocasTarEm<30000) return; trocasTarEm=Date.now();
+  const r=await sb.from("trocas_tarefa").select("*").order("id",{ascending:false}).limit(60);
+  if(!r.error){ trocasTar=r.data||[]; desenharTrocasTar(); }
+}
+function dataCurta(d){ const p=d.split("-"); return SIG[diaIdx(d)]+" "+p[2]+"/"+p[1]; }
+function cartaoTrocaTar(t){
+  const eu=meuNomeEscala(), q=x=>x?new Date(x).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  let h="<div class='tr-card tr-"+t.estado+"'><div class='tr-cab'><b>🔁 "+esc(t.pedinte)+" → "+esc(t.colega)+"</b><span class='tr-est'>"+ESTADO_TT[t.estado]+"</span></div>"
+   +"<div class='tr-dia'><b>"+dataCurta(t.dia)+"</b> · "+esc(nomeLocal(t.local))+" – "+esc(NOME_COL[t.coluna]||t.coluna)+"</div>";
+  let reg="Pedido em "+q(t.criado_em); if(t.colega_resp_em) reg+=" · "+esc(t.colega)+(t.estado==="recusada"&&!t.decidido_em?" recusou":" aceitou")+" em "+q(t.colega_resp_em);
+  if(t.decidido_em&&t.estado!=="cancelada") reg+=" · "+(t.estado==="aprovada"?"Aprovada":"Recusada")+" por "+esc(nomeDe(t.decidido_por))+" em "+q(t.decidido_em);
+  if(t.estado==="cancelada") reg+=" · Cancelada em "+q(t.decidido_em);
+  h+="<div class='tr-reg'>"+reg+(t.obs?" · Obs.: "+esc(t.obs):"")+"</div><div class='tr-bt'>";
+  if(t.colega===eu&&t.estado==="colega") h+="<button class='btn linha' onclick='responderTrocaTar("+t.id+",false)'>Recusar</button><button class='btn cheio' onclick='responderTrocaTar("+t.id+",true)'>Aceitar</button>";
+  if(t.pedinte===eu&&(t.estado==="colega"||t.estado==="chefia")) h+="<button class='btn linha' onclick='cancelarTrocaTar("+t.id+")'>Desistir do pedido</button>";
+  if(papel==="editor"&&t.estado==="chefia") h+="<button class='btn linha' onclick='decidirTrocaTar("+t.id+",false)'>Recusar</button><button class='btn cheio' onclick='decidirTrocaTar("+t.id+",true)'>Aprovar e mudar a tarefa</button>";
+  if(papel==="editor"&&t.estado==="colega") h+="<div class='tr-aviso'>"+esc(t.colega)+" ainda precisa aceitar. Depois disso você aprova aqui.</div>";
+  return h+"</div></div>";
+}
+function desenharTrocasTar(){
+  const eu=meuNomeEscala(), aberta=t=>t.estado==="colega"||t.estado==="chefia";
+  const acao=trocasTar.filter(t=>(t.colega===eu&&t.estado==="colega")||(papel==="editor"&&t.estado==="chefia"));
+  let h=document.getElementById("trocasTarHoje"); const vh=document.getElementById("vHoje");
+  if(vh&&!h){ const ct=document.getElementById("trocasHoje")||document.getElementById("cardTurno"); (ct||vh.firstElementChild).insertAdjacentHTML("afterend","<div id='trocasTarHoje'></div>"); h=document.getElementById("trocasTarHoje"); }
+  if(h) h.innerHTML=acao.length?"<div class='tr-box'><div class='tr-tit'>🔁 Troca de tarefa esperando você ("+acao.length+")</div>"+acao.map(cartaoTrocaTar).join("")+"</div>":"";
+  let m=document.getElementById("trocasTarTar"); const ct=document.getElementById("cardsTar");
+  if(ct&&!m){ ct.insertAdjacentHTML("beforebegin","<div id='trocasTarTar'></div>"); m=document.getElementById("trocasTarTar"); }
+  const lista=trocasTar.filter(t=>aberta(t)||((t.pedinte===eu||t.colega===eu)&&Date.now()-new Date(t.decidido_em||t.colega_resp_em||t.criado_em).getTime()<3*864e5)).slice(0,10);
+  if(m) m.innerHTML=lista.length?"<div class='tr-box'><div class='tr-tit'>🔁 Trocas de tarefa</div>"+lista.map(cartaoTrocaTar).join("")+"</div>":"";
+}
+async function rpcTar(nome,args,ok){
+  if(!entrou||soSalvo||navigator.onLine===false){ mostrarToast("Sem internet agora. Tente de novo quando tiver sinal."); return null; }
+  const r=await sb.rpc(nome,args); const v=r.error?"erro":String(r.data||"");
+  if(v==="ok"||v.indexOf("ok:")===0){ if(ok) mostrarToast(ok); await carregarTrocasTar(true); return v; }
+  mostrarToast(ERROS_TT[v]||("Não deu certo ("+(r.error&&r.error.message||v)+").")); return null;
+}
+async function responderTrocaTar(id,aceita){ if(!aceita&&!confirm("Recusar esse pedido de troca de tarefa?")) return; await rpcTar("tarefa_troca_responder",{p_id:id,p_aceita:aceita},aceita?"Você aceitou. Agora a coordenação aprova.":"Você recusou o pedido."); }
+async function cancelarTrocaTar(id){ if(!confirm("Desistir desse pedido?")) return; await rpcTar("tarefa_troca_cancelar",{p_id:id},"Pedido cancelado."); }
+async function decidirTrocaTar(id,aprova){ const t=trocasTar.find(x=>x.id===id); if(!t) return; let obs=null;
+  if(aprova){ if(!confirm("Aprovar: "+nomeLocal(t.local)+" – "+(NOME_COL[t.coluna]||t.coluna)+" ("+dataCurta(t.dia)+") passa de "+t.pedinte+" para "+t.colega+"? Fica no Histórico.")) return; }
+  else { obs=prompt("Recusar a troca. Quer deixar um motivo? (opcional)",""); if(obs===null) return; }
+  const v=await rpcTar("tarefa_troca_decidir",{p_id:id,p_aprova:aprova,p_obs:obs},aprova?"Troca aprovada ✓ A tarefa já mudou.":"Troca recusada.");
+  if(v&&aprova){ await carregarTarefas(); desenharTarefas(); desenharMinhasTarefas(); } }
+function pedirTrocaTar(k){
+  const q=k.split("|"), eu=meuNomeEscala(), i=diaIdx(q[0]), s=carregar(inicio);
+  const ops=PODE_TROCAR_TAR.filter(n=>n!==eu).map(n=>{ const c=(s.pessoas[n]||[])[i], ok=entraDivisao(n,i)&&trabalha(c); return "<option value='"+n+"'"+(ok?"":" disabled")+">"+n+(ok?"":(c&&/REFEIT/i.test(c.s||"")?" (refeitório)":" (não trabalha)"))+"</option>"; }).join("");
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Pedir troca de tarefa'><div class='zm-caixa'><div class='zm-top'><b>🔁 Pedir troca de tarefa</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
+   +"<div class='zm-dica'><b>"+dataCurta(q[0])+"</b> · "+esc(nomeLocal(q[1]))+" – "+esc(NOME_COL[q[2]]||q[2])+"</div>"
+   +"<label class='zm-l'>Passar para quem?<select id='ttCom'><option value=''>Escolher…</option>"+ops+"</select></label>"
+   +"<div class='zm-dica'>Caminho: a colega aceita no app → a coordenação aprova → a tarefa muda.</div>"
+   +"<div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove()\">Cancelar</button><button class='btn cheio' id='ttEnviar' onclick=\"enviarTrocaTar('"+k+"')\">Enviar pedido</button></div></div></div>");
+}
+async function enviarTrocaTar(k){ const com=document.getElementById("ttCom").value; if(!com){ mostrarToast("Escolha a colega."); return; }
+  const q=k.split("|"), b=document.getElementById("ttEnviar"); b.disabled=true;
+  const v=await rpcTar("tarefa_troca_pedir",{p_dia:q[0],p_local:q[1],p_coluna:q[2],p_colega:com},"Pedido enviado ✓ "+com+" recebe o aviso para responder.");
+  if(v){ document.getElementById("zapModal").remove(); desenharTarefas(); } else b.disabled=false; }
+// quadro só leitura para nutricionista + botão 🔁 nas próprias tarefas
+function arrumarTarNutri(){
+  if(aba!=="tarefas"||!eNutri()) return;
+  document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ const o=sel.options[sel.selectedIndex]; const n=o&&o.value!==""?(o.getAttribute("value")||o.text).split(" (")[0]:""; const b=document.createElement("b"); b.textContent=n||"—"; sel.replaceWith(b); });
+  const st=document.getElementById("tarStatus"); if(st&&st.textContent.indexOf("🔒")!==0) st.textContent="Quem divide é a coordenação. Toque em ✓ quando terminar a sua tarefa, ou em 🔁 para pedir troca.";
+  const dia=diaTarIso();
+  document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return;
+    cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const k=dia+"|"+l+"|"+COLUNAS[j]; if(lin.querySelector(".tt-bt,.tt-pend")) return;
+      const ab=trocaAbertaTar(k); if(ab){ lin.insertAdjacentHTML("beforeend","<span class='tt-pend' title='Troca pedida'>🔁 "+esc(ab.colega)+"?</span>"); return; }
+      if(podePedirTar(k)) lin.insertAdjacentHTML("beforeend","<button class='tt-bt' onclick=\"pedirTrocaTar('"+k+"')\" aria-label='Pedir troca desta tarefa'>🔁</button>"); }); });
+  const da=document.getElementById("divAuto"); if(da) da.style.display="none";
+}
+const desenharTarefas_TT=desenharTarefas;
+desenharTarefas=function(){ const r=desenharTarefas_TT.apply(this,arguments); try{ arrumarTarNutri(); desenharTrocasTar(); carregarTrocasTar(false); }catch(e){ console.error(e); } return r; };
+const desenharCardsTarefas_TT=desenharCardsTarefas;
+desenharCardsTarefas=function(){ const r=desenharCardsTarefas_TT.apply(this,arguments); try{ arrumarTarNutri(); }catch(e){ console.error(e); } return r; };
+salvarTarefa=(function(f){ return async function(){ if(eNutri()){ mostrarToast("Só a coordenação muda o quadro. Use 🔁 para pedir troca."); desenharTarefas(); return; } return f.apply(this,arguments); }; })(salvarTarefa);
+const desenhar_TT=desenhar; desenhar=function(){ desenhar_TT(); if(entrou&&!soSalvo){ try{ desenharTrocasTar(); }catch(e){} carregarTrocasTar(false); } };
+(function(){ const st=document.createElement("style"); st.textContent=".tt-bt{min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid #b8c6ea;background:#fff;font-size:18px;margin-left:6px;cursor:pointer}.tt-pend{font-size:13px;color:#8a5a00;margin-left:6px;font-weight:700}"; document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
