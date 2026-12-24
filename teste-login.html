@@ -2922,6 +2922,67 @@ desenharMinhasTarefas=function(){ desenharMinhasTarefas_B5(); const el=document.
  +"button.feito{min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid #b8c6ea;background:#fff;color:#9aa7c4;font-size:20px;font-weight:800;margin-left:6px;cursor:pointer}button.feito.ok{background:#2e7d4f;border-color:#2e7d4f;color:#fff}"
  +"span.feito.ok{color:#2e7d4f;font-weight:800;margin-left:6px}.feito-txt{color:#2e7d4f}";
  document.head.appendChild(st); })();
+// ===== Bloco 6 (24/12): sino zera ao abrir, Ajuda atualizada, senha da equipe separada, acessibilidade =====
+// 16. sino: o "falta o seu ciente" conta só até você abrir o sino (o aviso amarelo do Hoje continua até dar ciente)
+function sinoCienteChave(){ const k=iso(segunda(new Date())); return k+"|"+(localStorage.getItem("escalaAP_upd_"+k)||""); }
+const sinoNaoLidos_B6=sinoNaoLidos;
+sinoNaoLidos=function(){ const n=sinoNaoLidos_B6(); return (sinoPendCiente()&&localStorage.getItem("escalaAP_sinoCiente")===sinoCienteChave())?n-1:n; };
+const abrirSino_B6=abrirSino;
+abrirSino=function(){ abrirSino_B6(); if(document.getElementById("sinoPainel")&&sinoPendCiente()) localStorage.setItem("escalaAP_sinoCiente",sinoCienteChave()); atualizarSinoNum(); };
+// 17 e 21. Ajuda alinhada com o que o site faz hoje
+const AJUDA_B6=[
+ ["Horário","entrada – intervalo (1h) – saída, pela tabela de batidas do clube. A saída é calculada sozinha. Turno fora do padrão aparece com ⚠ e o motivo (por exemplo, sem intervalo)."],
+ ["Dias especiais","têm um selo amarelo igual em todas as abas e no WhatsApp: 24/12 até 15h, 25/12 e 01/01 sem serviço, 31/12 a partir das 19h. Em dia sem serviço não há tarefas e a folga não conta como DSR."],
+ ["Folgas","DSR é a folga da semana (2 por pessoa). Folga de feriado em dia comum aparece como Folga compensatória."],
+ ["Em turno hoje","a aba Hoje mostra quem está em turno pela escala e, separado, quem está em evento externo."],
+ ["Ciente","quando a escala da semana muda, aparece o botão Ciente. Em Configurações a coordenação vê quem já deu, quem falta e as semanas anteriores (setas)."],
+ ["Troca de turno","em Minha, toque em Pedir troca. A colega aceita ou recusa e a coordenação aprova. Só depois disso a escala muda sozinha."],
+ ["Eventos","cada evento tem dia, início, fim, local e responsável, e mostra se está acontecendo agora ou se já encerrou."],
+ ["Tarefas","cada área mostra o horário em que abre no dia. Ao escolher alguém, aparece o turno da pessoa; quem está de folga ou em evento não pode ser escolhido. Trocar ou tirar pede confirmação e tem Desfazer. Quem faz a tarefa toca no ✓ quando termina e a barra mostra o progresso. A divisão automática a coordenação confere e autoriza."],
+ ["Fechamento","foto dos termômetros e vídeo da porta trancada. Todos recebem o aviso."],
+ ["Agenda e WhatsApp","em Minha dá para pôr os turnos na agenda do celular e mandar a escala no WhatsApp. A agenda é uma cópia: se a escala mudar, ponha de novo."],
+ ["Imprimir","Configurações › Imprimir Escala: escolha 1 ou 2 semanas, PDF ou papel."],
+ ["Assistente da escala","só para a coordenação: toque em Editar e use a caixa Assistente da escala no topo. Escreva do jeito que fala (ex.: troca a folga da Rayssa de terça para quinta), confira o antes e depois e confirme."],
+ ["Senha","Trocar Minha Senha muda só a sua (pede a senha atual). Se alguém da equipe esqueceu, a coordenação usa Liberar Senha da Equipe e passa o código de 6 números."],
+ ["Primeiro acesso","e-mail, uma senha nova (8 ou mais) e o código de 6 números que a coordenação passa."]
+];
+function arrumarAjudaB6(){ const d=[...document.querySelectorAll("details.como")].find(x=>/Primeiro acesso/.test(x.textContent)); if(!d||d.dataset.b6) return; d.dataset.b6="1";
+  const ps=[...d.querySelectorAll("p")], manter=ps.filter(p=>/No iPhone|No Android|não chegou|Sem internet|Avisos no celular/.test(p.textContent));
+  ps.forEach(p=>{ if(!manter.includes(p)) p.remove(); });
+  const html=AJUDA_B6.map(x=>"<p><b>"+x[0]+":</b> "+esc(x[1])+"</p>").join(""); if(manter[0]) manter[0].insertAdjacentHTML("beforebegin",html); else d.insertAdjacentHTML("beforeend",html); }
+// 19. senha: "Trocar Minha Senha" é só a própria; liberar para a equipe virou um item separado
+const abrirSenha_B6=abrirSenha;
+abrirSenha=function(primeira){ abrirSenha_B6(primeira); const lb=document.getElementById("liberarBox"), cs=document.getElementById("caixaSenha"); if(lb&&cs&&!cs.contains(lb)) cs.querySelector(".login-caixa").appendChild(lb); if(lb) lb.style.display="none"; };
+function abrirLiberar(){ if(papel!=="editor") return; let cx=document.getElementById("caixaLiberar");
+  if(!cx){ document.body.insertAdjacentHTML("beforeend","<div id='caixaLiberar' class='caixa-senha' style='display:none'><div class='login-caixa'><h2>Liberar senha da equipe</h2><p>Para quem esqueceu a senha ou ainda vai fazer o primeiro acesso. Nutricionista recebe um código de 6 números; coordenação cria a senha pelo link do e-mail.</p><div id='liberarLugar'></div><button class='link-senha' onclick=\"document.getElementById('caixaLiberar').style.display='none'\">Fechar</button></div></div>"); cx=document.getElementById("caixaLiberar"); }
+  const lb=document.getElementById("liberarBox"); document.getElementById("liberarLugar").appendChild(lb); lb.style.display="block"; lb.style.borderTop="0"; lb.style.marginTop="0"; lb.style.paddingTop="0";
+  const b=lb.querySelector("b"); if(b) b.style.display="none"; const p=lb.querySelector("p"); if(p) p.style.display="none";
+  document.getElementById("liberarMsg").textContent="";
+  const L=Object.keys(nomesPorEmail).filter(e=>e!==(meuEmail||"").toLowerCase()).sort((a,b)=>nomesPorEmail[a].localeCompare(nomesPorEmail[b]));
+  const comEmail=new Set(L.map(e=>nomesPorEmail[e].split(" ")[0])), sem=EQUIPE.map(x=>x.nome).filter(n=>!comEmail.has(n.split(" ")[0]));
+  const sel=document.getElementById("liberarQuem"); sel.setAttribute("aria-label","Pessoa");
+  sel.innerHTML="<option value=''>Escolha a pessoa…</option>"+L.map(e=>"<option value=\""+esc(e)+"\">"+esc(nomesPorEmail[e])+(nomesPorEmail[e]==="Administrador"?"":" ("+esc(e)+")")+"</option>").join("")
+   +(sem.length?"<optgroup label='Sem e-mail cadastrado (cadastre em Equipe primeiro)'>"+sem.map(n=>"<option disabled>"+esc(n)+"</option>").join("")+"</optgroup>":"");
+  cx.style.display="flex"; }
+function arrumarCfgB6(){ const sub=document.getElementById("cfgSenhaSub"); if(sub){ sub.textContent="Só a sua senha (pede a senha atual)"; sub.style.display="block"; }
+  const bs=document.getElementById("btnSenha"); if(bs&&!document.getElementById("btnLiberar")) bs.insertAdjacentHTML("afterend","<button class='cfg-it' id='btnLiberar' onclick='abrirLiberar()'><span class='ic'>🗝️</span><span>Liberar Senha da Equipe<small>Para quem esqueceu ou vai entrar pela primeira vez (só a coordenação)</small></span><span class='seta-cfg'>›</span></button>");
+  const bl=document.getElementById("btnLiberar"); if(bl) bl.style.display=papel==="editor"?"":"none"; }
+// 20. acessibilidade: rótulo em cada seletor da escala e das tarefas
+function rotularB6(){
+  document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ if(sel.getAttribute("aria-label")) return; const m=(sel.getAttribute("onchange")||"").match(/salvarTarefa\('([^']+)','([^']+)','([^']+)'/); if(m) sel.setAttribute("aria-label",nomeLocal(m[2])+" – "+(NOME_COL[m[3]]||m[3])+": quem faz"); });
+  document.querySelectorAll("#cards .card").forEach(cd=>{ const t=(cd.querySelector(".tit")||{}).textContent||""; cd.querySelectorAll(".lin").forEach(l=>{ const n=(l.querySelector("b")||{}).textContent||""; l.querySelectorAll("select,input").forEach(x=>{ if(!x.getAttribute("aria-label")) x.setAttribute("aria-label",(n?n+", ":"")+t.split("·").slice(0,2).join(" ").trim()+(x.tagName==="INPUT"?" (setor)":"")); }); }); });
+  const ir=document.getElementById("irData"); if(ir&&!ir.getAttribute("aria-label")) ir.setAttribute("aria-label","Ir para a semana desta data");
+  document.querySelectorAll("#eventos input:not([aria-label])").forEach(x=>{ if(!x.closest("label")) x.setAttribute("aria-label","Observação da semana"); });
+  document.querySelectorAll("select:not([aria-label]),input:not([aria-label]):not([type=hidden])").forEach(x=>{ if(x.id&&document.querySelector("label[for='"+x.id+"']")) return; if(x.closest("label")) return; const ph=x.getAttribute("placeholder"); if(ph) x.setAttribute("aria-label",ph); });
+}
+const desenhar_B6=desenhar; desenhar=function(){ desenhar_B6(); try{ arrumarAjudaB6(); arrumarCfgB6(); rotularB6(); }catch(e){ console.error(e); } };
+(function(){ const st=document.createElement("style"); st.textContent=
+  "select,.btn,.seta,.cfg-it,.tar-acoes .btn,button.feito,.btn.mini{min-height:44px}.seta{min-width:44px;height:44px;width:44px}"
+ +"#cards select{min-height:44px;font-size:15px}#cards input{min-height:36px;font-size:14px}"
+ +".selo-esp,.evst{font-size:13px!important}.tc-hor,.prog+small,.tar-info,.evd,.fp{font-size:13px!important}"
+ +".sino-painel li small,.sino-painel .sp-pe{font-size:13px!important;color:#5f6b80!important}"
+ +"small{font-size:max(13px,1em)}:focus-visible{outline:3px solid #f5b400;outline-offset:2px}";
+ document.head.appendChild(st); })();
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
