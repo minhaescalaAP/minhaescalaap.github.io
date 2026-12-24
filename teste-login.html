@@ -819,7 +819,7 @@ function desenharExtras(){
       const selo=c.x&&m>=e&&m<sa?'<span class="selo evento">Em evento externo</span>':m<e?'<span class="selo depois">Entra '+ent(c.h)+"</span>":m<sa?'<span class="selo agora">No clube</span>':'<span class="selo saiu">Já saiu</span>';
       return '<div class="pessoa"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+"</div><div class='h'>"+IC.rel+hBR(e)+" às "+hBR(sa)+'</div><div class="s">'+IC.pin+esc(nomeSetor(c.s))+"</div></div>"+selo+"</div>"; }).join("")+"</div>"
       :'<div class="pessoa folga">Ninguém escalado hoje.</div>';
-    if(fol.length) h+='<div class="sub">De Folga Hoje <span>'+fol.length+(fol.length===1?" pessoa":" pessoas")+'</span></div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
+    if(fol.length) h+='<div class="sub">De folga hoje <span>'+fol.length+(fol.length===1?" pessoa":" pessoas")+'</span></div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
       return '<div class="pessoa folga"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+'</div><div class="h">'+(c==="DSR"?"Folga (DSR "+numeroDSR(s.pessoas[p.nome],i)+")":c==="FERIADO"?"Folga de feriado":c==="AUSENTE"?"Ausente hoje":"Sem horário definido")+'</div></div><span class="selo folga">'+(c==="AUSENTE"?"Ausente":"Folga")+'</span></div>'; }).join("")+"</div>";
   }
   const ev=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
