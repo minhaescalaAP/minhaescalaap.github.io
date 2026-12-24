@@ -3567,6 +3567,14 @@ const desenharPlanilha_INT=desenharPlanilha; desenharPlanilha=function(){ desenh
   ".int{display:inline-block;font:700 12px Nunito,sans-serif;color:#8a5a00;background:#fff4dc;border-radius:99px;padding:2px 8px;margin-left:4px;white-space:nowrap}.int.volt{color:#2e7d4f;background:#e6f4ea}"
  +".int-rel{font:800 34px Raleway,sans-serif;color:var(--azul);letter-spacing:1px;margin:4px 0}.int-hora{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;margin:8px 0}.int-hora input{min-height:44px;font-size:16px;border:1.5px solid #c9d3ea;border-radius:10px;padding:0 10px}.intb .btn[disabled]{opacity:.5}";
  document.head.appendChild(st); })();
+// ===== 02/01/2027 em diante: quem está no refeitório não usa "Cheguei" (Deco 24/12); o banco confere a mesma regra =====
+function semChegueiRefeitorio(c){ return hojeIso()>="2027-01-02"&&/REFEIT/.test(String(c&&c.s||"")); }
+const desenharAusCheg_REF=desenharAusCheg; desenharAusCheg=function(){ desenharAusCheg_REF.apply(this,arguments);
+  try{ if(semChegueiRefeitorio(minhaCelHoje())){ const b=document.getElementById("chegBox"); if(b) b.innerHTML=""; } }catch(e){} };
+// intervalo: o relógio não deixa escolher antes das 3 horas
+const desenharIntervalos_MIN=desenharIntervalos; desenharIntervalos=function(){ desenharIntervalos_MIN.apply(this,arguments);
+  try{ const i=document.getElementById("intHora"), eu=meuNomeEscala(), c=minhaCelHoje(); if(i&&c&&c.h){ i.min=hhmm(new Date(baseTrabalho(eu,c).getTime()+3*3600e3)); } }catch(e){} };
+const entrarIntervalo_MIN=entrarIntervalo; entrarIntervalo=async function(){ const i=document.getElementById("intHora"); if(i&&i.min&&i.value&&i.value<i.min){ mostrarToast("O intervalo só pode começar a partir das "+i.min+" (depois de 3 horas de trabalho)."); return; } return entrarIntervalo_MIN.apply(this,arguments); };
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
