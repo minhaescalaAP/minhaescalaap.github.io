@@ -3220,7 +3220,7 @@ async function enviarTrocaTar(k){ const com=document.getElementById("ttCom").val
 function arrumarTarNutri(){
   if(aba!=="tarefas"||!eNutri()) return;
   document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ const o=sel.options[sel.selectedIndex]; const n=o&&o.value!==""?(o.getAttribute("value")||o.text).split(" (")[0]:""; const b=document.createElement("b"); b.textContent=n||"—"; sel.replaceWith(b); });
-  const st=document.getElementById("tarStatus"); if(st&&st.textContent.indexOf("🔒")!==0) st.textContent="Quem divide é a coordenação. Toque em ✓ quando terminar a sua tarefa, ou em 🔁 para pedir troca.";
+  const st=document.getElementById("tarStatus"); if(st&&st.textContent.indexOf("🔒")!==0) st.textContent="Quem divide é a coordenação. Nas suas tarefas: ✓ Fiz quando terminar, ou 🔁 para pedir troca.";
   const dia=diaTarIso();
   document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return;
     cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const k=dia+"|"+l+"|"+COLUNAS[j]; if(lin.querySelector(".tt-bt,.tt-pend")) return;
@@ -4186,6 +4186,29 @@ AJUDA_B6.push(["Relatórios","em Minha, o Histórico de Relatórios mostra o rel
 +".topo .marca small{font-size:13px!important}.chg{font-size:13px!important}";
  document.head.appendChild(st); })();
 
+// ===== Selo verde "✓ Fiz" ao lado do 🔁 nas próprias tarefas (Deco 24/12): sempre aparece; se ainda não pode marcar, diz o motivo =====
+function motivoFiz(k){ const q=k.split("|"), hj=hojeIso(), v=tarefasSemana[k]||"", quem=respDe(v)||v;
+  let t; if(semanaPassada(inicio)||q[0]<hj) t="Esse dia já passou. Não dá mais para marcar.";
+  else if(q[0]>hj) t="Só dá para marcar no dia da tarefa ("+dmBR(q[0])+"), depois de tocar em Cheguei.";
+  else if(!chegouHoje(quem)) t="Primeiro toque em Cheguei (na aba Hoje). Depois o ✓ Fiz fica liberado.";
+  else t="Ainda não dá para marcar esta tarefa.";
+  mostrarToast(t); }
+function arrumarFiz(){ if(aba!=="tarefas"||!eNutri()) return; const eu=meuNomeEscalaLocal(); if(!eu) return; const dia=diaTarIso();
+  document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return;
+    cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const k=dia+"|"+l+"|"+COLUNAS[j], v=tarefasSemana[k]||""; if(!v||ehApoio(v)||(v!==eu&&respDe(v)!==eu)) return;
+      const ok=!!tarefasFeito[k]; let b=lin.querySelector("button.feito,span.feito");
+      if(!b){ lin.insertAdjacentHTML("beforeend","<button class='feito fiz trav' onclick=\"motivoFiz('"+k.replace(/'/g,"\\'")+"')\" aria-label='Marcar que fiz (ainda não liberado)'>✓ Fiz</button>"); b=lin.lastElementChild; }
+      else if(!b.classList.contains("fiz")){ b.classList.add("fiz"); b.textContent=ok?"✓ Feito":"✓ Fiz"; }
+      const tt=lin.querySelector(".tt-bt,.tt-pend"); if(tt&&b&&b.previousElementSibling!==tt) lin.insertBefore(tt,b); }); }); }
+(function(){ const st=document.createElement("style"); st.textContent=
+ "button.feito.fiz{min-width:64px;padding:0 12px;font-size:15px;border-color:#2e7d4f;color:#2e7d4f;background:#eaf6ee}"
++"button.feito.fiz.ok,span.feito.fiz{background:#2e7d4f;border-color:#2e7d4f;color:#fff}"
++"span.feito.fiz{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;font-size:15px}"
++"button.feito.fiz.trav{opacity:.55;border-style:dashed}"
++".tt-bt{min-width:44px;min-height:44px}";
+ document.head.appendChild(st); })();
+const desenharTarefas_FIZ=desenharTarefas; desenharTarefas=function(){ const r=desenharTarefas_FIZ.apply(this,arguments); try{ arrumarFiz(); }catch(e){ console.error(e); } return r; };
+const desenharCardsTarefas_FIZ=desenharCardsTarefas; desenharCardsTarefas=function(){ const r=desenharCardsTarefas_FIZ.apply(this,arguments); try{ arrumarFiz(); }catch(e){ console.error(e); } return r; };
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
