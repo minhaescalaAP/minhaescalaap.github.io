@@ -3047,20 +3047,19 @@ const SO_TEMP_AM=["1ª TEMP","2ª TEMP","AMOSTRA"];
 const COL_LOCAL={"PADARIA":["CHECK LIST","1ª TEMP","2ª TEMP"],"DOCE":["CHECK LIST","1ª TEMP","2ª TEMP"],"SALGADO":["CHECK LIST","1ª TEMP","2ª TEMP"],"PRODUÇÃO":["CHECK LIST"],"EVENTO":SO_TEMP_AM,
   "DIRETORIA":SO_TEMP_AM,"SUSHI":SO_TEMP_AM,"HAPPY CENTRAL":SO_TEMP_AM,"FEIJOADA":SO_TEMP_AM,"BUFFET CENTRAL":SO_TEMP_AM,"BUFFET RESTÔ":SO_TEMP_AM,"BUFFET DOMINICAL":SO_TEMP_AM};
 // pré-preparo: [local, dia da semana 0=seg]
-const PRE_PREPARO={"CENTRAL":1,"RESTÔ":2};
+const PRE_PREPARO={"CENTRAL":1}; // Restô saiu da quarta (Deco 24/12)
 // linhas que só existem em um dia da semana (0=seg … 6=dom), com o que o quadro de horários diz
 const LINHA_DIA={"DIRETORIA":{d:1,h:[18,20]},"SUSHI":{d:3,h:[19,22],am:"19h"},"HAPPY CENTRAL":{d:4,h:[18,22],am:"16h30"},"FEIJOADA":{d:5,h:[11,15],am:"10h30"},
   "BUFFET CENTRAL":{d:6,h:[11.5,18],am:"10h",fim:true},"BUFFET RESTÔ":{d:6,h:[8,18],ini:true,fim:true},"BUFFET DOMINICAL":{d:6,h:[12,18],fim:true}};
 (function(){ const ix=LOCAIS.indexOf("EVENTO"); LOCAIS.splice(ix,0,...Object.keys(LINHA_DIA));
   Object.keys(LINHA_DIA).forEach(l=>{ const a=[null,null,null,null,null,null,null]; a[LINHA_DIA[l].d]=LINHA_DIA[l].h; H_LOCAL[l]=a; });
   H_LOCAL["PRODUÇÃO"][6]=null; // domingo é Buffet Dominical
-  H_LOCAL["RESTÔ"][2]=[8,12]; // quarta: pré-preparo pela manhã (Deco 24/12; 8h–12h)
 })();
 function diaSem(dia){ const p=dia.split("-").map(Number); return (new Date(p[0],p[1]-1,p[2]).getDay()+6)%7; }
 // áreas de cada dia, como no quadro de divisão de papel (foto nítida do Deco, 24/12). Evento só aparece se houver evento no dia.
 const DIA_AREAS=[["TÊNIS","PADARIA","DOCE","SALGADO","PRODUÇÃO"],
   ["TÊNIS","TOCTOC","PADARIA","DOCE","CENTRAL","RESTÔ","SALGADO","PRODUÇÃO","LARENA","DIRETORIA"],
-  ["TÊNIS","TOCTOC","PADARIA","DOCE","SALGADO","CENTRAL","PRODUÇÃO","RESTÔ","LARENA"],
+  ["TÊNIS","TOCTOC","PADARIA","DOCE","SALGADO","CENTRAL","PRODUÇÃO","LARENA"],
   ["TÊNIS","TOCTOC","PADARIA","DOCE","PARQUINHO","RESTÔ","SALGADO","CENTRAL","PRODUÇÃO","LARENA","SUSHI"],
   ["TÊNIS","TOCTOC","PADARIA","DOCE","PARQUINHO","RESTÔ","SALGADO","CENTRAL","PRODUÇÃO","LARENA","HAPPY CENTRAL"],
   ["TÊNIS","TOCTOC","PADARIA","DOCE","PARQUINHO","RESTÔ","SALGADO","CENTRAL","PRODUÇÃO","LARENA","FEIJOADA"],
