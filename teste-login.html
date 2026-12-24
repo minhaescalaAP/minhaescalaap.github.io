@@ -448,8 +448,8 @@
   <div class="acoes"><button class="btn zap" onclick="zap('minha')">Enviar no WhatsApp</button><button class="btn linha" onclick="baixarAgenda()">📅 Pôr na agenda do celular</button></div>
 </section>
 <section id="vSemana">
-  <h2>Escala dos Nutricionistas – 5x2</h2>
-  <div class="risco"></div>
+  <h2 class="tit-imp">Escala dos Nutricionistas</h2>
+  <div class="risco tit-imp"></div>
 
   <div class="semana">
     <button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button>
@@ -848,7 +848,7 @@ function zap(tipoMsg){
   } else if(tipoMsg==="minha"){ const q=localStorage.getItem("escalaAP_quem"); if(!q){ document.getElementById("quem").focus(); return; }
     t="*Escala de "+q+" – semana "+dt(0)+" a "+dt(6)+"*"+L+L+DIAS.map((d,i)=>"• "+SIG[i]+" "+dt(i)+": "+textoCel(s,q,i)).join(L);
   } else {
-    t="*ESCALA DOS NUTRICIONISTAS – 5x2*"+L+"Semana "+dt(0)+" a "+dt(6)+L;
+    t="*ESCALA DOS NUTRICIONISTAS*"+L+"Semana "+dt(0)+" a "+dt(6)+L;
     DIAS.forEach((d,i)=>{ t+=L+"*"+SIG[i]+" "+dt(i)+"*"+L+(s.fechado[i]?"  "+s.fechado[i]+L:EQUIPE.map(p=>"  • "+p.nome+": "+textoCel(s,p.nome,i)).join(L)+L); });
     const ev=(s.eventos||"").split(L).map(x=>x.trim()).filter(Boolean); if(ev.length) t+=L+"*Eventos externos*"+L+ev.map((x,n)=>(n+1)+". "+x).join(L)+L;
     if(s.obs) t+=L+"_"+s.obs+"_";
@@ -2342,7 +2342,7 @@ zap=function(tipoMsg){
     const fut=diasFuturos(base); if(!fut.length){ mostrarToast("Essa semana já passou. Escolha uma semana atual ou futura."); return; }
     t="*Escala de "+q+" – "+(fut.length<7?"de "+dt(fut[0])+" a "+dt(6):"semana "+dt(0)+" a "+dt(6))+"*"+L+L+fut.map(i=>"• "+SIG[i]+" "+dt(i)+": "+leg(q,i)).join(L); tit="Enviar a minha escala";
   } else {
-    t="*ESCALA DOS NUTRICIONISTAS – 5x2*"+L+"Semana "+dt(0)+" a "+dt(6)+L;
+    t="*ESCALA DOS NUTRICIONISTAS*"+L+"Semana "+dt(0)+" a "+dt(6)+L;
     DIAS.forEach((d,i)=>{ t+=L+"*"+SIG[i]+" "+dt(i)+"*"+L+(s.fechado[i]?"  "+s.fechado[i]+L:EQUIPE.map(p=>"  • "+p.nome+": "+leg(p.nome,i)).join(L)+L); });
     const ev=(s.eventos||"").split(L).map(x=>x.trim()).filter(Boolean); if(ev.length) t+=L+"*Eventos externos*"+L+ev.map((x,n)=>(n+1)+". "+x).join(L)+L;
     if(s.obs) t+=L+"_"+s.obs+"_"; tit="Enviar a semana";
@@ -3575,6 +3575,8 @@ const desenharAusCheg_REF=desenharAusCheg; desenharAusCheg=function(){ desenharA
 const desenharIntervalos_MIN=desenharIntervalos; desenharIntervalos=function(){ desenharIntervalos_MIN.apply(this,arguments);
   try{ const i=document.getElementById("intHora"), eu=meuNomeEscala(), c=minhaCelHoje(); if(i&&c&&c.h){ i.min=hhmm(new Date(baseTrabalho(eu,c).getTime()+3*3600e3)); } }catch(e){} };
 const entrarIntervalo_MIN=entrarIntervalo; entrarIntervalo=async function(){ const i=document.getElementById("intHora"); if(i&&i.min&&i.value&&i.value<i.min){ mostrarToast("O intervalo só pode começar a partir das "+i.min+" (depois de 3 horas de trabalho)."); return; } return entrarIntervalo_MIN.apply(this,arguments); };
+// Semana: título só na impressão/PDF (Deco 24/12); "Não vou poder ir" cabe na tela de 390px
+(function(){ const st=document.createElement("style"); st.textContent="#vSemana>h2.tit-imp,#vSemana>.risco.tit-imp{display:none}@media print{#vSemana>h2.tit-imp,#vSemana>.risco.tit-imp{display:block!important}}#listaMinha .item{flex-wrap:wrap}#listaMinha .item .aus-av{flex-basis:100%;text-align:left;min-height:44px;padding:0}"; document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
