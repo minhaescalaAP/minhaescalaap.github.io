@@ -2983,6 +2983,17 @@ const desenhar_B6=desenhar; desenhar=function(){ desenhar_B6(); try{ arrumarAjud
  +".sino-painel li small,.sino-painel .sp-pe{font-size:13px!important;color:#5f6b80!important}"
  +"small{font-size:max(13px,1em)}:focus-visible{outline:3px solid #f5b400;outline-offset:2px}";
  document.head.appendChild(st); })();
+// ===== Bloco 7 (24/12): ajustes do teste final — contraste, letra mínima 13px, atalho do Assistente da escala =====
+function abrirAssistente(){ if(papel!=="editor") return; if(aba!=="semana") verAba("semana"); if(!editando) alternarEdicao();
+  setTimeout(()=>{ const a=document.getElementById("assistente"), t=document.getElementById("assTexto"); if(a){ a.scrollIntoView({behavior:"smooth",block:"start"}); } if(t) t.focus(); },250); }
+function arrumarCfgB7(){ const bl=document.getElementById("btnLiberar")||document.getElementById("btnSenha"); if(bl&&!document.getElementById("btnAssist")) bl.insertAdjacentHTML("afterend","<button class='cfg-it' id='btnAssist' onclick='abrirAssistente()'><span class='ic'>✍️</span><span>Assistente da Escala<small>Escreva a mudança do jeito que fala; o site mostra antes e depois (só a coordenação)</small></span><span class='seta-cfg'>›</span></button>");
+  const b=document.getElementById("btnAssist"); if(b) b.style.display=papel==="editor"?"":"none"; }
+const desenhar_B7=desenhar; desenhar=function(){ desenhar_B7(); try{ arrumarCfgB7(); }catch(e){ console.error(e); } };
+(function(){ const st=document.createElement("style"); st.textContent=
+  ":root{--feriado:#6b6b6b;--verde:#12693a}.selo.agora{color:#12693a}.seta-cfg{color:#5f6b80!important}.tag-chefia{color:#7a4f00!important;font-size:13px!important}"
+ +".selo{font-size:13px!important}.card-turno .rot{font-size:13px!important}"
+ +"@media(max-width:760px){.faixa .aba{font-size:13px!important}}.pular-dia button{font-size:13px!important}.cel .set{font-size:13px!important}.sec-tit{font-size:13px!important}";
+ document.head.appendChild(st); })();
 // ===== Correção 2 (23/12 tarde): dia que já passou fica travado de verdade =====
 const celulaAntesC2=celula;
 celula=function(p,i,s,e){ const h=celulaAntesC2(p,i,s,e); return editando&&diaPassado(i)?h.replace('">','"><span class="trava" title="Dia já passou, travado">🔒</span>'):h; };
