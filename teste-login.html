@@ -820,7 +820,7 @@ function desenharExtras(){
       return '<div class="pessoa"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+"</div><div class='h'>"+IC.rel+hBR(e)+" às "+hBR(sa)+'</div><div class="s">'+IC.pin+esc(nomeSetor(c.s))+"</div></div>"+selo+"</div>"; }).join("")+"</div>"
       :'<div class="pessoa folga">Ninguém escalado hoje.</div>';
     if(fol.length) h+='<div class="sub">De Folga Hoje <span>'+fol.length+(fol.length===1?" pessoa":" pessoas")+'</span></div><div class="pessoas">'+fol.map(p=>{ const c=s.pessoas[p.nome][i];
-      return '<div class="pessoa folga"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+'</div><div class="h">'+(c==="DSR"?"Folga (DSR "+numeroDSR(s.pessoas[p.nome],i)+")":c==="FERIADO"?"Folga de feriado":"Sem horário definido")+'</div></div><span class="selo folga">Folga</span></div>'; }).join("")+"</div>";
+      return '<div class="pessoa folga"><div class="av">'+iniciais(p.nome)+'</div><div class="pi"><div class="n">'+p.nome+'</div><div class="h">'+(c==="DSR"?"Folga (DSR "+numeroDSR(s.pessoas[p.nome],i)+")":c==="FERIADO"?"Folga de feriado":c==="AUSENTE"?"Ausente hoje":"Sem horário definido")+'</div></div><span class="selo folga">'+(c==="AUSENTE"?"Ausente":"Folga")+'</span></div>'; }).join("")+"</div>";
   }
   const ev=(s.eventos||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
   if(ev.length) h+='<div class="bloco"><h3>Eventos da Semana</h3><ol>'+ev.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol></div>";
@@ -2984,7 +2984,9 @@ const AJUDA_B6=[
  ["Troca de tarefa","no quadro de Tarefas, toque em 🔁 numa tarefa sua e escolha a colega. Ela aceita ou recusa, e a coordenação aprova. Só depois disso a tarefa muda. Quem pode trocar: Luiz, Rayssa, Hemilly e Danilo (quando não está no refeitório)."],
  ["Eventos","cada evento tem dia, início, fim, local e responsável, e mostra se está acontecendo agora ou se já encerrou."],
  ["Tarefas","cada área mostra o horário em que abre no dia. Ao escolher alguém, aparece o turno da pessoa; quem está de folga ou em evento não pode ser escolhido. Trocar ou tirar pede confirmação e tem Desfazer. Quem faz a tarefa toca no ✓ quando termina e a barra mostra o progresso. A divisão automática a coordenação confere e autoriza."],
- ["Fechamento","foto dos termômetros e vídeo da porta trancada. Todos recebem o aviso."],
+ ["Fechamento","foto dos termômetros e vídeo da porta trancada. Recebem o aviso quem trabalha no dia e a coordenação."],
+ ["Chegada","no dia de turno, toque em Cheguei ao clube no Hoje. A coordenação confirma. Se você não marcar até 5 minutos depois da entrada, recebe um lembrete. Não substitui o ponto oficial."],
+ ["Ausência","em Minha, toque em Não vou poder ir no dia (não precisa dizer o motivo). A coordenação confirma. A equipe vê apenas Ausente. A coordenação também registra a ausência no Hoje ou pelo Assistente (ex.: Hemilly não irá comparecer amanhã)."],
  ["Agenda e WhatsApp","em Minha dá para pôr os turnos na agenda do celular e mandar a escala no WhatsApp. A agenda é uma cópia: se a escala mudar, ponha de novo."],
  ["Imprimir","Configurações › Imprimir Escala: escolha 1 ou 2 semanas, PDF ou papel."],
  ["Assistente da escala","só para a coordenação: toque em Editar e use a caixa Assistente da escala no topo. Escreva do jeito que fala (ex.: troca a folga da Rayssa de terça para quinta), confira o antes e depois e confirme."],
@@ -3232,6 +3234,194 @@ desenharCardsTarefas=function(){ const r=desenharCardsTarefas_TT.apply(this,argu
 salvarTarefa=(function(f){ return async function(){ if(eNutri()){ mostrarToast("Só a coordenação muda o quadro. Use 🔁 para pedir troca."); desenharTarefas(); return; } return f.apply(this,arguments); }; })(salvarTarefa);
 const desenhar_TT=desenhar; desenhar=function(){ desenhar_TT(); if(entrou&&!soSalvo){ try{ desenharTrocasTar(); }catch(e){} carregarTrocasTar(false); } };
 (function(){ const st=document.createElement("style"); st.textContent=".tt-bt{min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid #b8c6ea;background:#fff;font-size:18px;margin-left:6px;cursor:pointer}.tt-pend{font-size:13px;color:#8a5a00;margin-left:6px;font-weight:700}"; document.head.appendChild(st); })();
+// ===== Ausente, Cheguei, apoio e estagiário (24/12, Deco/Luiz) =====
+// Na escala aparece só "AUSENTE". O motivo (atestado/falta) fica na tabela ausencias, que só a chefia lê.
+const DIVISAO_NOMES=["Luiz","Rayssa","Hemilly","Danilo"], APOIO_CHEFIA=["Susiane","Arianne"], ESTAG="Estagiário(a)";
+let chegadasHoje=[], ausLista=[], extrasEm=0;
+const hojeIso=()=>iso(new Date());
+const artNutri=n=>(n==="Luiz"||n==="Danilo")?"o nutricionista":"a nutricionista";
+function celDiaAU(nome,d){ const s=carregar(segunda(d)); return (s.pessoas[nome]||[])[idxDia(d)]; }
+function dataDe(isoD){ const p=isoD.split("-").map(Number); return new Date(p[0],p[1]-1,p[2],12); }
+function diaTemAusente(isoD){ const d=dataDe(isoD); return EQUIPE.some(p=>celDiaAU(p.nome,d)==="AUSENTE"); }
+// --- textos da célula ---
+const celula_AU=celula; celula=function(p,i,s,erro){ const c=s.pessoas[p.nome][i]; if(c==="AUSENTE") return '<div class="cel ausente"><span class="hor">AUSENTE</span></div>'; return celula_AU(p,i,s,erro); };
+const textoCel_AU=textoCel; textoCel=function(s,nome,i){ const c=(s.pessoas[nome]||[])[i]; if(c==="AUSENTE"&&!(s.fechado&&s.fechado[i])) return "Ausente"; return textoCel_AU(s,nome,i); };
+const celExport_AU=celExport; celExport=function(s,nome,i){ const c=(s.pessoas[nome]||[])[i]; if(c==="AUSENTE"&&!(s.fechado&&s.fechado[i])) return "Ausente"; return celExport_AU(s,nome,i); };
+const txtCelula_AU=txtCelula; txtCelula=function(c,v,i){ if(c==="AUSENTE") return "Ausente"; return txtCelula_AU(c,v,i); };
+// --- dados do banco ---
+async function carregarExtras(forcar){
+  if(!entrou||soSalvo||!sb) return; if(!forcar&&Date.now()-extrasEm<30000) return; extrasEm=Date.now();
+  const ate=new Date(); ate.setDate(ate.getDate()+14);
+  const [a,b]=await Promise.all([sb.from("chegadas").select("*").eq("dia",hojeIso()),
+    sb.from("ausencias").select("*").gte("dia",iso(new Date(Date.now()-7*864e5))).lte("dia",iso(ate)).order("dia")]);
+  if(!a.error) chegadasHoje=a.data||[]; if(!b.error) ausLista=b.data||[];
+  try{ desenharAusCheg(); }catch(e){ console.error(e); }
+}
+async function rpcX(nome,args,ok){
+  if(!entrou||soSalvo||navigator.onLine===false){ mostrarToast("Sem internet agora. Tente de novo quando tiver sinal."); return null; }
+  const r=await sb.rpc(nome,args); const v=r.error?"erro":String(r.data||"");
+  if(v==="ok"||v.indexOf("ok:")===0){ if(ok) mostrarToast(ok); return v; }
+  const E={sem_permissao:"Você não tem permissão para isso.",fora_da_escala:"Seu nome não está na escala.",nao_trabalha:"Não há turno nesse dia.",ja_marcou:"Sua chegada de hoje já está registrada.",dia_passado:"Esse dia já passou.",ja_avisou:"Você já avisou sobre esse dia.",ja_respondida:"Já foi respondido.",nao_achou:"Não encontrado."};
+  mostrarToast(E[v]||("Não deu certo ("+(r.error&&r.error.message||v)+").")); return null;
+}
+// --- Cheguei (Hoje) ---
+function minhaCelHoje(){ const eu=meuNomeEscala(); return eu?celDiaAU(eu,new Date()):null; }
+function chipChegada(nome){ const c=chegadasHoje.find(x=>x.nome===nome); if(!c) return "";
+  const h=new Date(c.chegou_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  return c.confirmado_em?"<span class='chg ok'>📍 No clube, confirmado · "+h+"</span>":"<span class='chg'>📍 Chegou "+h+", aguardando confirmação</span>"; }
+async function marcarChegada(){ const v=await rpcX("chegada_marcar",{},"Chegada registrada ✓ A coordenação recebe o aviso.");
+  if(v){ await carregarExtras(true); verAba("tarefas"); diaTar=idxDia(new Date()); desenharTarefas(); } }
+async function confirmarChegada(nome){ const v=await rpcX("chegada_confirmar",{p_dia:hojeIso(),p_nome:nome},"Chegada de "+nome+" confirmada ✓"); if(v) carregarExtras(true); }
+// --- Ausência ---
+async function avisarAusencia(isoD){ if(!confirm("Avisar a coordenação que você não poderá comparecer em "+isoD.split("-").reverse().slice(0,2).join("/")+"? Não precisa dizer o motivo.")) return;
+  const v=await rpcX("ausencia_avisar",{p_dia:isoD},"Aviso enviado ✓ A coordenação vai confirmar."); if(v) carregarExtras(true); }
+async function decidirAusencia(id,confirma,tipo){ const a=ausLista.find(x=>x.id===id); if(!a) return; const antes=celDiaAU(a.nome,dataDe(a.dia));
+  if(confirma&&!confirm("Registrar "+a.nome+" como Ausente em "+a.dia.split("-").reverse().slice(0,2).join("/")+"? Quem trabalha nesse dia recebe um comunicado.")) return;
+  const v=await rpcX("ausencia_decidir",{p_id:id,p_confirma:confirma,p_tipo:tipo||null},confirma?"Ausência registrada ✓":"Aviso não aceito.");
+  if(v){ await carregarExtras(true); if(confirma){ try{ await baixarEscalas(); }catch(e){} desenhar(); sugerirRedistribuicao(a.nome,a.dia,antes); } } }
+async function desfazerAusencia(id){ if(!confirm("Desfazer essa ausência? O turno volta a ser o que era antes.")) return;
+  const v=await rpcX("ausencia_desfazer",{p_id:id},"Ausência desfeita."); if(v){ await carregarExtras(true); try{ await baixarEscalas(); }catch(e){} desenhar(); } }
+function abrirRegistrarAusencia(nome,isoD){
+  const dias=[]; for(let k=0;k<8;k++){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+k); dias.push(d); }
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Registrar ausência'><div class='zm-caixa'><div class='zm-top'><b>Registrar Ausência</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
+   +"<label class='zm-l'>Quem?<select id='auNome'>"+EQUIPE.map(p=>"<option"+(p.nome===nome?" selected":"")+">"+esc(p.nome)+"</option>").join("")+"</select></label>"
+   +"<label class='zm-l'>Qual dia?<select id='auDia'>"+dias.map(d=>"<option value='"+iso(d)+"'"+(iso(d)===isoD?" selected":"")+">"+DIAS[idxDia(d)]+" "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+"</option>").join("")+"</select></label>"
+   +"<label class='zm-l'>Tipo <small>(só a coordenação vê; a equipe vê apenas Ausente)</small><select id='auTipo'><option value='atestado'>Atestado</option><option value='falta'>Falta</option><option value='aviso'>Ausente (sem motivo)</option></select></label>"
+   +"<div class='zm-dica'>A escala mostra Ausente, a pessoa sai da divisão e quem trabalha nesse dia recebe um comunicado. Dá para desfazer.</div>"
+   +"<div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove()\">Cancelar</button><button class='btn cheio' id='auOk' onclick='registrarAusencia()'>Registrar</button></div></div></div>");
+}
+async function registrarAusencia(){ const n=document.getElementById("auNome").value, d=document.getElementById("auDia").value, t=document.getElementById("auTipo").value, antes=celDiaAU(n,dataDe(d));
+  const b=document.getElementById("auOk"); b.disabled=true;
+  const v=await rpcX("ausencia_registrar",{p_dia:d,p_nome:n,p_tipo:t},n+" registrada como Ausente ✓");
+  if(!v){ b.disabled=false; return; } document.getElementById("zapModal").remove();
+  await carregarExtras(true); try{ await baixarEscalas(); }catch(e){} desenhar(); sugerirRedistribuicao(n,d,antes); }
+// sugestão de nova divisão das tarefas de quem ficou ausente + horário sem ninguém
+async function sugerirRedistribuicao(nome,isoD,antes){
+  const d=dataDe(isoD), i=idxDia(d); let tar=[];
+  try{ const r=await sb.from("tarefas").select("dia,local,coluna,pessoa").eq("dia",isoD); tar=r.data||[]; }catch(e){}
+  const dela=tar.filter(t=>t.pessoa===nome), carga={};
+  const cand=DIVISAO_NOMES.filter(n=>n!==nome&&FORA_DIVISAO.indexOf(n)<0&&trabalha(celDiaAU(n,d))&&!/REFEIT/i.test((celDiaAU(n,d)||{}).s||""));
+  cand.forEach(n=>carga[n]=tar.filter(t=>t.pessoa===n).length);
+  let buraco="";
+  if(trabalha(antes)&&!antes.x){ const e=min(antes.h), sa=saidaRel(antes), cob=[];
+    EQUIPE.forEach(p=>{ if(p.nome===nome) return; const c=celDiaAU(p.nome,d); if(trabalha(c)&&!c.x) cob.push([min(c.h),saidaRel(c)]); });
+    const L=[]; let ini=null; for(let m=e;m<sa;m+=15){ const ok=cob.some(x=>m>=x[0]&&m<x[1]); if(!ok&&ini===null) ini=m; if(ok&&ini!==null){ L.push([ini,m]); ini=null; } } if(ini!==null) L.push([ini,sa]);
+    buraco=L.length?"<div class='tr-aviso'>⚠ Horário sem nutricionista no clube: "+L.map(x=>hBR(x[0])+" às "+hBR(x[1])).join(", ")+".</div>":"<div class='zm-dica'>O horário de "+esc(nome)+" continua coberto por outra pessoa.</div>"; }
+  const sug=dela.map(t=>{ const n=cand.slice().sort((a,b)=>carga[a]-carga[b])[0]||""; if(n) carga[n]++; return Object.assign({},t,{nova:n}); });
+  const ops=sel=>"<option value=''>Deixar sem ninguém</option>"+cand.concat(APOIO_CHEFIA).map(n=>"<option"+(n===sel?" selected":"")+">"+n+"</option>").join("");
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Nova divisão'><div class='zm-caixa'><div class='zm-top'><b>Nova divisão · "+DIAS[i]+" "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+"</b><button onclick=\"document.getElementById('zapModal').remove()\" aria-label='Fechar'>✕</button></div>"
+   +buraco+(sug.length?"<div class='zm-dica'>Tarefas que eram de "+esc(nome)+". Confira e toque em Autorizar.</div>"+sug.map((t,k)=>"<label class='zm-l'>"+esc(nomeLocal(t.local))+" – "+esc(NOME_COL[t.coluna]||t.coluna)+"<select class='rdSel' data-k='"+k+"'>"+ops(t.nova)+"</select></label>").join("")
+      +"<div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove()\">Agora não</button><button class='btn cheio' id='rdOk'>Autorizar</button></div>"
+      :"<div class='zm-dica'>"+esc(nome)+" não tinha tarefas nesse dia.</div><div class='zm-bt'><button class='btn cheio' onclick=\"document.getElementById('zapModal').remove()\">OK</button></div>")+"</div></div>");
+  const bt=document.getElementById("rdOk"); if(bt) bt.onclick=async()=>{ bt.disabled=true; const em=new Date().toISOString(); let n=0;
+    for(const s of document.querySelectorAll(".rdSel")){ const t=sug[+s.dataset.k]; const r=s.value?await sb.from("tarefas").upsert({dia:t.dia,local:t.local,coluna:t.coluna,pessoa:s.value,por:meuEmail,quando:em,feito_em:null,feito_por:null}):await sb.from("tarefas").delete().match({dia:t.dia,local:t.local,coluna:t.coluna}); if(!r.error) n++; }
+    document.getElementById("zapModal").remove(); mostrarToast(n+" tarefa(s) atualizada(s) ✓"); await carregarTarefas(); desenharTarefas(); desenharMinhasTarefas(); };
+}
+// --- quadros no Hoje e na Minha ---
+function desenharAusCheg(){
+  const vh=document.getElementById("vHoje"); if(!vh) return; const eu=meuNomeEscala(), hj=hojeIso();
+  let box=document.getElementById("chegBox"); if(!box){ const ct=document.getElementById("cardTurno"); (ct||vh.firstElementChild).insertAdjacentHTML("afterend","<div id='chegBox'></div><div id='ausBox'></div>"); box=document.getElementById("chegBox"); }
+  // Cheguei (a própria pessoa, em dia de turno no clube)
+  const c=minhaCelHoje(); let h="";
+  if(eu&&trabalha(c)&&!c.x){ const m=chegadasHoje.find(x=>x.nome===eu);
+    h="<div class='bloco cheg'><b>📍 Chegada ao clube</b>"+(m?"<div>"+chipChegada(eu)+"</div>":"<div class='zm-dica'>Seu turno hoje: "+esc(linhaHorario(c))+". Ao chegar, toque no botão.</div><button class='btn cheio' onclick='marcarChegada()'>Cheguei ao clube</button>")
+     +"<div class='cheg-obs'>Não substitui o ponto oficial.</div></div>"; }
+  else if(eu&&c==="AUSENTE") h="<div class='bloco cheg'><b>Hoje você está registrada(o) como Ausente.</b></div>";
+  box.innerHTML=h;
+  // chefia: avisos de ausência, ausências e chegadas de hoje
+  const ab=document.getElementById("ausBox"); if(!ab) return;
+  if(papel!=="editor"){ ab.innerHTML=""; } else {
+    const pend=ausLista.filter(a=>a.estado==="pendente"), conf=ausLista.filter(a=>a.estado==="confirmada"&&a.dia>=hj), TIPO={atestado:"Atestado",falta:"Falta",aviso:"Ausente"};
+    const dmx=x=>x.split("-").reverse().slice(0,2).join("/");
+    const trab=EQUIPE.filter(p=>{ const k=celDiaAU(p.nome,new Date()); return trabalha(k)&&!k.x; });
+    let a="<div class='bloco aus'><div class='aus-top'><b>Ausências e chegadas</b><button class='btn linha' onclick='abrirRegistrarAusencia()'>Registrar Ausência</button></div>";
+    pend.forEach(x=>{ a+="<div class='tr-card'><b>"+esc(x.nome)+"</b> informou que não poderá comparecer em "+dmx(x.dia)+".<div class='tr-bt'><button class='btn linha' onclick='decidirAusencia("+x.id+",false)'>Não aceitar</button><button class='btn linha' onclick=\"decidirAusencia("+x.id+",true,'falta')\">Falta</button><button class='btn cheio' onclick=\"decidirAusencia("+x.id+",true,'atestado')\">Atestado</button><button class='btn cheio' onclick=\"decidirAusencia("+x.id+",true,'aviso')\">Ausente</button></div></div>"; });
+    if(conf.length) a+="<div class='sub'>Ausências registradas</div>"+conf.map(x=>"<div class='aus-lin'>"+dmx(x.dia)+" · <b>"+esc(x.nome)+"</b> · "+TIPO[x.tipo]+" <button class='lnk' onclick='desfazerAusencia("+x.id+")'>Desfazer</button> <button class='lnk' onclick=\"sugerirRedistribuicao('"+x.nome+"','"+x.dia+"',null)\">Nova divisão</button></div>").join("");
+    if(trab.length) a+="<div class='sub'>Chegadas de hoje</div>"+trab.map(p=>{ const m=chegadasHoje.find(x=>x.nome===p.nome);
+      return "<div class='aus-lin'><b>"+esc(p.nome)+"</b> · entra "+ent(celDiaAU(p.nome,new Date()).h)+" · "+(m?chipChegada(p.nome)+(m.confirmado_em?"":" <button class='lnk' onclick=\"confirmarChegada('"+p.nome+"')\">Confirmar</button>"):"<span class='chg nao'>ainda não marcou chegada</span>")+"</div>"; }).join("");
+    ab.innerHTML=a+"</div>"; }
+  // selo de chegada ao lado do nome em "Em turno hoje"
+  document.querySelectorAll("#hojeConteudo .pessoa .n").forEach(n=>{ if(n.querySelector(".chg")) return; const ch=chipChegada(n.textContent.trim()); if(ch) n.insertAdjacentHTML("beforeend"," "+ch); });
+  // Minha: "Não vou poder ir"
+  const quem=localStorage.getItem("escalaAP_quem")||"";
+  if(eu&&quem===eu) document.querySelectorAll("#listaMinha .item").forEach((it,k)=>{ if(it.querySelector(".aus-av")) return; const d=new Date(inicio); d.setDate(d.getDate()+k); const di=iso(d), c2=celDiaAU(eu,d);
+    if(di<hj||!trabalha(c2)) return; const ja=ausLista.find(a=>a.nome===eu&&a.dia===di&&(a.estado==="pendente"||a.estado==="confirmada"));
+    it.insertAdjacentHTML("beforeend",ja?"<div class='aus-av'>"+(ja.estado==="pendente"?"Aviso enviado. Aguardando a coordenação.":"Ausência registrada.")+"</div>":"<button class='aus-av lnk' onclick=\"avisarAusencia('"+di+"')\">Não vou poder ir</button>"); });
+}
+const desenhar_AU=desenhar; desenhar=function(){ desenhar_AU(); if(entrou&&!soSalvo){ try{ desenharAusCheg(); }catch(e){ console.error(e); } carregarExtras(false); } };
+// --- Tarefas: apoio da chefia (só em dia com ausência) e Estagiário(a) com responsável ---
+function arrumarNomesExtras(){
+  if(aba!=="tarefas"||papel!=="editor") return; const dia=diaTarIso(), aus=diaTemAusente(dia);
+  document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ if(sel.dataset.extra) return; sel.dataset.extra="1";
+    const m=(sel.getAttribute("onchange")||"").match(/salvarTarefa\('([^']*)','([^']*)','([^']*)'/); const atual=m?(tarefasSemana[m[1]+"|"+m[2]+"|"+m[3]]||""):"";
+    if(aus) APOIO_CHEFIA.forEach(n=>{ const o=document.createElement("option"); o.value=n; o.text=n+" (apoio)"; if(atual===n) o.selected=true; sel.appendChild(o); });
+    const o=document.createElement("option"); o.value="__EST"; o.text=ESTAG+"…"; sel.appendChild(o);
+    if(atual&&![...sel.options].some(x=>x.selected&&x.value!=="")){ const z=document.createElement("option"); z.value=atual; z.text=atual; z.selected=true; sel.appendChild(z); } });
+}
+salvarTarefa=(function(f){ return async function(dia,l,c,p){ if(p!=="__EST") return f.apply(this,arguments);
+  const d=dataDe(dia), resp=DIVISAO_NOMES.concat(APOIO_CHEFIA).filter(n=>{ const k=celDiaAU(n,d); return trabalha(k)&&!k.x; });
+  const v=document.getElementById("zapModal"); if(v) v.remove();
+  document.body.insertAdjacentHTML("beforeend","<div id='zapModal' class='zap-modal' role='dialog' aria-label='Estagiário'><div class='zm-caixa'><div class='zm-top'><b>"+ESTAG+"</b><button onclick=\"document.getElementById('zapModal').remove();desenharTarefas()\" aria-label='Fechar'>✕</button></div>"
+   +"<div class='zm-dica'>O estagiário só atua com supervisão. Quem é o nutricionista responsável? Ele marca o ✓.</div>"
+   +"<label class='zm-l'>Responsável<select id='estResp'>"+(resp.length?resp.map(n=>"<option>"+n+"</option>").join(""):"<option value=''>Ninguém trabalha nesse dia</option>")+"</select></label>"
+   +"<div class='zm-bt'><button class='btn linha' onclick=\"document.getElementById('zapModal').remove();desenharTarefas()\">Cancelar</button><button class='btn cheio' id='estOk'>Confirmar</button></div></div></div>");
+  document.getElementById("estOk").onclick=async()=>{ const r=document.getElementById("estResp").value; if(!r) return; document.getElementById("zapModal").remove(); await f(dia,l,c,ESTAG+", com "+r); }; }; })(salvarTarefa);
+const respDe=v=>{ const m=String(v||"").match(/, com (.+)$/); return m?m[1]:""; };
+podeMarcar=function(k){ const q=k.split("|"), quem=localStorage.getItem("escalaAP_quem")||"", v=tarefasSemana[k]||""; return !!v&&q[0]<=iso(new Date())&&!semanaPassada(inicio)&&(papel==="editor"||v===quem||respDe(v)===quem); };
+const desenharMinhasTarefas_AU=desenharMinhasTarefas;
+desenharMinhasTarefas=function(){ desenharMinhasTarefas_AU(); const el=document.getElementById("minhasTarefas"), quem=localStorage.getItem("escalaAP_quem")||""; if(!el||!quem) return;
+  const ks=Object.keys(tarefasSemana).filter(k=>respDe(tarefasSemana[k])===quem).sort(); if(!ks.length||el.querySelector(".est-lista")) return;
+  const bl=el.querySelector(".bloco")||el; bl.insertAdjacentHTML("beforeend","<div class='est-lista'><b>Com "+ESTAG+" (você é responsável)</b><ul>"+ks.map(k=>{ const q=k.split("|"), d=dataDe(q[0]); return "<li>"+SIG[idxDia(d)]+" "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+": "+esc(nomeLocal(q[1]))+" – "+esc(NOME_COL[q[2]]||q[2])+(tarefasFeito[k]?" <b class='feito-txt'>✓ feita</b>":"")+"</li>"; }).join("")+"</ul></div>"); };
+function arrumarChegadaTar(){ if(aba!=="tarefas"||diaTarIso()!==hojeIso()) return;
+  document.querySelectorAll("#cardsTar .tc-lin").forEach(lin=>{ if(lin.querySelector(".chg")) return; const b=lin.querySelector("b"), s=lin.querySelector("select"); const n=b?b.textContent:(s&&s.value&&s.value!=="__EST"?s.value:""); const c=chegadasHoje.find(x=>x.nome===n);
+    if(c) lin.insertAdjacentHTML("beforeend","<span class='chg"+(c.confirmado_em?" ok":"")+"' title='No clube'>📍</span>"); }); }
+const desenharTarefas_AU=desenharTarefas;
+desenharTarefas=function(){ const r=desenharTarefas_AU.apply(this,arguments); try{ arrumarNomesExtras(); arrumarChegadaTar(); }catch(e){ console.error(e); } return r; };
+const desenharCardsTarefas_AU=desenharCardsTarefas;
+desenharCardsTarefas=function(){ const r=desenharCardsTarefas_AU.apply(this,arguments); try{ arrumarNomesExtras(); arrumarChegadaTar(); }catch(e){ console.error(e); } return r; };
+// --- Assistente: "Hemilly não irá comparecer amanhã", "Rayssa faltou hoje" ---
+Object.assign(APELIDOS,{"raíssa":"Rayssa","emilly":"Hemilly","hemilly":"Hemilly"});
+const entenderFrase_AU=entenderFrase;
+entenderFrase=function(frase){ const t=semAcento(frase);
+  const falta=/\bfalt(ou|ar|ara|ou hoje)\b/.test(t), aus=/(nao (ira|vai|vem|vira|podera|pode|conseguira|consegue) (comparecer|vir|ir|trabalhar))|(nao (ira|vai|vem|vira|comparece))|hospital|atestado|ausente|doente|medico/.test(t);
+  if(!falta&&!aus) return entenderFrase_AU(frase);
+  const r=entenderFrase_AU(frase.replace(/[0-9]{1,2}h/g,"")+" folga"); if(r.erro) return r;
+  return {mud:r.mud.filter(m=>m.v).map(m=>({nome:m.nome,d:m.d,aus:falta?"falta":"aviso"}))}; };
+const descMud_AU=descMud; descMud=function(m){ return m.aus?m.nome+": "+(m.aus==="falta"?"falta":"ausente")+" "+diaTxt(m.d):descMud_AU(m); };
+const aplicarMud_AU=aplicarMud;
+aplicarMud=function(m){ if(!m.aus) return aplicarMud_AU(m);
+  const antes=celDiaAU(m.nome,m.d), di=iso(m.d);
+  if(!trabalha(antes)){ mostrarToast(m.nome+" não tem turno "+diaTxt(m.d)+"."); return; }
+  const s0=segunda(m.d), k=iso(s0); if(!fotos[k]) fotos[k]=carregar(s0); const s=carregar(s0); s.pessoas[m.nome][idxDia(m.d)]="AUSENTE"; salvar(s0,s);
+  rpcX("ausencia_registrar",{p_dia:di,p_nome:m.nome,p_tipo:m.aus},m.nome+" registrada como Ausente ✓").then(v=>{ if(v){ carregarExtras(true); sugerirRedistribuicao(m.nome,di,antes); } }); };
+(function(){ const st=document.createElement("style"); st.textContent=
+  ".cel.ausente{background:#fdecec;border:1px solid #e8b4b4}.cel.ausente .hor{color:#a33;font-weight:800}"
+ +".chg{font-size:12.5px;color:#8a5a00;font-weight:700;margin-left:4px}.chg.ok{color:#2e7d4f}.chg.nao{color:var(--cinza);font-weight:600}"
+ +".bloco.cheg .btn{margin-top:8px;width:100%}.cheg-obs{font-size:13px;color:var(--cinza);margin-top:6px}"
+ +".aus-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.aus-lin{padding:6px 0;border-top:1px solid #eef1f7;font-size:14px}"
+ +".lnk{background:none;border:0;color:var(--azul,#24418f);text-decoration:underline;font-size:14px;min-height:44px;cursor:pointer}.aus-av{font-size:13.5px;color:#8a5a00;margin-top:4px}"
+ +".est-lista{margin-top:10px}";
+ document.head.appendChild(st); })();
+// --- ✓ sem internet: fica no aparelho com a hora real do toque e sobe quando a internet voltar ---
+marcarFeito=async function(k){ if(!podeMarcar(k)) return; const q=k.split("|"), on=!tarefasFeito[k], st=document.getElementById("tarStatus");
+  if(!on&&!confirm("Desmarcar "+nomeLocal(q[1])+" – "+NOME_COL[q[2]]+" como feita?")) return;
+  const em=new Date().toISOString(); let ok=false;
+  if(navigator.onLine!==false&&!soSalvo){ try{ const r=await sb.rpc("tarefa_marcar_feito",{p_dia:q[0],p_local:q[1],p_coluna:q[2],p_feito:on,p_quando:em}); if(!r.error&&r.data!=="ok"){ if(st) st.textContent="Não foi possível marcar (sem permissão)."; return; } ok=!r.error; }catch(e){} }
+  if(!ok){ let L=filaNet().filter(x=>!(x.t==="feito"&&x.dia===q[0]&&x.local===q[1]&&x.coluna===q[2])); L.push({t:"feito",dia:q[0],local:q[1],coluna:q[2],feito:on,quando:em}); guardarPendentes(L); semNet=true; mostrarAvisoOffline(); }
+  if(on) tarefasFeito[k]={em:em,por:meuEmail}; else delete tarefasFeito[k];
+  localStorage.setItem("escalaAP_tarFeito_"+iso(inicio),JSON.stringify(tarefasFeito));
+  if(st) st.textContent=ok?(on?"Marcada como feita ✓":"Desmarcada."):"Sem internet: o ✓ ficou guardado neste aparelho, com a hora certa, e sobe quando a internet voltar.";
+  desenharTarefas(); desenharMinhasTarefas(); };
+const enviarPendentes_AU=enviarPendentes;
+enviarPendentes=async function(){ const L=filaNet(), fs=L.filter(x=>x.t==="feito");
+  if(fs.length&&entrou){ const resto=[]; for(const x of fs){ try{ const r=await sb.rpc("tarefa_marcar_feito",{p_dia:x.dia,p_local:x.local,p_coluna:x.coluna,p_feito:x.feito,p_quando:x.quando}); if(r.error) resto.push(x); }catch(e){ resto.push(x); } }
+    guardarPendentes(filaNet().filter(x=>x.t!=="feito").concat(resto)); }
+  return enviarPendentes_AU.apply(this,arguments); };
+// --- andamento ao vivo: Tarefas e Minha se atualizam sozinhas a cada 30 s ---
+setInterval(async()=>{ if(!entrou||soSalvo||editando||document.hidden||(aba!=="tarefas"&&aba!=="minha")) return; if(document.getElementById("zapModal")) return;
+  try{ await carregarTarefas(); if(aba==="tarefas") desenharTarefas(); else desenharMinhasTarefas(); }catch(e){} },30000);
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
