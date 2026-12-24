@@ -2757,7 +2757,7 @@ function arrumarBloco4(){
   const hd=document.getElementById("hojeData"); if(hd&&!hd.parentNode.querySelector(".selo-esp")) hd.insertAdjacentHTML("afterend",seloEspHTML(kh,sh,hi));
   const hc=document.getElementById("hojeConteudo"); if(!hc) return;
   if(ehCompensatoria(kh)) trocarFeriadoTxt(hc);
-  hc.querySelectorAll(".sub").forEach(x=>{ if(/^Trabalhando Hoje/.test(x.textContent)) x.firstChild.textContent="Em turno hoje (pela escala) "; });
+  hc.querySelectorAll(".sub").forEach(x=>{ if(/^Trabalhando Hoje/.test(x.textContent)) x.firstChild.textContent="Em turno hoje "; });
   hc.querySelectorAll(".selo.agora").forEach(x=>{ if(x.textContent==="No clube") x.textContent="Em turno agora"; });
   const ev=[]; hc.querySelectorAll(".pessoas .pessoa:not(.folga)").forEach(pc=>{ const n=(pc.querySelector(".n")||{}).textContent, c=(sh.pessoas[n]||[])[hi];
     if(trabalha(c)&&c.x) ev.push(pc); else { const f=foraPadrao(c,kh); if(f&&!pc.querySelector(".fp")) (pc.querySelector(".pi")||pc).insertAdjacentHTML("beforeend","<div class='fp'>⚠ "+esc(f)+"</div>"); } });
