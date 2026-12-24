@@ -2985,6 +2985,7 @@ const AJUDA_B6=[
  ["Eventos","cada evento tem dia, início, fim, local e responsável, e mostra se está acontecendo agora ou se já encerrou."],
  ["Tarefas","cada área mostra o horário em que abre no dia. Ao escolher alguém, aparece o turno da pessoa; quem está de folga ou em evento não pode ser escolhido. Trocar ou tirar pede confirmação e tem Desfazer. Quem faz a tarefa toca no ✓ quando termina e a barra mostra o progresso. A divisão automática a coordenação confere e autoriza."],
  ["Fechamento","foto dos termômetros e vídeo da porta trancada. Recebem o aviso quem trabalha no dia e a coordenação."],
+ ["Tarefas feitas","na aba Minha, abra \"Tarefas feitas por período\", escolha De e Até (ou um atalho) e toque em Ver. Mostra quantas tarefas tiveram ✓, por área, por tipo e dia a dia, com a hora. A coordenação vê a equipe e pode escolher a pessoa. Gerar PDF salva ou imprime. O ✓ existe desde 23/12; sem ✓ não prova que a tarefa não foi feita."],
  ["Apoio","a coordenação pode pôr Gislaine nas tarefas de qualquer dia, e Susiane ou Arianne em dia com alguém Ausente. Quem é de apoio não entra na escala nem na divisão automática; a coordenação marca o ✓ dessas tarefas."],
  ["Intervalo","para Hemilly, Rayssa, Luiz e Danilo no dia em que estão em PDV/Centrais. Depois de 3 horas de trabalho (contadas da chegada ou da entrada), toque em Entrar em intervalo no Hoje e escolha o horário. Começa um cronômetro de 1 hora, quem está em PDV/Centrais no turno recebe um aviso e, no fim, você recebe o lembrete de bater o ponto. Não substitui o ponto oficial."],
  ["Chegada","no dia de turno, toque em Cheguei ao clube no Hoje. A coordenação confirma. Se você não marcar até 5 minutos depois da entrada, recebe um lembrete. Não substitui o ponto oficial."],
@@ -3595,6 +3596,68 @@ const desenhar_LV=desenhar; desenhar=function(){ const y=window.scrollY; const r
 // 3) Ao voltar para o app, só busca tudo de novo se passou mais de 1 minuto (ou se há algo esperando internet).
 let ultimaVolta=0; const voltouInternet_LV=voltouInternet;
 voltouInternet=async function(){ const agora=Date.now(); if(agora-ultimaVolta<60000&&!semNet&&!soSalvo&&!filaNet().length) return; ultimaVolta=agora; return voltouInternet_LV.apply(this,arguments); };
+// ===== Tarefas feitas por período (24/12 Deco): De / Até, atalhos, resumo por área e tipo, lista por dia, PDF. Só leitura. =====
+const HF_DESDE="2026-12-23"; let hfDe="", hfAte="", hfPes="", hfDados=null;
+function hfIso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function hfData(s){ const p=s.split("-"); return p[2]+"/"+p[1]; }
+function hfHora(t){ try{ return new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Belem"}); }catch(e){ return ""; } }
+function hfDiaSem(s){ const p=s.split("-"); return ["dom","seg","ter","qua","qui","sex","sáb"][new Date(+p[0],+p[1]-1,+p[2],12).getDay()]; }
+function hfDono(p){ const m=/^Estagiário\(a\), com (.+)$/.exec(p||""); return m?m[1]:p; }
+function hfAtalho(n){ const h=hojeBelem().split("-"), a=new Date(+h[0],+h[1]-1,+h[2],12); const d=new Date(a); if(n==="mes") d.setMonth(d.getMonth()-1), d.setDate(d.getDate()+1); else d.setDate(d.getDate()-(n-1)); hfDe=hfIso(d); hfAte=hfIso(a); desenharHistFeitas(); hfBuscar(); }
+async function hfBuscar(){ const de=document.getElementById("hfDe"), ate=document.getElementById("hfAte"), ps=document.getElementById("hfPes"); if(de) hfDe=de.value; if(ate) hfAte=ate.value; if(ps) hfPes=ps.value;
+  const res=document.getElementById("hfRes"); if(!hfDe||!hfAte){ res.innerHTML='<p class="hf-nota">Escolha as duas datas.</p>'; return; }
+  if(hfDe>hfAte){ const x=hfDe; hfDe=hfAte; hfAte=x; desenharHistFeitas(); }
+  res.innerHTML='<p class="hf-nota">Carregando…</p>'; let todos=[];
+  try{ for(let i=0;i<20;i++){ const r=await sb.from("tarefas").select("dia,local,coluna,pessoa,feito_em,feito_por").gte("dia",hfDe).lte("dia",hfAte).order("dia").range(i*1000,i*1000+999); if(r.error) throw r.error; todos=todos.concat(r.data||[]); if(!r.data||r.data.length<1000) break; } }
+  catch(e){ res.innerHTML='<p class="hf-nota">Sem internet agora. Tente de novo quando a conexão voltar.</p>'; return; }
+  hfDados=todos; hfMostrar(); }
+function hfMostrar(){ const res=document.getElementById("hfRes"); if(!res||!hfDados) return; const hoje=hojeBelem(), ed=papel==="editor";
+  const quem=ed?hfPes:(localStorage.getItem("escalaAP_quem")||"");
+  const L=hfDados.filter(t=>t.pessoa&&(typeof colOk!=="function"||colOk(t.local,t.coluna))&&(!quem||hfDono(t.pessoa)===quem));
+  const conta=L.filter(t=>t.dia>=HF_DESDE&&t.dia<=hoje), feitas=conta.filter(t=>t.feito_em), fut=L.filter(t=>t.dia>hoje).length, antes=L.filter(t=>t.dia<HF_DESDE).length;
+  const pc=conta.length?Math.round(feitas.length*100/conta.length):0;
+  const grupo=(f)=>{ const m={}; conta.forEach(t=>{ const k=f(t); m[k]=m[k]||[0,0]; m[k][1]++; if(t.feito_em) m[k][0]++; }); return Object.entries(m).sort((a,b)=>b[1][1]-a[1][1]); };
+  const linha=([k,v])=>'<tr><td>'+k+'</td><td>'+v[0]+' de '+v[1]+'</td><td>'+Math.round(v[0]*100/v[1])+'%</td></tr>';
+  const tab=(tit,rows)=>rows.length?'<h4>'+tit+'</h4><table class="hf-tab"><tr><th>'+tit.replace("Por p","P").replace("Por á","Á").replace("Por t","T")+'</th><th>Feitas</th><th>%</th></tr>'+rows.map(linha).join("")+'</table>':"";
+  const curto=c=>(typeof COL_CURTA!=="undefined"&&COL_CURTA[c])||c;
+  let h='<div class="hf-resumo"><div><b>'+feitas.length+'</b><span>feitas</span></div><div><b>'+(conta.length-feitas.length)+'</b><span>sem ✓</span></div><div><b>'+pc+'%</b><span>do total</span></div></div>';
+  h+='<p class="hf-per">'+(quem||"Toda a equipe")+' · '+(hfDe===hfAte?hfData(hfDe):'de '+hfData(hfDe)+' a '+hfData(hfAte))+'</p>';
+  if(ed&&!quem) h+=tab("Por pessoa",grupo(t=>hfDono(t.pessoa)));
+  h+=tab("Por área",grupo(t=>(typeof nomeLocal==="function"?nomeLocal(t.local):t.local)))+tab("Por tipo",grupo(t=>curto(t.coluna)));
+  const dias=[...new Set(conta.map(t=>t.dia))].sort().reverse();
+  if(dias.length){ h+='<h4>Dia a dia</h4>'; dias.forEach(d=>{ const ts=conta.filter(t=>t.dia===d).sort((a,b)=>(a.feito_em||"z").localeCompare(b.feito_em||"z")); const f=ts.filter(t=>t.feito_em).length;
+    h+='<details class="hf-dia"'+(dias.length===1?' open':'')+'><summary>'+hfDiaSem(d)+', '+hfData(d)+' · '+f+' de '+ts.length+'</summary><ul>'+ts.map(t=>'<li class="'+(t.feito_em?'ok':'nao')+'"><span>'+(t.feito_em?'✓ '+hfHora(t.feito_em):'sem ✓')+'</span> '+(typeof nomeLocal==="function"?nomeLocal(t.local):t.local)+' · '+curto(t.coluna)+((ed&&!quem)||t.pessoa!==quem?' · <i>'+t.pessoa+'</i>':'')+'</li>').join("")+'</ul></details>'; }); }
+  else h+='<p class="hf-nota">Nenhuma tarefa com nome neste período.</p>';
+  if(antes) h+='<p class="hf-nota">O ✓ só existe desde 23/12/2026. Os dias antes disso não entram na conta.</p>';
+  if(fut) h+='<p class="hf-nota">'+fut+' tarefa(s) de dias que ainda não chegaram não entram na conta.</p>';
+  h+='<p class="hf-nota">"Sem ✓" quer dizer que ninguém marcou no site. Não prova que a tarefa não foi feita.</p>';
+  res.innerHTML=h; }
+function hfPdf(){ if(!hfDados){ alert("Toque em Ver primeiro."); return; } document.querySelectorAll("#hfRes details").forEach(d=>d.open=true); document.body.classList.add("imp-hist"); const fim=()=>{ document.body.classList.remove("imp-hist"); window.removeEventListener("afterprint",fim); }; window.addEventListener("afterprint",fim); window.print(); setTimeout(fim,60000); }
+function desenharHistFeitas(){ if(aba!=="minha"||!entrou) return; const ref=document.getElementById("minhasTarefas"); if(!ref) return;
+  let box=document.getElementById("histBox"); if(!box){ box=document.createElement("div"); box.id="histBox"; box.className="hf-box"; ref.after(box);
+    box.innerHTML='<details id="hfDet"><summary class="hf-tit">📊 Tarefas feitas por período</summary><div id="hfForm"></div><div id="hfRes"></div></details>';
+    document.getElementById("hfDet").addEventListener("toggle",e=>{ if(e.target.open&&!hfDe){ hfAtalho(7); } }); }
+  if(!hfAte){ hfAte=hojeBelem(); }
+  const ed=papel==="editor"; const nomes=ed?[...new Set(DIVISAO_NOMES.concat(APOIO_CHEFIA,typeof APOIO_LIVRE!=="undefined"?APOIO_LIVRE:[],["Dayane"]))]:[];
+  document.getElementById("hfForm").innerHTML='<div class="hf-at">'+[["Hoje",1],["3 dias",3],["7 dias",7],["15 dias",15],["1 mês","mes"]].map(a=>'<button type="button" class="hf-chip" onclick="hfAtalho('+(typeof a[1]==="string"?"'mes'":a[1])+')">'+a[0]+'</button>').join("")+'</div>'
+    +'<div class="hf-datas"><label>De<input type="date" id="hfDe" value="'+hfDe+'" min="'+HF_DESDE+'"></label><label>Até<input type="date" id="hfAte" value="'+hfAte+'"></label></div>'
+    +(ed?'<label class="hf-pes">Pessoa<select id="hfPes"><option value="">Toda a equipe</option>'+nomes.map(n=>'<option'+(n===hfPes?' selected':'')+'>'+n+'</option>').join("")+'</select></label>':'')
+    +'<div class="hf-bts"><button type="button" class="btn hf-ver" onclick="hfBuscar()">Ver</button><button type="button" class="btn linha" onclick="hfPdf()">Gerar PDF</button></div>'
+    +'<p class="hf-nota">Um dia só: ponha a mesma data em De e Até.</p>'; }
+(function(){ const st=document.createElement("style"); st.textContent=
+ ".hf-box{margin:14px 0;background:#fff;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:4px 14px}"
++".hf-tit{min-height:44px;display:flex;align-items:center;font-family:Raleway,sans-serif;font-weight:700;font-size:15px;color:#24418f;cursor:pointer}"
++".hf-at{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hf-chip{min-height:44px;padding:0 12px;border-radius:22px;border:1px solid #24418f;background:#fff;color:#24418f;font-size:13px;font-weight:600}"
++".hf-datas{display:flex;gap:10px;flex-wrap:wrap}.hf-datas label,.hf-pes{display:flex;flex-direction:column;font-size:13px;color:#444;flex:1;min-width:130px}"
++".hf-datas input,.hf-pes select{min-height:44px;font-size:15px;border:1px solid #c9d1e3;border-radius:10px;padding:0 8px;margin-top:4px}.hf-pes{margin-top:8px}"
++".hf-bts{display:flex;gap:8px;margin:10px 0}.hf-bts .btn{min-height:44px;flex:1}.hf-ver{background:#24418f!important;color:#fff!important}"
++".hf-nota{font-size:13px;color:#666;margin:6px 0}.hf-per{font-size:14px;font-weight:600;color:#24418f;margin:8px 0}"
++".hf-resumo{display:flex;gap:8px;margin-top:8px}.hf-resumo div{flex:1;background:#eef2fa;border-radius:12px;padding:8px;text-align:center}.hf-resumo b{display:block;font-size:22px;color:#24418f}.hf-resumo span{font-size:13px;color:#444}"
++"#histBox h4{font-size:14px;margin:12px 0 4px;color:#24418f}table.hf-tab{width:100%;min-width:0!important;border-collapse:collapse;font-size:13px}table.hf-tab th{background:#f3f5fa!important;color:#24418f!important;text-align:left;padding:6px;font-size:13px}table.hf-tab td{padding:6px;border-top:1px solid #eee}"
++".hf-dia summary{min-height:44px;display:flex;align-items:center;font-size:14px;cursor:pointer}.hf-dia ul{list-style:none;padding:0;margin:0 0 8px}.hf-dia li{font-size:13px;padding:5px 0;border-top:1px solid #f0f0f0}.hf-dia li span{display:inline-block;min-width:64px;font-weight:700}.hf-dia li.ok span{color:#1f7a3a}.hf-dia li.nao span{color:#a15c00}"
++"@media print{body.imp-hist *{visibility:hidden!important}body.imp-hist #histBox,body.imp-hist #histBox *{visibility:visible!important}body.imp-hist #histBox{position:absolute;left:0;top:0;width:100%;box-shadow:none}body.imp-hist #hfForm{display:none}}";
+ document.head.appendChild(st); })();
+const desenharMinhasTarefas_HF=desenharMinhasTarefas; desenharMinhasTarefas=function(){ desenharMinhasTarefas_HF.apply(this,arguments); try{ desenharHistFeitas(); }catch(e){ console.log("hist",e); } };
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
