@@ -714,7 +714,7 @@ function celula(p,i,s,erro){
   return '<div class="cel vazio"><span>—</span></div>';
 }
 // ===== Prévia das próximas duas semanas (somente leitura) =====
-let quantasSemanas=1;
+let quantasSemanas=2; // Deco 24/12: aba Semana mostra sempre esta semana e a próxima
 function verSemanas(n){ quantasSemanas=n; desenharPrevia(); }
 function desenharPrevia(){
   const el=document.getElementById("previa2");
@@ -4237,6 +4237,62 @@ const aplicarMud_EV=aplicarMud; aplicarMud=function(m){ if(m.tipo!=="evento") re
   const s0=segunda(m.d), k=iso(s0); if(!fotos[k]) fotos[k]=carregar(s0); const s=carregar(s0);
   if(!s.eventosLista){ s.eventosLista=[]; s.eventosLivre=s.eventos||""; }
   s.eventosLista.push({nome:m.nome,data:iso(m.d),inicio:m.inicio||"",fim:"",local:"",resp:m.resp||[]}); evRefazer(s); salvar(s0,s); };
+// ===== Aba Semana sempre com 2 semanas (Deco 24/12): a vigente e a próxima como PRÉVIA. Se a próxima ainda não foi montada, o site gera sozinho (só na tela) a escala e a divisão de tarefas =====
+function semanaNormal(k){ const s0=new Date(k+"T12:00:00"); for(let i=0;i<7;i++){ const d=new Date(s0); d.setDate(d.getDate()+i); const q=iso(d); if(DIAS_ESPECIAIS[q]||FERIADOS[q]) return false; }
+  const s=carregar(s0); return !Object.keys(s.pessoas).some(n=>(s.pessoas[n]||[]).some(c=>c==="FERIADO"||(trabalha(c)&&c.x))); }
+function gerarPreviaSemana(prox){
+  const kp=iso(prox), pubs=semanasPublicadas().filter(k=>k<kp).sort().reverse(); if(!pubs.length) return null;
+  const base=pubs.find(semanaNormal)||pubs[0], b=carregar(new Date(base+"T12:00:00")), s=vazia(), avisos=[];
+  s.obs="Escala sujeita a alterações."; s.eventos="";
+  const datas=DIAS.map((_,i)=>{ const d=new Date(prox); d.setDate(d.getDate()+i); return iso(d); });
+  EQUIPE.forEach(p=>{ const v=(b.pessoas[p.nome]||[]).slice(), t=(EQUIPE_TODOS||[]).find(x=>x.nome===p.nome);
+    if(p.saiu||(t&&t.desativado_em&&new Date(t.desativado_em)<=prox)){ s.pessoas[p.nome]=Array(7).fill(""); return; }
+    const obj=v.filter(c=>trabalha(c)&&!c.x), cont={}; obj.forEach(c=>{ const k=c.h+"|"+(c.s||""); cont[k]=(cont[k]||0)+1; });
+    const top=Object.keys(cont).sort((a,z)=>cont[z]-cont[a])[0]; const padrao=top?{h:top.split("|")[0],s:top.split("|")[1]||p.setor||"PDV/CENT"}:(p.fixo?{h:p.fixo,s:p.setor||"PDV/CENT"}:null);
+    const nv=v.map(c=>{ if(c==="DSR") return "DSR"; if(trabalha(c)&&!c.x){ const o={h:c.h,s:c.s}; return o; } return padrao?Object.assign({},padrao):""; });
+    while(nv.length<7) nv.push(padrao?Object.assign({},padrao):"");
+    datas.forEach((q,i)=>{ const esp=DIAS_ESPECIAIS[q]||{}; if(FERIADOS[q]||esp.semServico) nv[i]="FERIADO"; });
+    let dsr=nv.filter(c=>c==="DSR").length;
+    for(let i=6;i>=0&&dsr>2;i--) if(nv[i]==="DSR"&&padrao){ nv[i]=Object.assign({},padrao); dsr--; }
+    s.pessoas[p.nome]=nv; });
+  // quem ficou com menos de 2 DSR folga no dia com mais gente trabalhando
+  EQUIPE.forEach(p=>{ const nv=s.pessoas[p.nome]; if(!nv.some(c=>c)) return; let dsr=nv.filter(c=>c==="DSR").length;
+    while(dsr<2){ let melhor=-1, mx=-1; nv.forEach((c,i)=>{ if(!trabalha(c)) return; const n=EQUIPE.filter(q=>trabalha(s.pessoas[q.nome][i])).length; if(n>mx){ mx=n; melhor=i; } }); if(melhor<0) break; nv[melhor]="DSR"; dsr++; } });
+  // refeitório: sempre alguém (regra do Deco); sem ninguém, vai o Danilo se estiver trabalhando
+  datas.forEach((q,i)=>{ const quem=EQUIPE.filter(p=>trabalha(s.pessoas[p.nome][i])); if(!quem.length) return;
+    if(quem.some(p=>/REFEIT/i.test(s.pessoas[p.nome][i].s||""))) return;
+    const dn=quem.find(p=>p.nome==="Danilo"); if(dn) s.pessoas[dn.nome][i].s="REFEITÓRIO"; else avisos.push(DIAS[i]+" "+q.slice(8)+"/"+q.slice(5,7)+": ninguém no refeitório."); });
+  const ant=carregar(new Date(prox.getTime()-7*864e5)); conferir(s,ant).erros.forEach(e=>avisos.push(e.replace(/<[^>]+>/g,"")));
+  return {s:s,base:base,avisos:avisos}; }
+function previaDivisao(prox,s){ const oi=inicio, oc=carregar, ot=tarefasSemana, kp=iso(prox);
+  try{ inicio=new Date(prox); carregar=function(d){ return iso(segunda(d))===kp?JSON.parse(JSON.stringify(s)):oc(d); }; tarefasSemana={}; return gerarDivisao(1); }
+  catch(e){ return null; } finally{ inicio=oi; carregar=oc; tarefasSemana=ot; } }
+let previaGerada=null;
+desenharPrevia=function(){
+  const el=document.getElementById("previa2"); if(!el) return;
+  const b1=document.getElementById("btn1Semana"), b2=document.getElementById("btn2Semanas");
+  if(b1) b1.className="btn "+(quantasSemanas===1?"cheio":"linha"); if(b2) b2.className="btn "+(quantasSemanas===2?"cheio":"linha");
+  if(quantasSemanas!==2){ el.style.display="none"; el.innerHTML=""; return; }
+  const prox=new Date(inicio.getTime()+7*864e5), pub=publicada(prox), dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}), fim=new Date(prox.getTime()+6*864e5);
+  let s, g=null; if(pub) s=carregar(prox); else { g=gerarPreviaSemana(prox); if(!g){ el.style.display="none"; el.innerHTML=""; return; } s=g.s; }
+  previaGerada=g?{k:iso(prox),s:g.s}:null;
+  let h="<h3>Semana Seguinte · "+dm(prox)+" a "+dm(fim)+" <span class='selo-previa'>PRÉVIA — pode mudar</span></h3>";
+  if(g) h+="<p class='pv-auto'>Montada automaticamente pelo site, a partir da escala de "+dm(new Date(g.base+"T12:00:00"))+" e das regras (5x2, feriados, refeitório). A coordenação ainda vai conferir.</p>";
+  const dv=previaDivisao(prox,s), porDia={};
+  if(dv&&dv.t) Object.keys(dv.t).forEach(k=>{ const p=k.split("|"); (porDia[p[0]]=porDia[p[0]]||{}); const n=dv.t[k]; (porDia[p[0]][n]=porDia[p[0]][n]||[]); const a=p[1].charAt(0)+p[1].slice(1).toLowerCase(); if(porDia[p[0]][n].indexOf(a)<0) porDia[p[0]][n].push(a); });
+  DIAS.forEach((d,i)=>{ const data=new Date(prox.getTime()+i*864e5), q=iso(data);
+    h+="<div class='previa-dia'><div class='tit'>"+d+" · "+dm(data)+(s.fechado[i]?" · "+esc(s.fechado[i]):"")+"</div>";
+    if(!s.fechado[i]) h+=EQUIPE.filter(p=>(s.pessoas[p.nome]||[]).some(c=>c)).map(p=>"<div class='lin'><b>"+p.nome+"</b><span>"+esc(textoCel(s,p.nome,i))+"</span></div>").join("");
+    const pd=porDia[q]; if(pd&&Object.keys(pd).length) h+="<div class='pv-tar'><small>Tarefas (sugestão automática):</small>"+Object.keys(pd).map(n=>"<div><b>"+esc(n)+":</b> "+esc(pd[n].join(", "))+"</div>").join("")+"</div>";
+    h+="</div>"; });
+  if(g&&papel==="editor"){ if(g.avisos.length) h+="<div class='pv-avisos'><b>Para a coordenação conferir:</b><ul>"+g.avisos.slice(0,8).map(a=>"<li>"+esc(a)+"</li>").join("")+"</ul></div>";
+    if(!semanaPassada(prox)) h+="<button class='btn cheio' onclick='usarPrevia()'>Usar esta prévia na semana de "+dm(prox)+"</button>"; }
+  el.innerHTML=h; el.style.display="block"; };
+async function usarPrevia(){ if(!previaGerada||papel!=="editor") return; const g=previaGerada;
+  if(!confirm("Colocar esta prévia na semana de "+g.k.slice(8)+"/"+g.k.slice(5,7)+" para você conferir e editar?"+NL+NL+"Ninguém é avisado agora. Só vale depois que você tocar em Concluir.")) return;
+  inicio=new Date(g.k+"T12:00:00"); if(!editando) await alternarEdicao();
+  if(!fotos[g.k]) fotos[g.k]=carregar(inicio); salvar(inicio,JSON.parse(JSON.stringify(g.s))); desenhar(); mostrarToast("Prévia colocada. Confira, ajuste se precisar e toque em Concluir para publicar."); }
+(function(){ const st=document.createElement("style"); st.textContent=".pv-auto{font-size:13px;color:#4b5563;margin:0 0 10px}.pv-tar{margin-top:6px;padding:6px 8px;background:#f3f6fc;border-radius:8px;font-size:13px}.pv-tar small{display:block;color:#6b7280;font-size:13px}.pv-avisos{margin:12px 0;padding:10px;border:1px solid #f0c36d;background:#fff8e6;border-radius:10px;font-size:13px}.pv-avisos ul{margin:6px 0 0 18px;padding:0}"; document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
