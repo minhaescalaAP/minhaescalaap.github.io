@@ -3054,7 +3054,7 @@ const LINHA_DIA={"DIRETORIA":{d:1,h:[18,20]},"SUSHI":{d:3,h:[19,22],am:"19h"},"H
 (function(){ const ix=LOCAIS.indexOf("EVENTO"); LOCAIS.splice(ix,0,...Object.keys(LINHA_DIA));
   Object.keys(LINHA_DIA).forEach(l=>{ const a=[null,null,null,null,null,null,null]; a[LINHA_DIA[l].d]=LINHA_DIA[l].h; H_LOCAL[l]=a; });
   H_LOCAL["PRODUÇÃO"][6]=null; // domingo é Buffet Dominical
-  H_LOCAL["RESTÔ"][2]=[8,17]; // quarta: pré-preparo (horário a definir; usa o mesmo do Central de terça)
+  H_LOCAL["RESTÔ"][2]=[8,12]; // quarta: pré-preparo pela manhã (Deco 24/12; 8h–12h)
 })();
 function diaSem(dia){ const p=dia.split("-").map(Number); return (new Date(p[0],p[1]-1,p[2]).getDay()+6)%7; }
 // áreas de cada dia, como no quadro de divisão de papel (foto nítida do Deco, 24/12). Evento só aparece se houver evento no dia.
@@ -3086,13 +3086,13 @@ function arrumarCamposCL(){
     if(!linhaExiste(l,dia)||(l!=="EVENTO"&&!janelaArea(l,i,dia))){ tr.style.display="none"; return; } tr.style.display="";
     tr.querySelectorAll("td:not(.l)").forEach((td,j)=>{ if(!colOk(l,COLUNAS[j],dia)){ td.innerHTML="<span class='na' aria-label='Não tem nesta área'>—</span>"; td.className="na"; td.title="Não tem nesta área"; } });
     const h=tr.querySelector("td.l .tc-hor"); if(h&&LINHA_DIA[l]&&!tr.classList.contains("tc-fechada")) h.textContent=infoLinhaDia(l);
-    else if(h&&PRE_PREPARO[l]===i&&!tr.classList.contains("tc-fechada")&&!/^pré-preparo/.test(h.textContent)) h.textContent="pré-preparo"+(l==="RESTÔ"?" · horário a definir":" · "+h.textContent); });
+    else if(h&&PRE_PREPARO[l]===i&&!tr.classList.contains("tc-fechada")&&!/^pré-preparo/.test(h.textContent)) h.textContent="pré-preparo · "+h.textContent; });
   document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return;
     if(!linhaExiste(l,dia)||(l!=="EVENTO"&&!janelaArea(l,i,dia))){ cd.style.display="none"; return; } cd.style.display="";
     let tot=0, def=0; cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const c=COLUNAS[j]; if(!colOk(l,c,dia)){ lin.style.display="none"; return; } tot++; if(tarefasSemana[dia+"|"+l+"|"+c]) def++; });
     const sm=cd.querySelector(".tc-cab small"); if(sm&&/definidas/.test(sm.textContent)) sm.textContent=def+" de "+tot+" definidas";
     const h=cd.querySelector(".tc-hor"); if(h&&l==="EVENTO"){ const ev=eventosDia(dia); if(ev.nomes.length) h.textContent=ev.nomes.join(" · ")+" · horário das medições: a definir"; }
-    if(h&&!cd.classList.contains("tc-fechada")){ if(LINHA_DIA[l]) h.textContent=infoLinhaDia(l); else if(PRE_PREPARO[l]===i&&!/^Pré-preparo/.test(h.textContent)) h.textContent="Pré-preparo"+(l==="RESTÔ"?" · horário a definir":" · "+h.textContent.replace(/ · horário das medições: a definir$/,""))+" · horário das medições: a definir"; } });
+    if(h&&!cd.classList.contains("tc-fechada")){ if(LINHA_DIA[l]) h.textContent=infoLinhaDia(l); else if(PRE_PREPARO[l]===i&&!/^Pré-preparo/.test(h.textContent)) h.textContent="Pré-preparo · "+h.textContent.replace(/ · horário das medições: a definir$/,"")+" · horário das medições: a definir"; } });
 }
 const desenharTarefas_CL=desenharTarefas;
 desenharTarefas=function(){ const r=desenharTarefas_CL.apply(this,arguments); try{ arrumarCamposCL(); }catch(e){ console.error(e); } return r; };
