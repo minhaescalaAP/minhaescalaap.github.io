@@ -4193,7 +4193,7 @@ function motivoFiz(k){ const q=k.split("|"), hj=hojeIso(), v=tarefasSemana[k]||"
   else if(!chegouHoje(quem)) t="Primeiro toque em Cheguei (na aba Hoje). Depois o ✓ Fiz fica liberado.";
   else t="Ainda não dá para marcar esta tarefa.";
   mostrarToast(t); }
-function arrumarFiz(){ if(aba!=="tarefas"||!eNutri()) return; const eu=meuNomeEscalaLocal(); if(!eu) return; const dia=diaTarIso();
+function arrumarFiz(){ if(aba!=="tarefas") return; if(!eNutri()){ document.querySelectorAll("#cardsTar button.feito:not(.fiz)").forEach(x=>{ x.classList.add("fiz"); x.textContent=x.classList.contains("ok")?"✓ Feito":"✓ Fiz"; }); return; } const eu=meuNomeEscalaLocal(); if(!eu) return; const dia=diaTarIso();
   document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return;
     cd.querySelectorAll(".tc-lin").forEach((lin,j)=>{ const k=dia+"|"+l+"|"+COLUNAS[j], v=tarefasSemana[k]||""; if(!v||ehApoio(v)||(v!==eu&&respDe(v)!==eu)) return;
       const ok=!!tarefasFeito[k]; let b=lin.querySelector("button.feito,span.feito");
