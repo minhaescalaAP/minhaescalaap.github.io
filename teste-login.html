@@ -3765,8 +3765,8 @@ function statusPresenca(nome){ const c=celDiaAU(nome,new Date()); if(!c||typeof 
   const p=c.h.split(":").map(Number), ent=new Date(); ent.setHours(p[0],p[1]||0,0,0); const agora=new Date();
   if(hojeIso()>="2027-01-02"&&/REFEIT/i.test(c.s||"")) return {cls:"",txt:"Turno às "+hm(c.h)};
   if(agora<ent) return {cls:"",txt:"Entra às "+hm(c.h)};
-  if(agora-ent>10*60000) return {cls:"atr",txt:"⚠ Atrasado: entrada às "+hm(c.h)+", não marcou chegada"};
-  return {cls:"",txt:"Entrada às "+hm(c.h)+", ainda não marcou chegada"}; }
+  if(agora-ent>20*60000) return {cls:"atr",txt:"⚠ Atrasado: entrada às "+hm(c.h)+", não marcou chegada"};
+  return {cls:"",txt:"Entrada às "+hm(c.h)+", ainda não marcou chegada (tolerância de 20 min)"}; }
 chipChegada=function(nome){ const s=statusPresenca(nome); return s?"<span class='chg pres "+s.cls+"'>"+s.txt+"</span>":""; };
 function marcarPresenca(){ if(aba!=="hoje") return; document.querySelectorAll("#hojeConteudo .pessoa").forEach(pe=>{ const n=pe.querySelector(".n"); if(!n) return; const nome=(n.childNodes[0]&&n.childNodes[0].textContent||n.textContent).trim(); const s=statusPresenca(nome); if(!s) return;
   n.querySelectorAll(".chg").forEach(x=>x.remove()); n.insertAdjacentHTML("beforeend"," <span class='chg pres "+s.cls+"'>"+s.txt+"</span>"); pe.querySelectorAll(".selo.agora,.selo.depois").forEach(x=>x.remove()); });
