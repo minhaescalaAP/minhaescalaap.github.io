@@ -3734,6 +3734,53 @@ const enviarFechamento_AB1=enviarFechamento; enviarFechamento=async function(){ 
 const desenharFechamento_AB1=desenharFechamento; desenharFechamento=async function(){ const r=await desenharFechamento_AB1.apply(this,arguments); try{ arrumarPapelFech(); }catch(e){ console.error(e); } return r; };
 const arrumarFormFech_AB1=arrumarFormFech; arrumarFormFech=function(){ const r=arrumarFormFech_AB1.apply(this,arguments); try{ arrumarPapelFech(); }catch(e){} return r; };
 (function(){ const st=document.createElement("style"); st.textContent=".fech-status{background:#fff;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:14px;margin:12px 0;font-size:15px;line-height:1.4}.fech-st-t{font-family:Raleway,sans-serif;font-weight:700;color:#24418f;margin-bottom:6px}.fech-just-l{display:block;font-size:13px;color:#444;margin:8px 0 4px}#fechJust{width:100%;min-height:64px;font-size:15px;border:1px solid #c9d1e3;border-radius:10px;padding:8px;box-sizing:border-box}"; document.head.appendChild(st); })();
+// ===== Auditoria Bloco 2 (24/12): data e status sem ambiguidade =====
+// Item 4: dia de trabalho. Até 4h da manhã ainda é a noite anterior (igual ao fechamento).
+function agoraBelem(){ return new Date(new Date().toLocaleString("en-US",{timeZone:"America/Belem"})); }
+function noiteAnterior(){ return agoraBelem().getHours()<4; }
+function dmBR(k){ const p=k.split("-"); return p[2]+"/"+p[1]; }
+function rotuloDiaTrabalho(){ const a=agoraBelem(), hh=String(a.getHours()).padStart(2,"0")+":"+String(a.getMinutes()).padStart(2,"0"), op=hojeBelem();
+  return noiteAnterior()?"Dia de trabalho: <b>noite de "+dmBR(op)+"</b> (agora "+dmBR(iso(a))+", "+hh+")":"Dia de trabalho: <b>hoje, "+dmBR(op)+"</b>"; }
+function porRotuloDia(el,id){ if(!el) return; let r=document.getElementById(id); if(!r){ r=document.createElement("div"); r.id=id; r.className="dia-trab"; el.prepend(r); } r.innerHTML=rotuloDiaTrabalho(); }
+// Fechamento: rótulo no topo
+const desenharFechamento_AB2=desenharFechamento; desenharFechamento=async function(){ const r=await desenharFechamento_AB2.apply(this,arguments); try{ const fh=document.getElementById("fechHoje"); if(fh){ let r2=document.getElementById("diaTrabFech"); if(!r2){ fh.insertAdjacentHTML("beforebegin","<div id='diaTrabFech' class='dia-trab'></div>"); r2=document.getElementById("diaTrabFech"); } r2.innerHTML=rotuloDiaTrabalho(); if(noiteAnterior()) fh.innerHTML=fh.innerHTML.replace("O fechamento de hoje ("+dataBR(hojeBelem())+")","O fechamento da noite de "+dmBR(hojeBelem())).replace("Fechamento de hoje feito","Fechamento da noite de "+dmBR(hojeBelem())+" feito"); fh.innerHTML=fh.innerHTML.replace("Responsável hoje:","Responsável pela noite de "+dmBR(hojeBelem())+":"); } arrumarCalFech(); }catch(e){ console.error(e); } return r; };
+// Hoje: rótulo só na madrugada (até 4h), para não confundir a data
+const desenhar_AB2=desenhar; desenhar=function(){ const r=desenhar_AB2.apply(this,arguments); try{ const hc=document.getElementById("hojeConteudo"); const x=document.getElementById("diaTrabHoje"); if(aba==="hoje"&&hc&&noiteAnterior()) porRotuloDia(hc,"diaTrabHoje"); else if(x) x.remove(); marcarPresenca(); }catch(e){} return r; };
+// Tarefas: de madrugada abre no dia da noite que ainda está acontecendo
+const verAba_AB2=verAba; verAba=function(v){ const r=verAba_AB2.apply(this,arguments); try{ if(v==="tarefas"&&noiteAnterior()){ const op=hojeBelem(); for(let i=0;i<7;i++){ if(isoDiaSem(inicio,i)===op){ if(diaTar!==i){ diaTar=i; desenharTarefas(); } break; } } const bx=document.getElementById("tarDiaInfo"); if(bx&&!document.getElementById("diaTrabTar")) porRotuloDia(bx,"diaTrabTar"); } }catch(e){} return r; };
+// Item 5: calendário de fechamentos — marca dentro do dia, sem meses futuros, legenda só com o que aparece
+function arrumarCalFech(){ const cal=document.getElementById("fechCal"); if(!cal||!fechMes) return; const hoje=hojeBelem(), usados=new Set();
+  cal.querySelectorAll("button").forEach(bt=>{ const n=bt.firstChild&&bt.firstChild.nodeType===3?bt.firstChild.textContent:bt.textContent; let m="", t="";
+    if(bt.classList.contains("fut")){ t="Ainda não chegou"; usados.add("fut"); }
+    else if(bt.classList.contains("tem")){ m="✓"; t="Feito"; usados.add("ok"); }
+    else if(bt.classList.contains("pend")){ m="!"; t="Ficou pendente"; usados.add("pend"); }
+    else if(bt.classList.contains("fch")){ m="—"; t="Clube sem serviço"; usados.add("fch"); }
+    if(bt.classList.contains("hj")) usados.add("hj");
+    bt.innerHTML=esc(String(n).trim())+(m?"<span class='cm'>"+m+"</span>":""); bt.setAttribute("aria-label",String(n).trim()+(t?" · "+t:"")+(bt.classList.contains("hj")?" · hoje":"")); });
+  const leg=document.getElementById("fechLeg"); if(leg) leg.innerHTML=[["ok","l-ok","✓ Feito"],["pend","l-pend","! Pendente"],["hj","l-hj","Hoje"],["fch","l-fch","— Clube sem serviço"],["fut","l-fut","Ainda não chegou"]].filter(x=>usados.has(x[0])).map(x=>"<span class='"+x[1]+"'>"+x[2]+"</span>").join("");
+  const h=hoje.split("-"), mesHoje=new Date(+h[0],+h[1]-1,1,12), ini=new Date(2026,11,1,12); const setas=cal.parentNode.querySelectorAll(".semana .seta");
+  if(setas.length===2){ setas[0].disabled=fechMes<=ini; setas[1].disabled=fechMes>=mesHoje; } }
+const mudarMesFech_AB2=mudarMesFech; mudarMesFech=function(n){ const h=hojeBelem().split("-"), lim=new Date(+h[0],+h[1]-1,1,12), alvo=new Date(fechMes.getFullYear(),fechMes.getMonth()+n,1,12); if(alvo>lim||alvo<new Date(2026,11,1,12)) return; return mudarMesFech_AB2.apply(this,arguments); };
+// Item 6: presença explícita — "Entra às 8h", "Chegou às 8h02" ou "Atrasado"
+function statusPresenca(nome){ const c=celDiaAU(nome,new Date()); if(!c||typeof c!=="object"||!c.h) return null; const m=(chegadasHoje||[]).find(x=>x.nome===nome);
+  const hm=t=>{ const p=String(t).split(":"); return +p[0]+"h"+(p[1]&&p[1]!=="00"?p[1]:""); };
+  if(m){ const h=new Date(m.chegou_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); return {cls:"ok",txt:"✓ Chegou às "+h+(m.confirmado_em?" (confirmado)":"")}; }
+  const p=c.h.split(":").map(Number), ent=new Date(); ent.setHours(p[0],p[1]||0,0,0); const agora=new Date();
+  if(hojeIso()>="2027-01-02"&&/REFEIT/i.test(c.s||"")) return {cls:"",txt:"Turno às "+hm(c.h)};
+  if(agora<ent) return {cls:"",txt:"Entra às "+hm(c.h)};
+  if(agora-ent>10*60000) return {cls:"atr",txt:"⚠ Atrasado: entrada às "+hm(c.h)+", não marcou chegada"};
+  return {cls:"",txt:"Entrada às "+hm(c.h)+", ainda não marcou chegada"}; }
+chipChegada=function(nome){ const s=statusPresenca(nome); return s?"<span class='chg pres "+s.cls+"'>"+s.txt+"</span>":""; };
+function marcarPresenca(){ if(aba!=="hoje") return; document.querySelectorAll("#hojeConteudo .pessoa").forEach(pe=>{ const n=pe.querySelector(".n"); if(!n) return; const nome=(n.childNodes[0]&&n.childNodes[0].textContent||n.textContent).trim(); const s=statusPresenca(nome); if(!s) return;
+  n.querySelectorAll(".chg").forEach(x=>x.remove()); n.insertAdjacentHTML("beforeend"," <span class='chg pres "+s.cls+"'>"+s.txt+"</span>"); pe.querySelectorAll(".selo.agora,.selo.depois").forEach(x=>x.remove()); });
+  document.querySelectorAll("#ausBox .aus-lin").forEach(l=>{ const b=l.querySelector("b"), z=l.querySelector(".chg.nao"); if(!b||!z) return; const st=statusPresenca(b.textContent.trim()); if(st&&st.cls==="atr"){ z.className="chg pres atr"; z.textContent="⚠ Atrasado, não marcou chegada"; } }); }
+(function(){ const st=document.createElement("style"); st.textContent=
+ ".dia-trab{font-size:14px;color:#24418f;background:#eef2fa;border-radius:10px;padding:8px 12px;margin:0 0 10px}"
++".cal button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;line-height:1.1}.cal button .cm{font-size:13px;font-weight:800;line-height:1}.cal button.tem::after,.cal button.pend::after{content:none!important}"
++".cal button.tem .cm{color:#1a7f45}.cal button.pend .cm{color:#b3261e}.cal button.fch{color:#4a5368!important}.cal button.fch .cm{color:#4a5368}.cal button.fut{opacity:1!important;color:#767676;background:#f4f4f6}.cal button.hj{text-decoration:underline;text-underline-offset:3px}"
++".leg-fech{font-size:13px!important;color:#444!important}.semana .seta:disabled{opacity:.35;cursor:default}"
++".chg.pres{display:inline-block;font-size:13px;border-radius:8px;padding:2px 8px;background:#eef2fa;color:#24418f}.chg.pres.ok{background:#e9f7ee;color:#1a7f45}.chg.pres.atr{background:#fdecec;color:#b3261e;font-weight:700}";
+ document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
