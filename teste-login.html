@@ -553,6 +553,50 @@
 <footer style="display:none">Horário: entrada – intervalo (1h) – saída, conforme a tabela de batidas do clube (8h24 trabalhadas + 1h de intervalo; à noite vale a hora noturna reduzida). A saída é calculada automaticamente.</footer>
 
 <script>
+/* ===== ÍNDICE DO CÓDIGO (24/12) =====
+   O script é montado em camadas: cada bloco abaixo pode trocar ou completar funções dos blocos de cima
+   (ex.: const x_B4=x; x=function(){ x_B4(); ... }). Para achar algo, procure pelo título exato com Ctrl+F.
+   A ordem importa: não mova blocos de lugar. Juntar tudo numa camada só fica para depois da estreia.
+    1. Equipe e regras
+    2. Utilidades
+    3. Dados
+    4. Conferência das regras
+    5. Desenho da tela
+    6. Prévia das próximas duas semanas (somente leitura)
+    7. Hoje e Minha escala
+    8. WhatsApp: monta o texto e abre o WhatsApp para escolher o contato ou grupo
+    9. Aviso automático no WhatsApp (teste via CallMeBot)
+   10. Assistente: mudanças escritas do jeito que a gente fala
+   11. Banco online (Supabase) e login
+   12. Etapas 3 a 9
+   13. Fechamento: fotos dos termômetros e da porta
+   14. Visual novo (23/12): próximo turno, Configurações, avisos uma vez só
+   15. Etapa 2 do visual: Tarefas em cartões (celular) e Semana com hoje em destaque
+   16. Bloco 2 (23/12): todas as abas na mesma semana, Ciente e Histórico completos, situação da sincronização
+   17. Correção 3 (23/12 tarde): tarefa só para quem trabalha no dia + aviso de concentração
+   18. Avisos no Celular (23/12 tarde): escolher, confirmar e ver o que está marcado
+   19. Correção 5 (23/12 tarde): fechamento confiável
+   20. Correção 6 (23/12 tarde): "tarefas aguardando autorização" e texto do Autorizar
+   21. Correção 8 (23/12 tarde): nomes completos, DSR explicado e horário com "intervalo"
+   22. Fechamento (23/12 noite): vídeo da porta trancada e "Termômetro e cooler"
+   23. Avisos com o site fechado e o celular bloqueado (Web Push, 23/12 noite)
+   24. Correção 7 (23/12 noite): semanas só do período publicado, ano no título, voltar para esta semana
+   25. Correção 4 (23/12 noite): sino com lista de avisos, avatar = Configurações, Atenção sem repetir
+   26. Equipe no banco (23/12 noite): nomes da escala vêm do banco; só a gestão (Susiane + Administrador) adiciona e desativa
+   27. Baixar tudo (23/12 noite): só o Administrador. Gera um .zip com relatório fácil de ler + planilhas + fotos/vídeos
+   28. Item 9 (parte WhatsApp, 23/12 noite): prévia editável, sem dias passados, confirmação de para quem vai
+   29. Lista de 31 (23/12 noite): navegação, Hoje, agenda, fechamento, impressão, toque
+   30. Bloco 1 (23/12 noite): semanas publicadas vêm do Supabase; vídeo até 20 MB e diminuído antes de enviar; espaço usado
+   31. Bloco 2 (23/12 noite): navegação sem se perder
+   32. Bloco 3 (23/12 noite): troca pelo app, agenda e WhatsApp
+   33. Bloco 4 (23/12 noite): dias especiais com selo igual em tudo, folga compensatória, turno fora do padrão, "em turno"
+   34. Bloco 4 parte 2 (23/12 noite): evento completo (dia, início, fim, local, responsável, estado) guardado em s.eventosLista; o texto s.eventos continua sendo gerado para WhatsApp/impressão
+   35. Bloco 5 (23/12 noite): tarefas justas e claras — horário de cada área no dia, clube fechado travado, janela de cada pessoa, confirmação, desfazer e limpar o dia
+   36. Bloco 6 (24/12): sino zera ao abrir, Ajuda atualizada, senha da equipe separada, acessibilidade
+   37. Bloco 7 (24/12): ajustes do teste final — contraste, letra mínima 13px, atalho do Assistente da escala
+   38. Correção 2 (23/12 tarde): dia que já passou fica travado de verdade
+   39. Correção 1 (23/12 tarde): durante a edição nada vai para o servidor; só no Concluir, se mudou de verdade
+*/
 // ===== Equipe e regras =====
 const EQUIPE = [
   // nomes de reserva: a lista oficial (com matrículas) vem do banco, tabela "equipe"
