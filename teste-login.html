@@ -1634,7 +1634,7 @@ function gerarDivisao(seed){
     const pes=EQUIPE.map(p=>({n:p.nome,c:s.pessoas[p.nome][i]})).filter(x=>trabalha(x.c)&&!/REFEIT/i.test(x.c.s||"")&&FORA_DIVISAO.indexOf(x.n)<0);
     const doDia={}; pes.forEach(x=>doDia[x.n]=0);
     const locs=LOCAIS.map(l=>{ let cand;
-      if(l==="EVENTO") cand=pes.filter(x=>x.c.x).map(x=>({n:x.n,ov:60}));
+      if(l==="EVENTO"){ if(!eventosDia(dia).tem) return null; cand=pes.filter(x=>noEvento(x.c,dia)).map(x=>({n:x.n,ov:60})); }
       else { const hr=H_LOCAL[l]&&H_LOCAL[l][i]; if(!hr) return null; let a=hr[0]*60, b=hr[1]*60;
         if(esp.ate) b=Math.min(b,min(esp.ate)); if(esp.desde) a=Math.max(a,min(esp.desde)); if(b-a<60) return null;
         cand=pes.filter(x=>!x.c.x).map(x=>({n:x.n,ov:Math.min(b,saidaRel(x.c))-Math.max(a,min(x.c.h))})).filter(y=>y.ov>=60); }
@@ -2853,7 +2853,7 @@ function janelaArea(l,i,dia){ if(l==="EVENTO") return null; const hr=H_LOCAL[l]&
 function diaSemTarefa(dia,i){ const s=carregar(inicio), esp=DIAS_ESPECIAIS[dia]||{}; if(esp.semServico) return "Clube sem serviço neste dia: não há tarefas."; if(s.fechado[i]) return "Clube fechado neste dia ("+s.fechado[i]+"): não há tarefas."; return ""; }
 function situacaoPessoa(nome,l,i,dia){ const s=carregar(inicio), c=(s.pessoas[nome]||[])[i];
   if(!trabalha(c)) return {bloq:true,txt:"folga"};
-  if(l==="EVENTO") return c.x?{txt:"em evento"}:{bloq:true,txt:"não está em evento"};
+  if(l==="EVENTO"){ if(/REFEIT/i.test(c.s||"")) return {txt:"no refeitório",aviso:"está no refeitório"}; return noEvento(c,dia)?{txt:c.x?"em evento":horaCurta(min(c.h))+"–"+horaCurta(saidaRel(c))}:{txt:"fora do horário do evento",aviso:"não está no turno na hora do evento"}; }
   if(c.x) return {bloq:true,txt:"em evento externo"};
   const j=janelaArea(l,i,dia), e=min(c.h), sa=saidaRel(c), jan=horaCurta(e)+"–"+horaCurta(sa);
   if(/REFEIT/i.test(c.s||"")) return {txt:jan+", no refeitório",aviso:"está no refeitório"};
@@ -2866,7 +2866,7 @@ function arrumarTarefasB5(){
   document.querySelectorAll("#cardsTar .tar-card").forEach((cd,n)=>{ const l=LOCAIS[n]; if(!l) return; const cab=cd.querySelector(".tc-cab small"); const j=janelaArea(l,i,dia);
     let info, fechada=false;
     if(fech){ info="sem tarefas neste dia"; fechada=true; }
-    else if(l==="EVENTO"){ const s=carregar(inicio), q=EQUIPE.filter(p=>{ const c=(s.pessoas[p.nome]||[])[i]; return trabalha(c)&&c.x; }); info=q.length?"Para quem está em evento externo":"Sem evento externo neste dia"; fechada=!q.length; }
+    else if(l==="EVENTO"){ const ev=eventosDia(dia); info=ev.tem?"Evento: "+ev.nomes.join(" · "):"Sem evento cadastrado neste dia"; fechada=!ev.tem; }
     else if(!j){ info="Fechada neste dia"; fechada=true; }
     else info="Aberta das "+horaCurta(j[0])+" às "+horaCurta(j[1]);
     if(cab&&!cd.querySelector(".tc-hor")) cd.querySelector(".tc-cab").insertAdjacentHTML("afterend","<div class='tc-hor'>"+esc(info)+" · horário das medições: a definir</div>");
@@ -3069,7 +3069,7 @@ const DIA_AREAS=[["TÊNIS","PADARIA","DOCE","SALGADO","PRODUÇÃO"],
   ["TÊNIS","TOCTOC","PADARIA","DOCE","PARQUINHO","RESTÔ","SALGADO","CENTRAL","PRODUÇÃO","LARENA","FEIJOADA"],
   ["TÊNIS","TOCTOC","PADARIA","DOCE","PARQUINHO","RESTÔ","SALGADO","CENTRAL","LARENA","BUFFET CENTRAL","BUFFET RESTÔ","BUFFET DOMINICAL"]];
 function eventosDia(dia){ try{ const s=carregar(inicio), i=diaSem(dia), ns=(s.eventosLista||[]).filter(e=>e.data===dia).map(e=>e.nome).filter(Boolean);
-  const gente=EQUIPE.some(p=>{ const c=(s.pessoas[p.nome]||[])[i]; return trabalha(c)&&c.x; }); return {nomes:ns,tem:ns.length>0||gente}; }catch(e){ return {nomes:[],tem:false}; } }
+  return {nomes:ns,tem:ns.length>0}; }catch(e){ return {nomes:[],tem:false}; } }
 function linhaExiste(l,dia){ const i=diaSem(dia); if(l==="EVENTO") return eventosDia(dia).tem; return DIA_AREAS[i].indexOf(l)>=0; }
 function colOk(l,c,dia){ if(dia&&!linhaExiste(l,dia)) return false; if(dia&&PRE_PREPARO[l]===diaSem(dia)) return c==="CHECK LIST"||c==="1ª TEMP"; const v=COL_LOCAL[l]; return !v||v.indexOf(c)>=0; }
 function kOk(k){ const q=k.split("|"); return colOk(q[1],q[2],q[0]); }
@@ -4160,7 +4160,7 @@ function filtrarAjuda(q){ const d=ajudaDetalhes(); if(!d) return; const inp=docu
 function abrirAjudaSobre(q){ verAba("config"); setTimeout(()=>{ arrumarAjudaBusca(); const d=ajudaDetalhes(); if(!d) return; d.open=true; filtrarAjuda(q); d.scrollIntoView({behavior:"smooth",block:"start"}); },150); }
 function porAjudaRapida(){ [["vFechamento","Fechamento"],["vTarefas","Tarefas"]].forEach(([id,q])=>{ const v=document.getElementById(id); if(!v||v.querySelector(".aj-q")) return; const h=v.querySelector("h2,h3,.titulo"); const bt="<button class='aj-q' onclick=\"abrirAjudaSobre('"+q+"')\" aria-label='Ajuda sobre "+q+"'>?</button>";
   if(h) h.insertAdjacentHTML("beforeend",bt); else v.insertAdjacentHTML("afterbegin",bt); }); }
-function arrumarContaB5(){ const c=document.getElementById("btnConta"); if(c&&!c.querySelector(".eng")){ c.insertAdjacentHTML("beforeend","<span class='eng' aria-hidden='true'>⚙</span>"); }
+function arrumarContaB5(){ const c=document.getElementById("btnConta"); if(c) c.querySelectorAll(".eng").forEach(x=>x.remove());
   const cp=document.getElementById("cfgPapel"); if(cp&&meuEmail&&!document.querySelector(".conta-quem")){ const nome=(typeof nomesPorEmail!=="undefined"&&nomesPorEmail[(meuEmail||"").toLowerCase()])||meuNome||""; cp.insertAdjacentHTML("beforebegin","<div class='conta-quem'>Entrou como: <b>"+esc(nome)+"</b><br><small>"+esc(meuEmail)+"</small></div>"); } }
 // 17: indicador de rolagem para o lado (some quando chega ao fim)
 function marcarRolagem(){ document.querySelectorAll(".rel-tab,#vSemana .quadro,.tar-grade,.hf-box table,#tabela").forEach(el=>{ const box=el.tagName==="TABLE"?el.parentNode:el; if(!box||box.dataset.rl) return; box.dataset.rl="1";
@@ -4209,6 +4209,34 @@ function arrumarFiz(){ if(aba!=="tarefas") return; if(!eNutri()){ document.query
  document.head.appendChild(st); })();
 const desenharTarefas_FIZ=desenharTarefas; desenharTarefas=function(){ const r=desenharTarefas_FIZ.apply(this,arguments); try{ arrumarFiz(); }catch(e){ console.error(e); } return r; };
 const desenharCardsTarefas_FIZ=desenharCardsTarefas; desenharCardsTarefas=function(){ const r=desenharCardsTarefas_FIZ.apply(this,arguments); try{ arrumarFiz(); }catch(e){ console.error(e); } return r; };
+// Evento na divisão (Deco 24/12): só evento cadastrado pela coordenação; entra quem está no turno na hora do evento (sem refeitório, sem quem fica fora da divisão)
+function noEvento(c,dia){ if(!trabalha(c)) return false; if(c.x) return true; if(/REFEIT/i.test(c.s||"")) return false;
+  let evs=[]; try{ evs=(carregar(segunda(new Date(dia+"T12:00:00"))).eventosLista||[]).filter(e=>e.data===dia&&e.nome); }catch(e){}
+  if(!evs.length) return false; const e0=min(c.h), sa=saidaRel(c);
+  return evs.some(e=>{ if(!e.inicio) return true; const a=min(e.inicio), b=e.fim?min(e.fim)+(min(e.fim)<=a?1440:0):a+60; return Math.min(b,sa)-Math.max(a,e0)>=Math.min(60,b-a); }); }
+// ===== Assistente entende "evento tal dia" (Deco 24/12): vai para os eventos da semana e a área Evento aparece naquele dia =====
+function entenderEvento(frase){ const t=semAcento(frase); if(!/\bevento\b/.test(t)) return null;
+  const w=t.split(/[^a-z0-9:/]+/).filter(Boolean), hoje=new Date(); hoje.setHours(12,0,0,0); let d=null, iniH="";
+  w.forEach((x,i)=>{ if(d) return;
+    if(x==="hoje") d=new Date(hoje); else if(x==="amanha"){ d=new Date(hoje); d.setDate(d.getDate()+1); }
+    else if(/^[0-9]{1,2}[/][0-9]{1,2}$/.test(x)){ const q=x.split("/").map(Number); d=new Date(hoje.getFullYear(),q[1]-1,q[0],12); if(hoje.getMonth()===11&&q[1]===1) d.setFullYear(d.getFullYear()+1); }
+    else if(/^[0-9]{1,2}$/.test(x)&&w[i-1]==="dia"){ const n=+x; d=new Date(inicio); for(let k=0;k<7;k++){ const z=new Date(inicio); z.setDate(z.getDate()+k); if(z.getDate()===n){ d=z; break; } } if(d.getDate()!==n){ d=new Date(hoje.getFullYear(),hoje.getMonth(),n,12); if(d<hoje) d.setMonth(d.getMonth()+1); } }
+    else { const k=DIAS_TXT.findIndex(a=>a.indexOf(x)>=0||x.indexOf(a[0])===0); if(k>=0){ d=new Date(inicio); d.setDate(d.getDate()+k); } } });
+  w.forEach(x=>{ const m=x.match(/^([0-9]{1,2})(?:h|hs|:00)?([0-9]{2})?$/); if(!iniH&&m&&/h|:/.test(x)){ const h=+m[1]; if(h>=0&&h<=23) iniH=String(h).padStart(2,"0")+":"+(m[2]||"00"); } });
+  if(!d) return {erro:"não achei o dia do evento (ex.: evento Casamento sábado 18h, ou evento Formatura 30/12)."};
+  const resp=[]; w.forEach(x=>{ const n=APELIDOS[x]||(EQUIPE.find(p=>semAcento(p.nome)===x)||{}).nome; if(n&&resp.indexOf(n)<0) resp.push(n); });
+  const tira=new RegExp("^(evento|dia|no|na|do|da|de|as|às|a|o|em|com|hoje|amanha|amanhã|"+DIAS_TXT.map(a=>a.join("|")).join("|")+")$","i");
+  let nome=String(frase).replace(/[0-9]{1,2}[/][0-9]{1,2}(\/[0-9]{2,4})?/g," ").replace(/\b[0-9]{1,2}(h|hs|:[0-9]{2})([0-9]{2})?\b/gi," ").split(/\s+/).filter(x=>x&&!tira.test(semAcento(x).replace(/[^a-z]/g,""))&&!/^[0-9]+$/.test(x)&&!resp.some(r=>semAcento(r)===semAcento(x))&&!APELIDOS[semAcento(x)]&&!/^-?feira$/i.test(x)).join(" ").replace(/^[\s–-]+|[\s–-]+$/g,"");
+  if(!nome) nome="Evento"; nome=nome.charAt(0).toUpperCase()+nome.slice(1);
+  return {mud:[{tipo:"evento",d:d,nome:nome,inicio:iniH,resp:resp}]}; }
+const entenderFrase_EV=entenderFrase; entenderFrase=function(frase){ const r=entenderEvento(frase); return r||entenderFrase_EV.apply(this,arguments); };
+const descMud_EV=descMud; descMud=function(m){ return m.tipo==="evento"?"Evento “"+m.nome+"” "+diaTxt(m.d)+(m.inicio?" às "+ent(m.inicio):""):descMud_EV.apply(this,arguments); };
+const preverMud_EV=preverMud; preverMud=function(m){ if(m.tipo!=="evento") return preverMud_EV.apply(this,arguments);
+  return [{n:"Evento",d:diaTxt(m.d),a:"—",b:m.nome+(m.inicio?" às "+ent(m.inicio):"")+(m.resp.length?" · "+m.resp.join(" e "):"")}]; };
+const aplicarMud_EV=aplicarMud; aplicarMud=function(m){ if(m.tipo!=="evento") return aplicarMud_EV.apply(this,arguments);
+  const s0=segunda(m.d), k=iso(s0); if(!fotos[k]) fotos[k]=carregar(s0); const s=carregar(s0);
+  if(!s.eventosLista){ s.eventosLista=[]; s.eventosLivre=s.eventos||""; }
+  s.eventosLista.push({nome:m.nome,data:iso(m.d),inicio:m.inicio||"",fim:"",local:"",resp:m.resp||[]}); evRefazer(s); salvar(s0,s); };
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
