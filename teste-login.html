@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
 <link rel="manifest" id="manifesto">
 <title>Escala dos Nutricionistas | Assembleia Paraense</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Open+Sans:wght@400;600;700&family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -2731,8 +2731,8 @@ function foraPadrao(c,k){ if(!trabalha(c)) return ""; const e=DIAS_ESPECIAIS[k]|
 const conferir_B4=conferir;
 conferir=function(s,ant){ const c=JSON.parse(JSON.stringify(s)); for(let i=0;i<7;i++){ const k=isoDiaSem(inicio,i); if((DIAS_ESPECIAIS[k]||{}).semServico&&!c.fechado[i]) c.fechado[i]="SEM SERVIÇO"; } return conferir_B4(c,ant); };
 // textos (WhatsApp, impressão, exportação): folga de feriado em dia comum = compensatória
-const celExport_B4=celExport; celExport=function(s,nome,i){ const t=celExport_B4(s,nome,i); return (t==="Folga de feriado"&&ehCompensatoria(isoDiaSem(inicio,i)))?"Folga compensatória (feriado)":t; };
-const textoCel_B4=textoCel; textoCel=function(s,nome,i){ const t=textoCel_B4(s,nome,i); return (/FERIADO|feriado/.test(t)&&ehCompensatoria(isoDiaSem(inicio,i)))?"Folga compensatória (feriado)":t; };
+const celExport_B4=celExport; celExport=function(s,nome,i){ const t=celExport_B4(s,nome,i); return (t==="Folga de feriado"&&ehCompensatoria(kDiaSem(s,i)))?"Folga compensatória (feriado)":t; };
+const textoCel_B4=textoCel; textoCel=function(s,nome,i){ const t=textoCel_B4(s,nome,i); return (/FERIADO|feriado/.test(t)&&ehCompensatoria(kDiaSem(s,i)))?"Folga compensatória (feriado)":t; };
 // WhatsApp: dia especial ao lado da data
 const zapPrevia_B4=zapPrevia;
 zapPrevia=function(texto,titulo,dica){
@@ -3239,7 +3239,7 @@ const desenhar_TT=desenhar; desenhar=function(){ desenhar_TT(); if(entrou&&!soSa
 // Na escala aparece só "AUSENTE". O motivo (atestado/falta) fica na tabela ausencias, que só a chefia lê.
 const DIVISAO_NOMES=["Luiz","Rayssa","Hemilly","Danilo"], APOIO_CHEFIA=["Susiane","Arianne"], ESTAG="Estagiário(a)";
 let chegadasHoje=[], ausLista=[], extrasEm=0;
-const hojeIso=()=>iso(new Date());
+const hojeIso=()=>hojeBelem(); // até 4h da manhã conta como a noite anterior
 const artNutri=n=>(n==="Luiz"||n==="Danilo")?"o nutricionista":"a nutricionista";
 function celDiaAU(nome,d){ const s=carregar(segunda(d)); return (s.pessoas[nome]||[])[idxDia(d)]; }
 function dataDe(isoD){ const p=isoD.split("-").map(Number); return new Date(p[0],p[1]-1,p[2],12); }
@@ -3684,7 +3684,7 @@ const marcarChegada_CH=marcarChegada; marcarChegada=async function(){ if(navigat
 function meuNomeEscalaLocal(){ const q=localStorage.getItem("escalaAP_quem")||""; return (typeof meuNome!=="undefined"&&daEquipeNome&&daEquipeNome(meuNome)&&daEquipeNome(meuNome).nome)||q; }
 async function enviarChegadaLocal(){ try{ const l=JSON.parse(localStorage.getItem("escalaAP_chegLocal")||"null"); if(!l) return; if(l.dia!==hojeIso()){ localStorage.removeItem("escalaAP_chegLocal"); return; }
   if((chegadasHoje||[]).some(x=>x.nome===l.nome)){ localStorage.removeItem("escalaAP_chegLocal"); return; } if(navigator.onLine===false||soSalvo||!entrou) return;
-  const r=await sb.rpc("chegada_marcar",{}); if(!r.error){ localStorage.removeItem("escalaAP_chegLocal"); carregarExtras(true); } }catch(e){} }
+  const r=await sb.rpc("chegada_marcar",{p_quando:l.em}); if(!r.error){ localStorage.removeItem("escalaAP_chegLocal"); carregarExtras(true); } }catch(e){} }
 window.addEventListener("online",()=>setTimeout(enviarChegadaLocal,3000)); setInterval(enviarChegadaLocal,60000);
 // Dica na Minha quando falta o Cheguei
 const desenharPlanilha_CH=desenharPlanilha; desenharPlanilha=function(){ const r=desenharPlanilha_CH.apply(this,arguments); try{ const box=document.getElementById("mtPlan"), quem=localStorage.getItem("escalaAP_quem")||"";
@@ -3967,6 +3967,61 @@ const desenhar_A2L2=desenhar; desenhar=function(){ const r=desenhar_A2L2.apply(t
 // Deco: Dev. = Devolução, Direx = Diretoria
 SETOR_NOME["PDV/CENT/DEV."]="PDV / Centrais / Devolução"; SETOR_NOME["PDV/CENT/DIREX"]="PDV / Centrais / Diretoria";
 semSiglas=(o=>t=>o(t).replace(/\/ Dev\.(?=\s|$|\))/g,"/ Devolução").replace(/\/ DEV\.(?=\s|$|\))/g,"/ DEVOLUÇÃO").replace(/\/ Direx\b/g,"/ Diretoria").replace(/\/ DIREX\b/g,"/ DIRETORIA"))(semSiglas);
+
+// ===== Auditoria 2 – lote 3 (24/12): meia-noite, ausência só no Concluir, feriado certo na exportação, fotos renovadas =====
+// Meia-noite: até 4h da manhã o "dia de trabalho" é a noite anterior (hojeIso usa hojeBelem).
+function dataDiaTrab(){ const p=hojeIso().split("-").map(Number); return new Date(p[0],p[1]-1,p[2],12); }
+function noTurnoDaNoite(nome){ if(!noiteAnterior()) return null; const c=celDiaAU(nome,dataDiaTrab()); if(!trabalha(c)||!c.h) return null;
+  const a=agoraBelem(), m=1440+a.getHours()*60+a.getMinutes(), sa=c.x?min(c.h)+JORNADA:saidaRel(c); return sa>m?c:null; }
+const statusPresenca_L3=statusPresenca; statusPresenca=function(nome){ if(!noiteAnterior()) return statusPresenca_L3.apply(this,arguments);
+  const c=noTurnoDaNoite(nome);
+  if(!c){ const t=celDiaAU(nome,new Date()); if(!t||typeof t!=="object"||!t.h) return null; const p=String(t.h).split(":"); return {cls:"",txt:"Entra às "+(+p[0])+"h"+(p[1]&&p[1]!=="00"?p[1]:"")}; }
+  const m=(chegadasHoje||[]).find(x=>x.nome===nome);
+  if(m){ const h=new Date(m.chegou_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); return {cls:"ok",txt:"✓ Turno da noite · chegou às "+h+(m.confirmado_em?" (confirmado)":"")}; }
+  return {cls:"",txt:"Turno da noite · sai às "+hBR(saidaRel(c))}; };
+const desenhar_L3=desenhar; desenhar=function(){ const r=desenhar_L3.apply(this,arguments); try{ const hc=document.getElementById("hojeConteudo"), old=document.getElementById("noiteHoje"); if(old) old.remove();
+  if(aba==="hoje"&&hc&&noiteAnterior()){ const L=EQUIPE.map(p=>({n:p.nome,c:noTurnoDaNoite(p.nome)})).filter(x=>x.c);
+    if(L.length){ const h="<div id='noiteHoje'><div class='sub'>Ainda no turno de ontem <span>"+L.length+(L.length===1?" pessoa":" pessoas")+"</span></div><div class='pessoas'>"+L.map(x=>"<div class='pessoa'><div class='av'>"+iniciais(x.n)+"</div><div class='pi'><div class='n'>"+esc(x.n)+"</div><div class='h'>Até "+hBR(saidaRel(x.c))+"</div><div class='s'>"+esc(nomeSetor(x.c.s))+"</div></div></div>").join("")+"</div></div>";
+      const lab=document.getElementById("diaTrabHoje"); if(lab) lab.insertAdjacentHTML("afterend",h); else hc.insertAdjacentHTML("afterbegin",h); marcarPresenca(); } } }catch(e){} return r; };
+// Assistente: ausência só vale no Concluir (antes era gravada na hora). A prévia mostra "Ausente" no Depois.
+let ausPend=[]; try{ ausPend=JSON.parse(localStorage.getItem("escalaAP_ausPend")||"[]"); }catch(e){ ausPend=[]; }
+function guardarAusPend(){ if(ausPend.length) localStorage.setItem("escalaAP_ausPend",JSON.stringify(ausPend)); else localStorage.removeItem("escalaAP_ausPend"); }
+const preverMud_L3=preverMud; preverMud=function(m){ if(!m.aus) return preverMud_L3.apply(this,arguments);
+  const dm=m.d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}), c=carregar(segunda(m.d)).pessoas[m.nome][idxDia(m.d)];
+  return [{n:m.nome,d:SIG[idxDia(m.d)]+" "+dm,a:txtCelula(c),b:!trabalha(c)?"Sem turno nesse dia: nada muda":m.aus==="falta"?"Ausente (falta)":"Ausente"}]; };
+const aplicarMud_L3=aplicarMud; aplicarMud=function(m){ if(!m.aus||!editando) return aplicarMud_L3.apply(this,arguments);
+  const antes=celDiaAU(m.nome,m.d), di=iso(m.d);
+  if(!trabalha(antes)){ mostrarToast(m.nome+" não tem turno nesse dia."); return; }
+  const s0=segunda(m.d), k=iso(s0); if(!fotos[k]) fotos[k]=carregar(s0); const s=carregar(s0); s.pessoas[m.nome][idxDia(m.d)]="AUSENTE"; salvar(s0,s);
+  ausPend=ausPend.filter(x=>!(x.nome===m.nome&&x.dia===di)); ausPend.push({nome:m.nome,dia:di,tipo:m.aus,antes:antes,por:meuEmail}); guardarAusPend();
+  mostrarToast(m.nome+": ausência anotada. Ela só vale quando você tocar em Concluir."); };
+const alternarEdicao_L3=alternarEdicao; alternarEdicao=async function(){
+  if(!editando||papel!=="editor") return alternarEdicao_L3.apply(this,arguments);
+  const P=ausPend.filter(x=>x.por===meuEmail&&celDiaAU(x.nome,semanaDe(x.dia))==="AUSENTE");
+  if(!P.length){ ausPend=[]; guardarAusPend(); return alternarEdicao_L3.apply(this,arguments); }
+  if(!confirm("Registrar ausência:"+NL+P.map(x=>x.nome+", "+dmBR(x.dia)+(x.tipo==="falta"?" (falta)":"")).join(NL)+NL+NL+"A escala passa a mostrar Ausente e os colegas do dia recebem o comunicado."+NL+NL+"OK: continuar. Cancelar: voltar à edição.")) return;
+  const volta=v=>P.forEach(x=>{ const d=semanaDe(x.dia), s=carregar(segunda(d)); s.pessoas[x.nome][idxDia(d)]=v(x); salvarAparelho(segunda(d),s); });
+  volta(x=>x.antes); // quem grava "Ausente" é o registro oficial: guarda o turno certo para o Desfazer e avisa os colegas
+  await alternarEdicao_L3.apply(this,arguments);
+  if(editando){ volta(()=>"AUSENTE"); guardarRascunho(); desenhar(); return; }
+  const ok=[], falhou=[]; for(const x of P){ const v=await rpcX("ausencia_registrar",{p_dia:x.dia,p_nome:x.nome,p_tipo:x.tipo},null); (v?ok:falhou).push(x); }
+  ausPend=[]; guardarAusPend(); try{ await baixarEscalas(); }catch(e){} carregarExtras(true); desenhar();
+  const av=document.getElementById("avisoModo"); let t="";
+  if(ok.length) t+="✅ Ausência registrada: "+ok.map(x=>esc(x.nome)+" "+dmBR(x.dia)).join(", ")+". Comunicado enviado aos colegas do dia.";
+  if(falhou.length) t+=(t?"<br>":"")+"⚠ Não consegui registrar a ausência de "+falhou.map(x=>esc(x.nome)+" "+dmBR(x.dia)).join(", ")+". Registre de novo quando tiver internet.";
+  if(av&&t){ const nada=/Nada mudou/.test(av.textContent); av.innerHTML=(nada?"":av.innerHTML+"<br>")+t; }
+  ok.forEach(x=>{ try{ sugerirRedistribuicao(x.nome,x.dia,x.antes); }catch(e){} }); };
+const descartarRascunho_L3=descartarRascunho; descartarRascunho=function(){ const r=descartarRascunho_L3.apply(this,arguments); if(!lerRascunho()){ ausPend=[]; guardarAusPend(); } return r; };
+// Exportação/WhatsApp: "folga compensatória" usa a data da semana exportada (não a semana aberta na tela)
+const carregar_L3=carregar; carregar=function(d){ const s=carregar_L3.apply(this,arguments); try{ if(s&&typeof s==="object") Object.defineProperty(s,"__k",{value:iso(segunda(d)),enumerable:false,configurable:true,writable:true}); }catch(e){} return s; };
+function kDiaSem(s,i){ return (s&&s.__k)?isoDiaSem(semanaDe(s.__k),i):isoDiaSem(inicio,i); }
+// Fotos do Fechamento: o link vale 1 hora; renova sozinho antes de vencer
+const urlFotoEm={}; const pegarUrls_L3=pegarUrls; pegarUrls=async function(cs){ const ag=Date.now(); cs=cs||[];
+  cs.forEach(c=>{ if(urlFotoEm[c]&&ag-urlFotoEm[c]>45*60000){ delete urlFoto[c]; delete urlFotoEm[c]; } });
+  const tinha=new Set(cs.filter(c=>urlFoto[c])); const r=await pegarUrls_L3.call(this,cs); cs.forEach(c=>{ if(urlFoto[c]&&!tinha.has(c)) urlFotoEm[c]=ag; }); return r; };
+setInterval(()=>{ try{ if(aba==="fechamento"&&document.visibilityState==="visible"&&Object.keys(urlFotoEm).some(c=>Date.now()-urlFotoEm[c]>45*60000)) desenharFechamento(); }catch(e){} },5*60000);
+document.addEventListener("visibilitychange",()=>{ try{ if(document.visibilityState==="visible"&&aba==="fechamento"&&Object.keys(urlFotoEm).some(c=>Date.now()-urlFotoEm[c]>45*60000)) desenharFechamento(); }catch(e){} });
+
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
