@@ -1128,12 +1128,13 @@ async function entrar(sessao){
   if(location.hash.indexOf("access_token")>-1){ history.replaceState(null,"",location.pathname+location.search); }
   meuEmail=(sessao.user.email||"").toLowerCase();
   localStorage.setItem("escalaAP_email",meuEmail);
+  const pEsc=(!soSalvo&&!filaNet().length&&navigator.onLine!==false)?baixarEscalas().then(()=>null,e=>e||1):null;
   const r=soSalvo?{error:1}:await sb.rpc("meu_papel");
   if(r.error){ papel=localStorage.getItem("escalaAP_papel"); } // sem internet: usa o que já estava salvo
   else { papel=r.data||null; if(papel) localStorage.setItem("escalaAP_papel",papel); }
   if(!papel){ await sb.auth.signOut(); limparCache(); mostrarLogin("O e-mail "+meuEmail+" ainda não está liberado. Confira se escreveu certo ou peça para a coordenação liberar."); return; }
   if(filaNet().length&&!soSalvo&&navigator.onLine!==false) await enviarPendentes();
-  try{ await baixarEscalas(); }catch(e){ semNet=true; /* sem internet: mostra a última escala salva no aparelho */ }
+  if(pEsc){ if(await pEsc) semNet=true; } else try{ await baixarEscalas(); }catch(e){ semNet=true; /* sem internet: mostra a última escala salva no aparelho */ }
   document.getElementById("quemSou").textContent=meuEmail;
   document.body.classList.remove("sem-login","carregando");
   document.body.classList.toggle("editor",papel==="editor");
@@ -1194,7 +1195,7 @@ async function verAcessos(){
   box.style.display="block";
 }
 async function depoisDeEntrar(){
-  const c=soSalvo?{error:1}:await sb.from("autorizados").select("nome").eq("email",meuEmail).maybeSingle();
+  const [c,t]=soSalvo?[{error:1},{error:1}]:await Promise.all([sb.from("autorizados").select("nome").eq("email",meuEmail).maybeSingle(),sb.from("autorizados").select("email,nome")]);
   meuNome=c.error?(localStorage.getItem("escalaAP_nome")||""):((c.data&&c.data.nome)||""); if(!c.error) localStorage.setItem("escalaAP_nome",meuNome);
   // Saudação só com nome, sem foto pessoal
   const qs=document.getElementById("quemSou");
@@ -1204,7 +1205,6 @@ async function depoisDeEntrar(){
   const seletor=document.querySelector(".minha-topo");
   if(seletor&&meuNome&&papel!=="editor"&&daEquipeNome(meuNome)) seletor.style.display="none";
   // Nomes para o "ciente" e o histórico (a coordenação vê todos; cada um vê o próprio)
-  const t=soSalvo?{error:1}:await sb.from("autorizados").select("email,nome");
   if(!t.error) t.data.forEach(x=>{ if(x.nome) nomesPorEmail[(x.email||"").toLowerCase()]=x.nome; });
   // Etapa 8: quem é da equipe já entra com a escala dele escolhida (ou pelo link ?eu=Nome)
   const pEu=new URLSearchParams(location.search).get("eu");
@@ -2164,7 +2164,7 @@ async function carregarEquipe(){
 }
 ajustarEquipe();
 const depoisDeEntrar_C14=depoisDeEntrar;
-depoisDeEntrar=async function(){ await depoisDeEntrar_C14.apply(this,arguments); try{ await carregarEquipe(); }catch(e){} ajustarEquipe(); };
+depoisDeEntrar=async function(){ await Promise.all([depoisDeEntrar_C14.apply(this,arguments),carregarEquipe().catch(()=>{})]); ajustarEquipe(); };
 const desenhar_C14=desenhar;
 desenhar=function(){ ajustarEquipe(); return desenhar_C14.apply(this,arguments); };
 // Painel "Equipe" em Configurações (só gestão)
@@ -3585,6 +3585,16 @@ const arrumarNomesExtras_GIS=arrumarNomesExtras; arrumarNomesExtras=function(){ 
   document.querySelectorAll("#tabTar select, #cardsTar select").forEach(sel=>{ if(sel.dataset.gis) return; sel.dataset.gis="1";
     const m=(sel.getAttribute("onchange")||"").match(/salvarTarefa\('([^']*)','([^']*)','([^']*)'/); const atual=m?(tarefasSemana[m[1]+"|"+m[2]+"|"+m[3]]||""):"";
     APOIO_LIVRE.forEach(n=>{ [...sel.options].filter(o=>o.value===n).forEach(o=>o.remove()); const o=document.createElement("option"); o.value=n; o.text=n+" (apoio)"; if(atual===n) o.selected=true; const est=[...sel.options].find(x=>x.value==="__EST"); sel.insertBefore(o,est||null); }); }); };
+// ===== Abrir mais leve (24/12 Deco: "dá uma travada rápida e depois volta") =====
+// 1) A grade de Tarefas só é desenhada quando a aba Tarefas está aberta (era desenhada escondida a cada atualização).
+const desenharTarefas_LV=desenharTarefas, desenharCardsTarefas_LV=desenharCardsTarefas;
+desenharTarefas=function(){ if(aba!=="tarefas") return; return desenharTarefas_LV.apply(this,arguments); };
+desenharCardsTarefas=function(){ if(aba!=="tarefas") return; return desenharCardsTarefas_LV.apply(this,arguments); };
+// 2) Atualizar a tela não pula para o topo.
+const desenhar_LV=desenhar; desenhar=function(){ const y=window.scrollY; const r=desenhar_LV.apply(this,arguments); if(y>0&&Math.abs(window.scrollY-y)>2) window.scrollTo(0,y); return r; };
+// 3) Ao voltar para o app, só busca tudo de novo se passou mais de 1 minuto (ou se há algo esperando internet).
+let ultimaVolta=0; const voltouInternet_LV=voltouInternet;
+voltouInternet=async function(){ const agora=Date.now(); if(agora-ultimaVolta<60000&&!semNet&&!soSalvo&&!filaNet().length) return; ultimaVolta=agora; return voltouInternet_LV.apply(this,arguments); };
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
