@@ -2985,6 +2985,7 @@ const AJUDA_B6=[
  ["Eventos","cada evento tem dia, início, fim, local e responsável, e mostra se está acontecendo agora ou se já encerrou."],
  ["Tarefas","cada área mostra o horário em que abre no dia. Ao escolher alguém, aparece o turno da pessoa; quem está de folga ou em evento não pode ser escolhido. Trocar ou tirar pede confirmação e tem Desfazer. Quem faz a tarefa toca no ✓ quando termina e a barra mostra o progresso. A divisão automática a coordenação confere e autoriza."],
  ["Fechamento","foto dos termômetros e vídeo da porta trancada. Recebem o aviso quem trabalha no dia e a coordenação."],
+ ["Intervalo","para Hemilly, Rayssa, Luiz e Danilo no dia em que estão em PDV/Centrais. Depois de 3 horas de trabalho (contadas da chegada ou da entrada), toque em Entrar em intervalo no Hoje e escolha o horário. Começa um cronômetro de 1 hora, quem está em PDV/Centrais no turno recebe um aviso e, no fim, você recebe o lembrete de bater o ponto. Não substitui o ponto oficial."],
  ["Chegada","no dia de turno, toque em Cheguei ao clube no Hoje. A coordenação confirma. Se você não marcar até 5 minutos depois da entrada, recebe um lembrete. Não substitui o ponto oficial."],
  ["Ausência","em Minha, toque em Não vou poder ir no dia (não precisa dizer o motivo). A coordenação confirma. A equipe vê apenas Ausente. A coordenação também registra a ausência no Hoje ou pelo Assistente (ex.: Hemilly não irá comparecer amanhã)."],
  ["Agenda e WhatsApp","em Minha dá para pôr os turnos na agenda do celular e mandar a escala no WhatsApp. A agenda é uma cópia: se a escala mudar, ponha de novo."],
@@ -3513,6 +3514,58 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
  +".mt-ok{width:44px;height:44px;border-radius:12px;border:2px solid #b8c6ea;background:#fff;color:#fff;font-size:24px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}.mt-ok.on{background:#2e7d4f;border-color:#2e7d4f}.mt-ok.trav{border-style:dashed;cursor:default}.mt-ok:focus-visible{outline:3px solid var(--vermelho);outline-offset:2px}.mt-prox .mt-ok{flex:0 0 auto}.mt-est{display:block;font-style:normal;font-size:12px;color:#8a5a00}.mt-dica{font-size:13px;color:#5b6478;margin:2px 0 8px}"
  +".mt-eq{border-top:1px solid #e3e8f4;margin-top:10px;padding-top:10px}.mt-eq-t{display:flex;justify-content:space-between;align-items:baseline}.mt-eq-t b{font:700 15px Raleway,sans-serif;color:var(--azul)}.mt-eq-t small{font-size:12px;color:#2e7d4f}.mt-eq-t small:before{content:'● '}.mt-p{margin:8px 0}.mt-p-n{display:flex;justify-content:space-between;font-size:14px}.mt-p small{font-size:12px;color:#5b6478}"
  +".mt-areas{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mt-ch{display:inline-flex;align-items:center;gap:4px;font:700 13px Nunito,sans-serif;color:var(--azul);background:#f4f7fd;border-radius:99px;padding:4px 10px 4px 6px}.mt-ch svg{width:16px;height:16px}.mt-ch.ok{background:#e6f4ea;color:#2e7d4f}.mt-res{margin-top:10px;background:#fff8ec;border-radius:12px;padding:8px 10px;font-size:13px}.mt-res summary{font-weight:800;cursor:pointer;min-height:32px}";
+ document.head.appendChild(st); })();
+// ===== Intervalo (24/12, Deco): só após 3h de trabalho, horário escolhido pela pessoa, cronômetro de 1 hora, aviso a quem está no turno =====
+let intervalosHoje=[], intEm=0;
+const hmDe=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+async function carregarIntervalos(forcar){ if(!entrou||soSalvo||!sb) return; if(!forcar&&Date.now()-intEm<30000) return; intEm=Date.now();
+  const r=await sb.from("intervalos").select("*").eq("dia",hojeIso()).order("inicio"); if(!r.error) intervalosHoje=r.data||[]; try{ desenharIntervalos(); }catch(e){ console.error(e); } }
+function intAberto(nome){ const agora=Date.now(); return intervalosHoje.find(x=>x.nome===nome&&!x.voltou_em&&new Date(x.fim_previsto).getTime()>agora&&new Date(x.inicio).getTime()<=agora+15*60000); }
+function intUltimo(nome){ const L=intervalosHoje.filter(x=>x.nome===nome); return L[L.length-1]; }
+function fimReal(x){ return x.voltou_em||x.fim_previsto; }
+function chipIntervalo(nome){ const a=intAberto(nome); if(a) return "<span class='int' data-fim='"+a.fim_previsto+"'>☕ Em intervalo · volta "+hmDe(a.fim_previsto)+"</span>";
+  const u=intUltimo(nome); if(u&&Date.now()-new Date(fimReal(u)).getTime()<30*60000&&new Date(fimReal(u)).getTime()<=Date.now()) return "<span class='int volt'>✓ Voltou do intervalo "+hmDe(fimReal(u))+"</span>"; return ""; }
+function baseTrabalho(nome,c){ const m=chegadasHoje.find(x=>x.nome===nome); if(m) return new Date(m.chegou_em); const p=c.h.split(":").map(Number), d=new Date(); d.setHours(p[0],p[1],0,0); return d; }
+const hhmm=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+// só Hemilly, Rayssa, Luiz e Danilo, e só no dia em que está em PDV/Centrais (Deco 24/12); o banco confere a mesma regra
+function intervaloVale(nome,c){ return DIVISAO_NOMES.indexOf(nome)>=0&&/PDV/.test(String(c&&c.s||"")); }
+function desenharIntervalos(){
+  const eu=meuNomeEscala(), c=minhaCelHoje(); let el=document.getElementById("intBox");
+  const cb=document.getElementById("chegBox"); if(!cb) return; if(!el){ cb.insertAdjacentHTML("afterend","<div id='intBox'></div>"); el=document.getElementById("intBox"); }
+  let h="";
+  if(eu&&trabalha(c)&&!c.x&&!c.semIv&&c.h&&intervaloVale(eu,c)){
+    const a=intAberto(eu), u=intUltimo(eu);
+    h="<div class='bloco cheg intb'><b>☕ Intervalo</b>";
+    if(a) h+="<div class='int-rel' data-fim='"+a.fim_previsto+"'>--:--</div><div class='zm-dica'>Começou às "+hmDe(a.inicio)+". Volta prevista às "+hmDe(a.fim_previsto)+". Quando acabar, você recebe o lembrete de bater o ponto.</div><button class='btn cheio' onclick='voltarIntervalo()'>Voltei do intervalo</button>";
+    else if(u) h+="<div class='zm-dica'>Intervalo de hoje: "+hmDe(u.inicio)+" às "+hmDe(fimReal(u))+" ✓</div>";
+    else { const lib=new Date(baseTrabalho(eu,c).getTime()+3*3600e3), agora=new Date(), sug=min(c.iv||(BATIDAS[c.h]?BATIDAS[c.h][0]:hm2(min(c.h)+INTERVALO_APOS)));
+      const pode=agora>=lib, val=hhmm(pode?agora:lib);
+      h+="<div class='zm-dica'>Pela tabela: "+hBR(sug)+" às "+hBR(sug+60)+". Você pode escolher outro horário. "+(pode?"":"<b>Libera a partir das "+hhmm(lib)+"</b> (3 horas de trabalho, contadas "+(chegadasHoje.find(x=>x.nome===eu)?"da sua chegada":"da entrada na escala")+").")+"</div>"
+        +"<label class='int-hora'>Início do intervalo <input type='time' id='intHora' value='"+val+"'></label><button class='btn cheio' "+(pode?"":"disabled ")+"onclick='entrarIntervalo()'>Entrar em intervalo</button>"; }
+    h+="<div class='cheg-obs'>Avisa quem está no turno. Não substitui o ponto oficial.</div></div>"; }
+  el.innerHTML=h;
+  document.querySelectorAll("#hojeConteudo .pessoa .n").forEach(n=>{ n.querySelectorAll(".int").forEach(x=>x.remove()); const nm=n.childNodes[0]?String(n.childNodes[0].textContent).trim():""; const ch=chipIntervalo(nm); if(ch) n.insertAdjacentHTML("beforeend"," "+ch); });
+  marcarIntNomes(); tickIntervalo(); }
+function marcarIntNomes(){
+  document.querySelectorAll("#cardsTar .tc-lin, #mtPlan .mt-p-n").forEach(lin=>{ lin.querySelectorAll(".int").forEach(x=>x.remove()); const b=lin.querySelector("b"), s=lin.querySelector("select"); const n=b?b.textContent.trim():(s&&s.value&&s.value!=="__EST"?s.value:""); const ch=n?chipIntervalo(n):""; if(ch&&ch.indexOf("volt")<0) (b||lin).insertAdjacentHTML("afterend"," "+ch); }); }
+async function entrarIntervalo(){ const v=(document.getElementById("intHora")||{}).value||""; let ini=new Date(); if(/^\d{2}:\d{2}$/.test(v)){ const p=v.split(":").map(Number); ini.setHours(p[0],p[1],0,0); }
+  if(!confirm("Entrar em intervalo às "+hhmm(ini)+"? Volta prevista às "+hhmm(new Date(ini.getTime()+3600e3))+". Quem está no turno recebe um aviso.")) return;
+  if(!entrou||soSalvo||navigator.onLine===false){ mostrarToast("Sem internet agora. Tente de novo quando tiver sinal."); return; }
+  const r=await sb.rpc("intervalo_iniciar",{p_inicio:ini.toISOString()}); const x=r.error?"erro":String(r.data||"");
+  if(x==="ok"){ mostrarToast("Bom intervalo! ☕ O cronômetro de 1 hora começou."); return carregarIntervalos(true); }
+  const E={fora_pdv:"O intervalo pelo app vale só para quem está em PDV/Centrais hoje.",sem_intervalo:"Seu turno de hoje não tem intervalo.",hora_invalida:"Escolha um horário entre 1 hora atrás e daqui a 15 minutos.",ja_em_intervalo:"Você já está em intervalo.",nao_trabalha:"Você não tem turno hoje.",fora_da_escala:"Seu nome não está na escala."};
+  mostrarToast(x.indexOf("antes_3h:")===0?"O intervalo libera a partir das "+x.split(":").slice(1).join(":")+" (depois de 3 horas de trabalho).":(E[x]||"Não deu certo ("+(r.error&&r.error.message||x)+").")); }
+async function voltarIntervalo(){ const v=await rpcX("intervalo_voltar",{},"Bem-vinda(o) de volta! Lembre-se de bater o ponto."); if(v) carregarIntervalos(true); }
+function tickIntervalo(){ let acabou=false; document.querySelectorAll("[data-fim]").forEach(e=>{ const r=new Date(e.dataset.fim).getTime()-Date.now();
+    if(r<=0){ acabou=true; return; } if(e.classList.contains("int-rel")){ const m=Math.floor(r/60000), s=Math.floor(r/1000)%60; e.textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"); } });
+  if(acabou){ intEm=0; carregarIntervalos(true); } }
+setInterval(()=>{ if(document.querySelector("[data-fim]")&&!document.hidden) tickIntervalo(); },1000);
+const desenharAusCheg_INT=desenharAusCheg; desenharAusCheg=function(){ desenharAusCheg_INT.apply(this,arguments); try{ desenharIntervalos(); }catch(e){ console.error(e); } carregarIntervalos(false); };
+const desenharTarefas_INT=desenharTarefas; desenharTarefas=function(){ const r=desenharTarefas_INT.apply(this,arguments); try{ marcarIntNomes(); }catch(e){} return r; };
+const desenharPlanilha_INT=desenharPlanilha; desenharPlanilha=function(){ desenharPlanilha_INT.apply(this,arguments); try{ marcarIntNomes(); }catch(e){} };
+(function(){ const st=document.createElement("style"); st.textContent=
+  ".int{display:inline-block;font:700 12px Nunito,sans-serif;color:#8a5a00;background:#fff4dc;border-radius:99px;padding:2px 8px;margin-left:4px;white-space:nowrap}.int.volt{color:#2e7d4f;background:#e6f4ea}"
+ +".int-rel{font:800 34px Raleway,sans-serif;color:var(--azul);letter-spacing:1px;margin:4px 0}.int-hora{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;margin:8px 0}.int-hora input{min-height:44px;font-size:16px;border:1.5px solid #c9d3ea;border-radius:10px;padding:0 10px}.intb .btn[disabled]{opacity:.5}";
  document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
