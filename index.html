@@ -574,15 +574,15 @@ document.body.insertAdjacentHTML("beforeend",'<datalist id="setores">'+SETORES.m
       "Danilo": [N("09:00","PDV/CENT"),"DSR",N("09:00","REFEITÓRIO"),{h:"08:00",sai:"15:00",s:"REFEITÓRIO"},"","DSR",N("08:00","REFEITÓRIO")]},
       fechado:["","","","","NATAL","",""],eventos:"Quarta-feira 23/12 – Confraternização do CESUPA – Majestic – 12h",obs:"Escala sujeita a alterações."},
     "2026-12-28":{pessoas:{
-      "Hemilly":["DSR",t("15:00","19:00","00:06"),"DSR",N("09:00"),"","",""],
-      "Rayssa": ["DSR",N("09:00"),t("15:00","19:00","00:06"),X("REVEILLON (18H)"),"","",""],
-      "Dayane": [N("08:00","REFEITÓRIO"),"DSR",N("08:00","REFEITÓRIO"),"DSR","","",""],
-      "Luiz":   [N("10:00"),"DSR",N("10:00"),X("REVEILLON (18H)"),"","",""],
-      "Danilo": [N("09:00"),N("09:00"),"DSR",N("08:00"),"","",""]},
-      fechado:["","","","","","",""],eventos:"Quinta-feira 31/12 – Réveillon – 18h",obs:"Escala sujeita a alterações. Janeiro ainda não definido."}
+      "Hemilly":["DSR",N("11:00"),"DSR",N("09:00"),"FERIADO",N("09:00"),N("09:00")],
+      "Rayssa": [N("11:00"),N("09:00","REFEITÓRIO"),t("14:00","18:00","23:14"),X("REVEILLON (18H)"),"FERIADO","DSR","DSR"],
+      "Dayane": [N("08:00","REFEITÓRIO"),"DSR",N("08:00","REFEITÓRIO"),"DSR",N("08:00","REFEITÓRIO"),"FERIADO","FERIADO"],
+      "Luiz":   ["DSR",t("15:00","19:00","00:06"),"DSR",X("REVEILLON (18H)"),"FERIADO",t("14:00","18:00","23:14"),N("08:00")],
+      "Danilo": ["DSR",N("09:00"),"DSR",N("09:00"),"FERIADO",N("09:00"),N("08:00")]},
+      fechado:["","","","","","",""],eventos:"Quinta-feira 31/12 – Réveillon – 18h",obs:"Escala sujeita a alterações."}
   };
   // Versao dos dados: quando muda, a escala publicada vale sobre a copia guardada no aparelho
-  const VERSAO_DADOS="2026-12-24a"; const novaVersao=localStorage.getItem("escalaAP_versaoDados")!==VERSAO_DADOS;
+  const VERSAO_DADOS="2026-12-24b"; const novaVersao=localStorage.getItem("escalaAP_versaoDados")!==VERSAO_DADOS;
   Object.keys(sem).forEach(k=>{ const p=k.split("-").map(Number); const d=new Date(p[0],p[1]-1,p[2],12); if(novaVersao||!localStorage.getItem(chave(d))) salvar(d,sem[k]); });
   localStorage.setItem("escalaAP_versaoDados",VERSAO_DADOS);
 })();
