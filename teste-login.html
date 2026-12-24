@@ -389,7 +389,7 @@
   <div class="login-caixa">
     <h2>Escala dos Nutricionistas</h2>
     <div class="login-form">
-      <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha (pelo menos 8 números fáceis de lembrar, não use a senha do banco), digite o código de 6 números que a coordenação te passou e toque em Entrar.</p>
+      <p>Entre com o seu e-mail e a sua senha. <b>Primeira vez?</b> Escolha uma senha (pelo menos 8 letras ou números; não use data de nascimento nem a senha do banco), digite o código de 6 números que a coordenação te passou e toque em Entrar.</p>
       <input id="loginEmail" type="email" autocomplete="username" inputmode="email" placeholder="seu e-mail" onkeydown="if(event.key==='Enter') document.getElementById('loginSenha').focus()">
       <div class="campo-senha"><input id="loginSenha" type="password" autocomplete="current-password" placeholder="sua senha" onkeydown="if(event.key==='Enter') entrarComSenha()"><button type="button" class="ver-senha" onclick="verSenha('loginSenha',this)">mostrar</button></div>
       <input id="loginCodigo" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="código da coordenação (só no 1º acesso)" style="display:none" onkeydown="if(event.key==='Enter') entrarComSenha()">
@@ -565,7 +565,7 @@
     6. Prévia das próximas duas semanas (somente leitura)
     7. Hoje e Minha escala
     8. WhatsApp: monta o texto e abre o WhatsApp para escolher o contato ou grupo
-    9. Aviso automático no WhatsApp (teste via CallMeBot)
+    9. WhatsApp (o aviso automático por serviço de fora foi desligado)
    10. Assistente: mudanças escritas do jeito que a gente fala
    11. Banco online (Supabase) e login
    12. Etapas 3 a 9
@@ -634,7 +634,7 @@ const saidaRel = c => { const e=min(c.h); let s=min(c.sai||saidaPadrao(c.h)); if
 const linhaHorario = c => { if(c.x) return c.x; if(c.semIv) return hm(min(c.h))+" – "+hm2(saidaRel(c)); const e=min(c.h), iv=min(c.iv||(BATIDAS[c.h]?BATIDAS[c.h][0]:hm2(e+INTERVALO_APOS))); return hm(e)+" – "+hm(iv)+"/"+hm(iv+60)+" – "+hm2(saidaRel(c)); };
 const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 function segunda(d){ d=new Date(d); d.setHours(12,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d; }
-const esc = s => String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // ===== Dados =====
 // Ficam no banco online (Supabase). O aparelho guarda uma cópia para abrir mais rápido e sem internet.
@@ -1188,7 +1188,7 @@ async function verAcessos(){
   const novos=r.data.filter(x=>x.quando>visto); if(!novos.length) return;
   const grupos={}; novos.forEach(x=>{ const k=x.email+"|"+x.tipo; if(!grupos[k]) grupos[k]={...x,n:0}; grupos[k].n++; });
   const hora=q=>new Date(q).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
-  const linhas=Object.values(grupos).map(g=>{ const nome=nomeDe(g.email);
+  const linhas=Object.values(grupos).map(g=>{ const nome=esc(nomeDe(g.email));
     return g.tipo==="primeira_senha"?"<li>"+nome+" criou a senha e entrou pela 1ª vez ("+hora(g.quando)+").</li>"
       :"<li class=\"ruim\">"+nome+" errou a senha "+g.n+(g.n>1?" vezes":" vez")+" (última: "+hora(g.quando)+")"+(g.n>=5?". Confira com a pessoa.":".")+"</li>"; });
   box.innerHTML="<b>🔔 Avisos de Acesso</b><ul>"+linhas.join("")+"</ul><button onclick=\"localStorage.setItem('escalaAP_acessosVisto','"+r.data[0].quando+"');document.getElementById('avisoAcessos').style.display='none'\">Já vi, esconder</button>";
@@ -1347,8 +1347,8 @@ function sugestoes(s,ant){
   EQUIPE.filter(p=>!p.fixo).forEach(p=>{ const a=ant.pessoas[p.nome]?ant.pessoas[p.nome][0]:"", b=s.pessoas[p.nome][0]; if(trabalha(a)&&trabalha(b)&&!s.fechado[0]&&!ant.fechado[0]) out.push("<b>"+p.nome+"</b> trabalha segunda de novo (rodízio das segundas)."); });
   const fim=new Date(inicio); fim.setDate(fim.getDate()+6);
   if(fim>=new Date(2027,0,2,0)) DIAS.forEach((d,i)=>{ const dt=new Date(inicio); dt.setDate(dt.getDate()+i); if(dt<new Date(2027,0,2)) return;
-    if(trabalha(s.pessoas["Dayane"][i])) out.push("<b>Dayane</b> estará de licença a partir de 02/01/2027, mas está escalada "+naDia(i)+".");
-    const dn=s.pessoas["Danilo"][i]; if(trabalha(dn)&&dn.s!=="REFEITÓRIO") out.push("<b>Danilo</b> assume o refeitório a partir de 02/01/2027 ("+DIAS[i].toLowerCase()+")."); });
+    const dn=(s.pessoas["Danilo"]||[])[i]; if(trabalha(dn)&&dn.s!=="REFEITÓRIO") out.push("<b>Danilo</b> assume o refeitório a partir de 02/01/2027 ("+DIAS[i].toLowerCase()+")."); });
+  (typeof EQUIPE_TODOS!=="undefined"?EQUIPE_TODOS:[]).filter(p=>p.desativado_em).forEach(p=>{ const sai=new Date(p.desativado_em); DIAS.forEach((d,i)=>{ const dt=new Date(inicio); dt.setDate(dt.getDate()+i); dt.setHours(12,0,0,0); if(dt<sai) return; const c=s.pessoas[p.nome]; if(c&&trabalha(c[i])) out.push("<b>"+p.nome+"</b> sai da escala em "+sai.toLocaleDateString("pt-BR",{timeZone:"America/Belem"})+", mas está escalada "+naDia(i)+"."); }); });
   return out;
 }
 function desenharSugestoes(){
@@ -2120,7 +2120,7 @@ desenharSugestoes=function(){
     let s=""; if(/precisa de nutricionista/.test(t)) s="Sugestão: alguém sair mais tarde (ou entrar mais tarde) nesse dia.";
     else if(/folgou no domingo/.test(t)){ s="Sugestão: passar a folga para segunda, se der."; dia=0; }
     else if(/rodízio das segundas/.test(t)){ s="Sugestão: colocar outra pessoa na segunda."; dia=0; }
-    else if(/licença/.test(t)) s="Sugestão: tirar a Dayane desse dia.";
+    else if(/sai da escala/.test(t)) s="Sugestão: tirar essa pessoa desse dia.";
     else if(/assume o refeitório/.test(t)) s="Sugestão: colocar o Danilo no refeitório.";
     return (s?"<div class='sug-acao'>"+s+"</div>":"")+(dia>=0?"<button class='btn linha mini' onclick='verDiaAtencao("+dia+")'>Ver o dia</button>":""); };
   const semErros=!a.classList.contains("ruim");
@@ -3838,6 +3838,32 @@ const marcarFeito_AB3=marcarFeito; marcarFeito=async function(){ const r=await m
 +".minha-extra summary{font-weight:700;color:#24418f;min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px}.minha-extra .acoes{margin-top:8px}"
 +".atalhos{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.at-bt{flex:1;min-width:30%;min-height:44px;border:1px solid var(--linha);background:#fff;border-radius:14px;font:inherit;font-size:14px;font-weight:700;color:#24418f}.at-n{display:inline-block;background:#ba272d;color:#fff;border-radius:10px;padding:0 7px;font-size:13px;margin-left:4px}";
  document.head.appendChild(st); })();
+// ===== 2ª auditoria, lote 1 (24/12): segurança, textos e PDV como única sigla =====
+// CallMeBot desligado: nada de nomes e horários para serviço de fora
+enviarZap=function(){ return false; }; painelZap=function(){ const el=document.getElementById("zapPainel"); if(el){ el.innerHTML=""; el.classList.add("oculto"); } };
+try{ localStorage.removeItem("escalaAP_zap"); }catch(e){}
+// Sair: limpa tudo do aparelho (menos o e-mail lembrado) e cancela os avisos
+const sair_A2=sair; sair=async function(){ const fila=filaNet().length; if(!fila) await desinscreverPush();
+  await sair_A2.apply(this,arguments); if(entrou&&!document.getElementById("telaLogin").offsetParent) return;
+  try{ if(fila){ const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); } }catch(e){}
+  Object.keys(localStorage).filter(k=>k.indexOf("escalaAP")===0&&k!=="escalaAP_email").forEach(k=>localStorage.removeItem(k)); };
+// Só "PDV" fica como sigla na tela; o resto por extenso (o banco continua igual)
+SETOR_NOME["PDV/CENT"]="PDV / Centrais"; SETOR_NOME["PDV/CENT/DEV."]="PDV / Centrais / Dev."; SETOR_NOME["PDV/CENT/DIREX"]="PDV / Centrais / Direx"; SETOR_NOME["BUFF/PDV/CENT"]="Buffet / PDV / Centrais";
+function semSiglas(t){ return String(t)
+  .replace(/BUFF\/PDV\/CENT/g,"Buffet / PDV / Centrais").replace(/PDV\/CENT\/DIREX/g,"PDV / Centrais / Direx").replace(/PDV\/CENT\/DEV\./g,"PDV / Centrais / Dev.").replace(/PDV\/CENT/g,"PDV / Centrais")
+  .replace(/PONTO DE VENDA/g,"PDV").replace(/Ponto de Venda/g,"PDV").replace(/\bBUFF\b/g,"Buffet")
+  .replace(/\bDSR ?([12])\b/g,"Descanso semanal $1").replace(/\bDSR\b/g,"Descanso semanal")
+  .replace(/Descanso semanal ([12]) · folga da semana/g,"Descanso semanal $1 (folga)"); }
+const LEG_NOVA="<b>PDV</b> = Ponto de Venda. <b>Descanso semanal</b> = a folga da semana; cada pessoa tem 2 por semana (1 e 2).";
+function trocarSiglasDOM(root){ if(editando) return; const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const p=n.parentNode; if(!p||/^(SCRIPT|STYLE|TEXTAREA|OPTION|SELECT|INPUT)$/.test(p.nodeName)||p.closest("#assistente,.ass-box,#zapModal,.leg-siglas")) return NodeFilter.FILTER_REJECT; return /DSR|PDV\/|BUFF|Ponto de Venda|PONTO DE VENDA/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP; }});
+  const L=[]; while(w.nextNode()) L.push(w.currentNode); L.forEach(n=>{ const v=semSiglas(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; });
+  document.querySelectorAll(".leg-siglas").forEach(l=>{ if(!l.dataset.a2){ l.dataset.a2="1"; l.innerHTML=LEG_NOVA; } });
+  document.querySelectorAll("[title]").forEach(e=>{ const v=semSiglas(e.title); if(v!==e.title) e.title=v; }); }
+let siglaT=null; new MutationObserver(()=>{ if(siglaT) return; siglaT=setTimeout(()=>{ siglaT=null; try{ trocarSiglasDOM(); }catch(e){} },60); }).observe(document.body,{childList:true,subtree:true,characterData:true});
+// WhatsApp: o texto também sai sem siglas
+const zapPrevia_A2=zapPrevia; zapPrevia=function(t){ arguments[0]=semSiglas(t); return zapPrevia_A2.apply(this,arguments); };
+const open_A2=window.open; window.open=function(u){ try{ if(typeof u==="string"&&u.indexOf("wa.me/")>=0){ const i=u.indexOf("text="); if(i>=0){ const t=decodeURIComponent(u.slice(i+5)); arguments[0]=u.slice(0,i+5)+encodeURIComponent(semSiglas(t)); } } }catch(e){} return open_A2.apply(window,arguments); };
+window.addEventListener("beforeprint",()=>{ const e=editando; editando=false; try{ trocarSiglasDOM(); }finally{ editando=e; } });
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
