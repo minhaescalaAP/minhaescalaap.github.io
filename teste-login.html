@@ -4133,6 +4133,59 @@ const desenhar_REL=desenhar; desenhar=function(){ const r=desenhar_REL.apply(thi
 +".rel-bt{display:block;margin-top:4px;min-height:44px;padding:0 12px;font-size:14px}#relHoje{font-size:14.5px}";
  document.head.appendChild(st); })();
 
+
+// ===== Auditoria Bloco 5 (24/12): linguagem, descoberta e acabamento =====
+// 15: iniciais sem repetir (Danilo DN, Dayane DY): se duas pessoas da equipe dariam as mesmas letras, usa a 1ª consoante seguinte que diferencia
+const iniciais_B5=iniciais; iniciais=function(n){ const b=iniciais_B5.apply(this,arguments); try{ const nm=String(n||"").trim(); if(!nm||/[\s@.]/.test(nm)) return b;
+    const outros=EQUIPE.map(p=>p.nome).filter(x=>x!==nm&&iniciais_B5(x)===b); if(!outros.length) return b;
+    const cs=nm.slice(1).replace(/[aeiouáéíóúâêôãõ]/gi,""); for(const c of cs){ const t=(nm[0]+c).toUpperCase(); if(!outros.some(o=>o.slice(1).replace(/[aeiouáéíóúâêôãõ]/gi,"")[0]&&(o[0]+o.slice(1).replace(/[aeiouáéíóúâêôãõ]/gi,"")[0]).toUpperCase()===t)) return t; } }catch(e){} return b; };
+// 20: Réveillon com os dois horários, igual em todas as abas: clube abre às 19h, equipe às 18h
+const seloEspTxt_B5=seloEspTxt; seloEspTxt=function(k,s,i){ const t=seloEspTxt_B5.apply(this,arguments); const e=DIAS_ESPECIAIS[k]; if(!e||!e.desde) return t;
+  const h=e.desde.replace(":00","h").replace(":","h"); let r=null; if(s){ r=EQUIPE.filter(p=>{ const c=(s.pessoas[p.nome]||[])[i]; return trabalha(c)&&c.x; }).map(p=>p.nome); }
+  return "Clube abre às "+h+(r&&r.length?" · Réveillon: equipe às 18h ("+r.join(" e ")+")":""); };
+// 19: semana seguinte com faixa PRÉVIA (pode mudar) na tela, na impressão e no WhatsApp
+function semanaFutura(d){ return iso(segunda(d||inicio))>iso(segunda(dataDiaTrab())); }
+const FAIXA_PREVIA="PRÉVIA — esta semana ainda pode mudar. Confira de novo antes do dia.";
+function porFaixaPrevia(){ document.querySelectorAll(".faixa-previa").forEach(x=>x.remove()); if(!semanaFutura()||editando) return;
+  ["titSemana","titSemana2"].forEach(id=>{ const t=document.getElementById(id); const box=t&&t.parentNode; if(!box) return; const alvo=box.nextElementSibling&&box.nextElementSibling.classList.contains("volta-sem")?box.nextElementSibling:box;
+    alvo.insertAdjacentHTML("afterend","<div class='faixa-previa' role='note'>⚠ "+FAIXA_PREVIA+"</div>"); }); }
+const zapPrevia_B5=zapPrevia; zapPrevia=function(texto,titulo,dica){ try{ if(semanaFutura()&&!/PRÉVIA/.test(texto)) texto="⚠ *PRÉVIA — pode mudar*"+NL+texto; }catch(e){} return zapPrevia_B5.call(this,texto,titulo,dica); };
+// 16: Ajuda com busca e "?" em Fechamento e Tarefas; Configurações com engrenagem; nome completo de quem entrou
+function ajudaDetalhes(){ return [...document.querySelectorAll("details.como")].find(x=>/Primeiro acesso/.test(x.textContent)); }
+function arrumarAjudaBusca(){ const d=ajudaDetalhes(); if(!d||d.querySelector("#ajBusca")) return; const sm=d.querySelector("summary");
+  (sm||d).insertAdjacentHTML(sm?"afterend":"afterbegin","<label class='aj-busca'>Procurar na Ajuda<input id='ajBusca' type='search' placeholder='Ex.: fechamento, senha, troca' oninput='filtrarAjuda(this.value)'></label><details class='aj-det'><summary>Ver todos os assuntos</summary><div id='ajIndice' class='aj-ind'></div></details><div id='ajNada' class='aj-nada' style='display:none'>Nada encontrado. Tente outra palavra.</div>");
+  const ind=d.querySelector("#ajIndice"); ind.innerHTML=[...d.querySelectorAll("p > b:first-child")].map(b=>"<button class='aj-ch' onclick=\"filtrarAjuda('"+esc(b.textContent.replace(/:$/,"").replace(/'/g,""))+"')\">"+esc(b.textContent.replace(/:$/,""))+"</button>").join(""); }
+function filtrarAjuda(q){ const d=ajudaDetalhes(); if(!d) return; const inp=document.getElementById("ajBusca"); if(inp&&inp.value!==q) inp.value=q; const t=semAcento(String(q||"").toLowerCase()).trim(); let n=0;
+  d.querySelectorAll("p").forEach(p=>{ const ok=!t||semAcento(p.textContent.toLowerCase()).indexOf(t)>=0; p.style.display=ok?"":"none"; if(ok) n++; }); const nd=document.getElementById("ajNada"); if(nd) nd.style.display=n?"none":""; }
+function abrirAjudaSobre(q){ verAba("config"); setTimeout(()=>{ arrumarAjudaBusca(); const d=ajudaDetalhes(); if(!d) return; d.open=true; filtrarAjuda(q); d.scrollIntoView({behavior:"smooth",block:"start"}); },150); }
+function porAjudaRapida(){ [["vFechamento","Fechamento"],["vTarefas","Tarefas"]].forEach(([id,q])=>{ const v=document.getElementById(id); if(!v||v.querySelector(".aj-q")) return; const h=v.querySelector("h2,h3,.titulo"); const bt="<button class='aj-q' onclick=\"abrirAjudaSobre('"+q+"')\" aria-label='Ajuda sobre "+q+"'>?</button>";
+  if(h) h.insertAdjacentHTML("beforeend",bt); else v.insertAdjacentHTML("afterbegin",bt); }); }
+function arrumarContaB5(){ const c=document.getElementById("btnConta"); if(c&&!c.querySelector(".eng")){ c.insertAdjacentHTML("beforeend","<span class='eng' aria-hidden='true'>⚙</span>"); }
+  const cp=document.getElementById("cfgPapel"); if(cp&&meuEmail&&!document.querySelector(".conta-quem")){ const nome=(typeof nomesPorEmail!=="undefined"&&nomesPorEmail[(meuEmail||"").toLowerCase()])||meuNome||""; cp.insertAdjacentHTML("beforebegin","<div class='conta-quem'>Entrou como: <b>"+esc(nome)+"</b><br><small>"+esc(meuEmail)+"</small></div>"); } }
+// 17: indicador de rolagem para o lado (some quando chega ao fim)
+function marcarRolagem(){ document.querySelectorAll(".rel-tab,#vSemana .quadro,.tar-grade,.hf-box table,#tabela").forEach(el=>{ const box=el.tagName==="TABLE"?el.parentNode:el; if(!box||box.dataset.rl) return; box.dataset.rl="1";
+  const f=()=>{ const tem=box.scrollWidth>box.clientWidth+4, fim=box.scrollLeft+box.clientWidth>=box.scrollWidth-4; box.classList.toggle("rola",tem&&!fim); }; box.addEventListener("scroll",f,{passive:true}); f(); setTimeout(f,300); }); }
+const desenhar_B5=desenhar; desenhar=function(){ const r=desenhar_B5.apply(this,arguments); try{ porFaixaPrevia(); porAjudaRapida(); arrumarContaB5(); if(aba==="config") arrumarAjudaBusca(); marcarRolagem(); }catch(e){} return r; };
+const verAba_B5=verAba; verAba=function(){ const r=verAba_B5.apply(this,arguments); try{ porAjudaRapida(); if(aba==="config"){ arrumarAjudaBusca(); arrumarContaB5(); } marcarRolagem(); }catch(e){} return r; };
+// 15: legenda de siglas na Ajuda (só PDV fica como sigla)
+AJUDA_B6.push(["Siglas","só uma: PDV = Ponto de Venda. O resto aparece por extenso: Centrais, Buffet, Devolução, Diretoria, Refeitório e Descanso semanal (a folga da semana)."]);
+AJUDA_B6.push(["Relatórios","em Minha, o Histórico de Relatórios mostra o relatório semanal de cada semana (rodízio Rayssa, Hemilly e Luiz). Quem é o responsável toca em Marcar feito."]);
+(function(){ const st=document.createElement("style"); st.textContent=
+ ".faixa-previa{background:#fff6e0;border:1px solid #f0c36d;color:#7a4b00;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;margin:6px 0 10px}"
++"@media print{.faixa-previa{display:block!important;border:1px solid #999;color:#000;background:none}}"
++".aj-busca{display:block;font-size:14px;font-weight:700;color:#24418f;margin:8px 0}.aj-busca input{display:block;width:100%;min-height:44px;font-size:16px;border:1px solid #c9d3ea;border-radius:10px;padding:0 12px;margin-top:4px;box-sizing:border-box}"
++".aj-ind{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.aj-ch{min-height:44px;border:1px solid #c9d3ea;background:#f4f7fd;color:#24418f;border-radius:22px;padding:0 12px;font-size:14px;cursor:pointer}.aj-nada{color:#a33;font-weight:700;font-size:14px}"
++".aj-q{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-left:8px;border-radius:50%;border:1px solid #c9d3ea;background:#fff;color:#24418f;font-weight:800;font-size:18px;vertical-align:middle;cursor:pointer}"
++"#btnConta{position:relative}#btnConta .eng{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:#fff;color:#24418f;font-size:13px;line-height:18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}"
++".aj-det summary{min-height:44px;display:flex;align-items:center;color:#24418f;font-weight:700;cursor:pointer}.conta-quem{margin-bottom:6px;font-size:14px}.conta-quem small{color:#6b7280;font-size:13px}"
++".rola{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}"
+// 18: toques de 44px e letra mínima de 13px onde ainda faltava
++".sino-painel .sp-top button,#toastAcao .x{min-width:44px;min-height:44px}.ciente .btn,#irData,#irData+button,.ir-data button{min-height:44px}"
++"#vTarefas select,#cardsTar select,.tar-card select{min-height:44px}#diasTar button,.pular-dia button,.fechar-natal{min-height:44px;min-width:44px}"
++"#fechAvisos a,#fechAvisos button{display:inline-flex;align-items:center;min-height:44px}#fechCal>*:not(button){font-size:13px!important}"
++".topo .marca small{font-size:13px!important}.chg{font-size:13px!important}";
+ document.head.appendChild(st); })();
+
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
