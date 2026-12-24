@@ -445,7 +445,7 @@
   <div class="semana"><button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button><b id="titSemana2"></b><button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button></div>
   <div class="lista-minha" id="listaMinha"></div>
   <div id="minhasTarefas"></div>
-  <div class="acoes"><button class="btn zap" onclick="zap('minha')">Enviar no WhatsApp</button><button class="btn linha" onclick="baixarAgenda()">📅 Pôr na agenda do celular</button></div>
+  <div class="acoes"><button class="btn zap" onclick="zap('minha')">Enviar no WhatsApp</button></div>
 </section>
 <section id="vSemana">
   <h2 class="tit-imp">Escala dos Nutricionistas</h2>
@@ -455,11 +455,6 @@
     <button class="seta" onclick="mudarSemana(-7)" aria-label="Semana anterior">‹</button>
     <b id="titSemana"></b>
     <button class="seta" onclick="mudarSemana(7)" aria-label="Próxima semana">›</button>
-  </div>
-  <div class="calendario so-tela">Ir para a semana do dia <input type="date" id="irData" onchange="irParaData(this.value)"></div>
-  <div class="semana so-tela">
-    <button class="btn cheio" id="btn1Semana" onclick="verSemanas(1)">Semana</button>
-    <button class="btn linha" id="btn2Semanas" onclick="verSemanas(2)">2 semanas</button>
   </div>
   <div class="aviso-modo" id="avisoModo"></div>
   <button class="btn linha so-tela" id="btnDesfazerEd" style="display:none;margin:6px 0" onclick="desfazerEdicao()">↶ Desfazer minhas mudanças desta edição</button>
@@ -488,7 +483,6 @@
   <div class="alertas" id="alertas"></div>
 
   <div class="bloco" id="eventos"></div>
-  <div class="bloco oculto so-tela" id="zapPainel"></div>
   <div class="bloco so-tela" id="cientesPainel" style="display:none"></div>
   <div class="bloco so-tela" id="historicoPainel"></div>
   <div class="assinaturas"><div><b>Susiane Santos</b><span>Coordenadora de nutrição</span></div><div><b>Arianne Quebra</b><span>Supervisora de nutrição</span></div><div><b>Gislene Balbino</b><span>Supervisora de cozinha</span></div></div>
@@ -507,7 +501,6 @@
 <section id="vConfig" class="oculto">
   <h2>Configurações</h2>
   <div id="cfgPapel" style="margin:-4px 0 6px;font-size:15px;color:#3a4256"></div>
-  <div id="cfgSync" style="margin:0 0 12px;font-size:14px;color:#3a4256"></div>
   <div class="cfg-lista">
     <button class="cfg-it" id="btnSenha" onclick="abrirSenha(false)"><span class="ic">🔑</span><span>Trocar Minha Senha<small id="cfgSenhaSub">Para quem esqueceu: libere uma nova senha aqui</small></span><span class="seta-cfg">›</span></button>
     <details class="cfg-it como" id="cfgAvisos" ontoggle="if(this.open) desenharCfgAvisos(true)"><summary><span class="ic">🔔</span><span>Avisos no Celular<small id="cfgAvisosSub">Aviso quando alguém registrar o fechamento</small></span></summary><div id="cfgAvisosCorpo"></div></details>
@@ -565,7 +558,7 @@
     6. Prévia das próximas duas semanas (somente leitura)
     7. Hoje e Minha escala
     8. WhatsApp: monta o texto e abre o WhatsApp para escolher o contato ou grupo
-    9. WhatsApp (o aviso automático por serviço de fora foi desligado)
+    9. (removido: aviso automático no WhatsApp)
    10. Assistente: mudanças escritas do jeito que a gente fala
    11. Banco online (Supabase) e login
    12. Etapas 3 a 9
@@ -857,24 +850,11 @@ function zap(tipoMsg){
   window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank");
 }
 
-// ===== Aviso automático no WhatsApp (teste via CallMeBot) =====
-// O telefone e a chave ficam só no aparelho de quem edita (não vão para o código do site).
+// Aviso automático no WhatsApp: REMOVIDO (Deco 24/12). Só o compartilhar manual continua.
 let fotos={};
-function configZap(){ try{ return JSON.parse(localStorage.getItem("escalaAP_zap"))||{}; }catch(e){ return {}; } }
-function salvarZap(){ const t=document.getElementById("zapTel").value.replace(/[^0-9+]/g,""), k=document.getElementById("zapChave").value.trim(); localStorage.setItem("escalaAP_zap",JSON.stringify({tel:t,chave:k})); document.getElementById("zapStatus").textContent=t?"Salvo. Os avisos vão para "+t+(k?" (envio automático).":" (o WhatsApp abre com a mensagem pronta)."):"Preencha o telefone."; }
-function painelZap(){
-  const c=configZap(), el=document.getElementById("zapPainel"); if(!el) return;
-  el.classList.toggle("oculto",!editando);
-  if(!editando) return;
-  el.innerHTML='<h3>Aviso Automático no WhatsApp (teste)</h3><div style="font-size:13px;color:var(--cinza);margin-bottom:8px">Quando você tocar em Concluir, o WhatsApp abre com a lista do que mudou na escala, já pronta. É só tocar em enviar. A chave é opcional: com ela, o aviso vai sozinho.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="zapTel" style="max-width:220px" placeholder="Telefone com DDD, ex.: +5591999999999" value="'+esc(c.tel)+'"><input id="zapChave" style="max-width:160px" placeholder="Chave (opcional)" value="'+esc(c.chave)+'"><button class="btn cheio" onclick="salvarZap()">Salvar</button><button class="btn linha" onclick="testarZap()">Enviar teste</button></div><div id="zapStatus" style="font-size:13px;margin-top:6px;color:var(--azul)"></div>';
-}
-function enviarZap(texto){
-  const c=configZap(); if(!c.tel||!c.chave) return false;
-  fetch("https://api.callmebot.com/whatsapp.php?phone="+encodeURIComponent(c.tel)+"&text="+encodeURIComponent(texto)+"&apikey="+encodeURIComponent(c.chave),{mode:"no-cors"}).catch(()=>{});
-  return true;
-}
-function abrirZap(texto){ const c=configZap(); window.open("https://wa.me/"+(c.tel||"").replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(texto),"_blank"); }
-function testarZap(){ salvarZap(); const m="Teste: avisos da Escala dos Nutricionistas AP ligados. "+location.href.split("#")[0]; if(enviarZap(m)) document.getElementById("zapStatus").textContent="Teste enviado. Confira o WhatsApp em alguns segundos."; else abrirZap(m); }
+function painelZap(){}
+function enviarZap(){ return false; }
+function abrirZap(texto){ window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank"); }
 function resumoMudancas(){
   const L=String.fromCharCode(10); let linhas=[];
   Object.keys(fotos).forEach(k=>{
@@ -953,7 +933,7 @@ function lerAssistente(){
   document.getElementById("assResp").innerHTML=(li.length?"<p>Entendi assim:</p><ul>"+li.join("")+"</ul>":"<p>Escreva alguma mudança acima.</p>")+(pendentes.length?"<button class='btn cheio' onclick='aplicarAssistente()'>Aplicar na escala</button>":"");
 }
 function aplicarAssistente(){ const n=pendentes.length; pendentes.forEach(aplicarMud); pendentes=[]; document.getElementById("assTexto").value="";
-  document.getElementById("assResp").innerHTML="<p class='ok'>Pronto! "+n+(n>1?" mudanças feitas":" mudança feita")+". Confira na tabela e toque em Concluir para avisar no WhatsApp.</p>"; desenhar(); }
+  document.getElementById("assResp").innerHTML="<p class='ok'>Pronto! "+n+(n>1?" mudanças feitas":" mudança feita")+". Confira na tabela e toque em Concluir para publicar.</p>"; desenhar(); }
 const desenharBase=desenhar;
 desenhar=function(){ desenharBase(); const a=document.getElementById("assistente"); if(a) a.style.display=editando?"block":"none"; };
 
@@ -2988,7 +2968,7 @@ const AJUDA_B6=[
  ["Intervalo","para Hemilly, Rayssa, Luiz e Danilo no dia em que estão em PDV/Centrais. Depois de 3 horas de trabalho (contadas da chegada ou da entrada), toque em Entrar em intervalo no Hoje e escolha o horário. Começa um cronômetro de 1 hora, quem está em PDV/Centrais no turno recebe um aviso e, no fim, você recebe o lembrete de bater o ponto. Não substitui o ponto oficial."],
  ["Chegada","no dia de turno, toque em Cheguei ao clube no Hoje. A coordenação confirma. Se você não marcar até 5 minutos depois da entrada, recebe um lembrete. Não substitui o ponto oficial."],
  ["Ausência","em Minha, toque em Não vou poder ir no dia (não precisa dizer o motivo). A coordenação confirma. A equipe vê apenas Ausente. A coordenação também registra a ausência no Hoje ou pelo Assistente (ex.: Hemilly não irá comparecer amanhã)."],
- ["Agenda e WhatsApp","em Minha dá para pôr os turnos na agenda do celular e mandar a escala no WhatsApp. A agenda é uma cópia: se a escala mudar, ponha de novo."],
+ ["WhatsApp","em Minha dá para mandar a sua escala no WhatsApp."],
  ["Imprimir","Configurações › Imprimir Escala: escolha 1 ou 2 semanas, PDF ou papel."],
  ["Assistente da escala","só para a coordenação: toque em Editar e use a caixa Assistente da escala no topo. Escreva do jeito que fala (ex.: troca a folga da Rayssa de terça para quinta), confira o antes e depois e confirme."],
  ["Senha","Trocar Minha Senha muda só a sua (pede a senha atual). Se alguém da equipe esqueceu, a coordenação usa Liberar Senha da Equipe e passa o código de 6 números."],
@@ -3814,7 +3794,7 @@ function semADefinir(root){ (root||document).querySelectorAll(".tc-hor").forEach
 const desenharTarefas_AB3=desenharTarefas; desenharTarefas=function(){ const r=desenharTarefas_AB3.apply(this,arguments); const pos=()=>{ try{ if(aba!=="tarefas") return; desenharMinhasHojeTar(); desenharFiltroTar(); semADefinir(document.getElementById("vTarefas")); }catch(e){ console.error(e); } }; if(r&&r.then) return r.then(x=>{ pos(); return x; }); pos(); return r; };
 // Item 8: Minha só com escala e tarefas; o resto em "Relatórios, WhatsApp e agenda"
 function arrumarMinha(){ const sec=document.getElementById("vMinha"); if(!sec) return; let ex=document.getElementById("minhaExtra");
-  if(!ex){ const tr=document.getElementById("trocasMinha"); const alvo=tr||sec.lastElementChild; alvo.insertAdjacentHTML("afterend","<details id='minhaExtra' class='bloco minha-extra'><summary>📂 Relatórios, WhatsApp e agenda</summary><div id='minhaExtraC'></div></details>"); ex=document.getElementById("minhaExtra"); }
+  if(!ex){ const tr=document.getElementById("trocasMinha"); const alvo=tr||sec.lastElementChild; alvo.insertAdjacentHTML("afterend","<details id='minhaExtra' class='bloco minha-extra'><summary>📂 Relatórios e WhatsApp</summary><div id='minhaExtraC'></div></details>"); ex=document.getElementById("minhaExtra"); }
   const c=document.getElementById("minhaExtraC"), hb=document.getElementById("histBox"), ac=sec.querySelector(":scope > .acoes"); if(hb&&hb.parentNode!==c) c.appendChild(hb); if(ac) c.appendChild(ac); }
 // Itens 9: atalhos no Hoje
 function desenharAtalhosHoje(){ const ho=document.getElementById("hojeConteudo"); if(!ho) return; let at=document.getElementById("atalhosHoje"); const eu=quemSouEu();
@@ -3837,7 +3817,7 @@ const marcarFeito_AB3=marcarFeito; marcarFeito=async function(){ const r=await m
  document.head.appendChild(st); })();
 // ===== 2ª auditoria, lote 1 (24/12): segurança, textos e PDV como única sigla =====
 // CallMeBot desligado: nada de nomes e horários para serviço de fora
-enviarZap=function(){ return false; }; painelZap=function(){ const el=document.getElementById("zapPainel"); if(el){ el.innerHTML=""; el.classList.add("oculto"); } };
+
 try{ localStorage.removeItem("escalaAP_zap"); }catch(e){}
 // Sair: limpa tudo do aparelho (menos o e-mail lembrado) e cancela os avisos
 const sair_A2=sair; sair=async function(){ const fila=filaNet().length; if(!fila) await desinscreverPush();
@@ -3913,8 +3893,7 @@ alternarEdicao=async function(){
   limparRascunho(); baseEd={}; desenhar();
   let msg=[]; if(ok.length) msg.push("✅ Publicado e registrado no Histórico ("+ok.map(x=>dmK(x.semana)).join(", ")+"). A equipe vai ver o aviso para dar ciente.");
   if(fila.length) msg.push("📴 Sem internet agora: a mudança de "+fila.map(x=>dmK(x.semana)).join(", ")+" ficou guardada e será publicada quando a conexão voltar.");
-  av.innerHTML=msg.map(esc).join("<br>")+((ok.length||fila.length)&&t?" <button class='lnk' id='btZapConcluir'>Avisar no WhatsApp</button>":"");
-  const bz=document.getElementById("btZapConcluir"); if(bz) bz.onclick=()=>abrirZap(t);
+  av.innerHTML=msg.map(esc).join("<br>")+"";
   if(conf.length) avisoPublicar("conflito",conf); else if(perm.length) avisoPublicar("permissao",perm); };
 // Rascunho: fechar o site no meio da edição não perde nada
 function guardarRascunho(){ try{ const sem={}; Object.keys(fotos).forEach(k=>sem[k]=carregar(semanaDe(k))); localStorage.setItem("escalaAP_rascunho",JSON.stringify({em:new Date().toISOString(),por:meuEmail,fotos:fotos,base:baseEd,semanas:sem})); }catch(e){} }
@@ -4324,6 +4303,52 @@ setInterval(async()=>{ if(!entrou||soSalvo||papel!=="editor"||aba!=="hoje"||edit
   try{ await Promise.all([carregarTarefas(),carregarExtras(true),carregarIntervalos(true),carregarFechamentos()]); }catch(e){} try{ desenharPainelVivo(); }catch(e){} },15000);
 (function(){ const st=document.createElement("style"); st.textContent=".pv-vivo{border:2px solid #24418f22}.pv-cab h3{margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pv-cab h3 small{font-size:13px;color:#16a34a;font-weight:600}.pv-tot{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:#374151;margin-bottom:6px}.pv-p{padding:8px 0;border-top:1px solid #eef0f5}.pv-p1{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.pv-p1 span{font-size:13px;color:#4b5563}.pv-p2{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:13px}.pv-st{color:#6b7280}.pv-st.ok{color:#15803d}.pv-st.atr{color:#b91c1c}.pv-iv{color:#92400e}.pv-n{margin-left:auto;font-weight:600;color:#24418f}.pv-falta{display:block;color:#b45309;font-size:13px;margin-top:2px}.pv-feito{display:block;color:#15803d;font-size:13px}.pv-fech{margin-top:8px;padding:8px;background:#f3f6fc;border-radius:8px;font-size:13px}.pv-aus{font-size:13px;color:#b91c1c;margin:4px 0}.pv-vazio{font-size:14px;color:#6b7280}"; document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
+// ===== Revisão 24/12 (Deco aprovou 1 a 10): cortes e junções =====
+let rvAb=null;
+// 6) "Entrou como" e "Você é" numa linha só
+function juntarConta(){ const cp=document.getElementById("cfgPapel"), q=document.querySelector(".conta-quem"); if(!cp||!q||!meuEmail) return;
+  const nome=(typeof nomesPorEmail!=="undefined"&&nomesPorEmail[(meuEmail||"").toLowerCase()])||meuNome||"", pap=papel==="editor"?"Coordenação (pode editar a escala)":"Nutricionista";
+  q.innerHTML="Entrou como: <b>"+esc(nome||meuEmail)+"</b> · "+esc(pap)+"<br><small>"+esc(meuEmail)+"</small>"; cp.style.display="none"; }
+// 7) Hoje, chefia: Ausências e chegadas dentro do Painel da Equipe; "Em turno hoje" some (o painel já mostra)
+const desenharPainelVivo_RV=desenharPainelVivo;
+desenharPainelVivo=function(){ const ab=document.getElementById("ausBox")||(typeof rvAb!=="undefined"?rvAb:null); if(ab) rvAb=ab; desenharPainelVivo_RV.apply(this,arguments);
+  const el=document.getElementById("painelVivo"), hc=document.getElementById("hojeConteudo");
+  if(el&&ab){ el.appendChild(ab); ab.classList.add("rv-dentro"); juntarChegadas(el,ab); }
+  else if(ab&&!ab.isConnected){ const cb=document.getElementById("chegBox"); if(cb) cb.insertAdjacentElement("afterend",ab); ab.classList.remove("rv-dentro"); }
+  if(hc){ const sub=[...hc.querySelectorAll(".sub")].find(x=>/^Em turno hoje/.test(x.textContent)); if(sub){ const l=sub.nextElementSibling, esc2=!!el; sub.style.display=esc2?"none":""; if(l&&l.classList.contains("pessoas")) l.style.display=esc2?"none":""; } } };
+function juntarChegadas(el,ab){ const sub=[...ab.querySelectorAll(".sub")].find(x=>/^Chegadas de hoje/.test(x.textContent)); if(!sub) return;
+  let n=sub.nextElementSibling; while(n&&n.classList.contains("aus-lin")){ const nx=n.nextElementSibling, b=n.querySelector("button"), nome=(n.querySelector("b")||{}).textContent;
+    if(b&&nome){ const p=[...el.querySelectorAll(".pv-p")].find(x=>(x.querySelector(".pv-p1 b")||{}).textContent===nome), alvo=p&&p.querySelector(".pv-p2"); if(alvo) alvo.appendChild(b); }
+    n.remove(); n=nx; }
+  sub.remove(); }
+const desenharAusCheg_RV=desenharAusCheg; desenharAusCheg=function(){ rvAb=document.getElementById("ausBox")||rvAb; const cb0=document.getElementById("chegBox"); if(!rvAb&&cb0){ cb0.insertAdjacentHTML("afterend","<div id='ausBox'></div>"); rvAb=document.getElementById("ausBox"); } if(rvAb&&!rvAb.isConnected&&cb0){ cb0.insertAdjacentElement("afterend",rvAb); rvAb.classList.remove("rv-dentro"); } const r=desenharAusCheg_RV.apply(this,arguments); try{ const el=document.getElementById("painelVivo"), ab=document.getElementById("ausBox"); if(el&&ab&&ab.parentNode===el) juntarChegadas(el,ab); }catch(e){} return r; };
+// 8) Eventos num bloco só: no Hoje, quem está em evento + eventos de hoje + da semana; na Semana, o mesmo nome
+function juntarEventos(){
+  const t=document.querySelector("#eventos > h3"); if(t&&/Eventos Externos/.test(t.textContent)) t.textContent="Eventos da Semana";
+  const hc=document.getElementById("hojeConteudo"); if(!hc) return;
+  const h3=[...hc.querySelectorAll(".bloco h3")].find(x=>/^Eventos( da Semana)?$/.test(x.textContent.trim())), sub=document.getElementById("hojeEvento");
+  if(!sub) return; let bl=h3&&h3.parentNode;
+  if(!bl){ sub.insertAdjacentHTML("beforebegin","<div class='bloco' id='rvEv'><h3>Eventos</h3></div>"); bl=document.getElementById("rvEv"); }
+  else { h3.textContent="Eventos"; const r=bl.querySelector("ol"); if(r&&!bl.querySelector(".rv-sem")) r.insertAdjacentHTML("beforebegin","<div class='sub rv-sem'>Nesta semana</div>"); sub.insertAdjacentElement("beforebegin",bl); }
+  const info=document.getElementById("hojeEvInfo"), lst=document.getElementById("hojeEventoLista"), ref=bl.querySelector("h3");
+  ref.insertAdjacentElement("afterend",sub); if(info) sub.insertAdjacentElement("afterend",info); if(lst) (info||sub).insertAdjacentElement("afterend",lst);
+  sub.firstChild.textContent="Hoje em evento "; }
+// 10) Espaço usado: sai do Fechamento e vai para Configurações (só chefia)
+async function espacoConfig(){ const f=document.getElementById("fechEspaco"); if(f) f.remove();
+  const cfg=document.getElementById("cfgChefia"); if(!cfg||papel!=="editor"||soSalvo||aba!=="config") return;
+  let el=document.getElementById("cfgEspaco"); if(!el){ cfg.insertAdjacentHTML("beforeend","<div id='cfgEspaco' class='bloco cfg-esp'>💾 Calculando o espaço usado…</div>"); el=document.getElementById("cfgEspaco"); }
+  if(el.dataset.em&&Date.now()-el.dataset.em<300000) return; el.dataset.em=Date.now();
+  try{ const e=await calcularEspaco(), p=e.tot/1073741824*100;
+    el.innerHTML="💾 <b>Espaço usado pelos fechamentos:</b> "+mb(e.tot)+" de 1 GB do plano grátis ("+(e.tot&&p<1?"menos de 1":Math.round(p))+"%) · "+e.n+" arquivo(s), "+mb(e.vid)+" em vídeos.<br>Vídeos com mais de 30 dias são apagados do servidor sozinhos, todo dia às 3h."; }
+  catch(x){ el.textContent="💾 Não deu para calcular o espaço agora."; } }
+const desenharFechamento_RV=desenharFechamento; desenharFechamento=async function(){ const r=await desenharFechamento_RV.apply(this,arguments); const f=document.getElementById("fechEspaco"); if(f) f.remove(); return r; };
+const desenhar_RV=desenhar; desenhar=function(){ desenhar_RV.apply(this,arguments); try{ juntarConta(); }catch(e){} try{ juntarEventos(); }catch(e){ console.error(e); } try{ espacoConfig(); }catch(e){} };
+const verAba_RV=verAba; verAba=function(){ const r=verAba_RV.apply(this,arguments); try{ juntarConta(); espacoConfig(); }catch(e){} return r; };
+// 9) Minhas Tarefas: marcar só pelo botão "✓ Fiz" (a planilha só mostra o que foi feito)
+const desenharPlanilha_RV=desenharPlanilha; desenharPlanilha=function(){ const r=desenharPlanilha_RV.apply(this,arguments);
+  try{ document.querySelectorAll("#mtPlan table.mt-tab button.mt-ok").forEach(b=>{ const sp=document.createElement("span"); const on=b.classList.contains("on"); sp.className=on?"mt-ok trav on":"rv-falta"; sp.textContent=on?"✓":"falta"; b.replaceWith(sp); });
+    const pb=document.querySelector("#mtPlan .mt-prox button.mt-ok"); if(pb){ pb.textContent="✓ Fiz"; pb.classList.add("rv-fiz"); pb.setAttribute("aria-label","Marcar que fiz"); } }catch(e){ console.error(e); } return r; };
+(function(){ const st=document.createElement("style"); st.textContent="#painelVivo .rv-dentro .bloco.aus{border:0;box-shadow:none;padding:8px 0 0;margin:8px 0 0;border-top:1px solid #eef0f5;border-radius:0;background:transparent}#painelVivo .pv-p2 .lnk{min-height:44px}#mtPlan .mt-ok.rv-fiz{width:auto;min-width:72px;padding:0 12px;border-radius:999px;background:#16a34a;color:#fff;font:700 14px Nunito,system-ui,sans-serif}#mtPlan table .rv-falta{font-size:13px;color:#9aa3b5}#mtPlan table .mt-ok.trav:not(.on){border:0;background:transparent}.cfg-esp{font-size:13px;color:#4b5563}#rvEv .sub,#hojeConteudo .rv-sem{margin-top:8px}"; document.head.appendChild(st); })();
 desenhar();
 </script>
 </body>
