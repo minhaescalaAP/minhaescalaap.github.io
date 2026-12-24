@@ -4022,6 +4022,77 @@ const urlFotoEm={}; const pegarUrls_L3=pegarUrls; pegarUrls=async function(cs){ 
 setInterval(()=>{ try{ if(aba==="fechamento"&&document.visibilityState==="visible"&&Object.keys(urlFotoEm).some(c=>Date.now()-urlFotoEm[c]>45*60000)) desenharFechamento(); }catch(e){} },5*60000);
 document.addEventListener("visibilitychange",()=>{ try{ if(document.visibilityState==="visible"&&aba==="fechamento"&&Object.keys(urlFotoEm).some(c=>Date.now()-urlFotoEm[c]>45*60000)) desenharFechamento(); }catch(e){} });
 
+
+// ===== Auditoria Bloco 4 (24/12): avisos lido/não lido, Ciente com o que mudou, Desfazer visível, confirmações =====
+// Item 11: cada aviso tem lido/não lido; o número do sino conta só os não lidos e baixa conforme a pessoa lê.
+function sinoChave(x){ return (x.q||"")+"|"+(x.tx||"").slice(0,60); }
+function sinoLidos(){ try{ return JSON.parse(localStorage.getItem("escalaAP_sinoLidos")||"[]"); }catch(e){ return []; } }
+function sinoEhLido(x){ const v=sinoVisto(); return (v&&x.q<=v)||sinoLidos().indexOf(sinoChave(x))>=0; }
+function sinoMarcarLido(x){ const L=sinoLidos(), k=sinoChave(x); if(L.indexOf(k)<0){ L.unshift(k); localStorage.setItem("escalaAP_sinoLidos",JSON.stringify(L.slice(0,200))); } }
+sinoNaoLidos=function(){ return sinoItens.filter(x=>!sinoEhLido(x)).length+(sinoPendCiente()?1:0); };
+function sinoTodosLidos(){ sinoItens.forEach(sinoMarcarLido); fecharSino(); atualizarSinoNum(); abrirSino(); }
+abrirSino=function(){ let p=document.getElementById("sinoPainel"); if(p){ p.remove(); return; }
+  const li=[]; const n=sinoItens.filter(x=>!sinoEhLido(x)).length;
+  if(sinoPendCiente()) li.push("<li class='novo' onclick=\"fecharSino();verAba('hoje')\"><span class='ic'>🔔</span><div><b>Falta o seu Ciente</b><br>A escala desta semana foi atualizada. Toque para ver o que mudou e dar Ciente.<span class='sp-est'>Não lido</span></div></li>");
+  sinoMostrados=sinoItens.slice();
+  sinoMostrados.forEach((x,i)=>{ const lido=sinoEhLido(x); li.push("<li class='"+(lido?"lido":"novo")+"' onclick='irSino("+i+")'><span class='ic'>"+x.ic+"</span><div>"+esc(x.tx)+"<small>"+new Date(x.q).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · <span class='sp-est'>"+(lido?"Lido":"Não lido")+"</span></small></div></li>"); });
+  document.body.insertAdjacentHTML("beforeend","<div id='sinoPainel' class='sino-painel' role='dialog' aria-label='Avisos'><div class='sp-top'><b>Avisos"+(n?" · "+n+" não lido"+(n>1?"s":""):"")+"</b><button onclick='fecharSino()' aria-label='Fechar'>✕</button></div>"
+    +(n?"<button class='lnk sp-todos' onclick='event.stopPropagation();sinoTodosLidos()'>Marcar todos como lidos</button>":"")
+    +(li.length?"<ul>"+li.join("")+"</ul>":"<div class='sp-vazio'>Nenhum aviso nos últimos 14 dias.</div>")+"<div class='sp-pe'>Toque num aviso para abrir. Mostra os últimos 14 dias.</div></div>");
+  atualizarSinoNum(); carregarSino(true).then(()=>{ if(document.getElementById("sinoPainel")) atualizarSinoNum(); }); };
+const irSino_B4=irSino; irSino=function(i){ const x=sinoMostrados[i]; if(x){ sinoMarcarLido(x); atualizarSinoNum(); } return irSino_B4.apply(this,arguments); };
+// Item 12: o aviso de Ciente diz o que mudou (primeiro o que é seu) e aparece uma vez por atualização.
+let cienteMud={}, cienteMudEm={};
+async function carregarCienteMud(k,upd){ if(!sb||soSalvo||!entrou||cienteMudEm[k]===upd) return; cienteMudEm[k]=upd;
+  try{ const meu=(cientes[k]||[]).find(c=>c.email===meuEmail); let q=sb.from("historico").select("descricao,quando,depois").eq("semana",k).order("quando",{ascending:false}).limit(10);
+    const r=await q; if(r.error) return; const desde=meu?meu.quando:"";
+    const lin=[]; (r.data||[]).filter(x=>!(x.depois&&x.depois.tipo)&&(!desde||x.quando>desde)).forEach(x=>String(x.descricao||"").split(NL).forEach(l=>{ l=l.trim(); if(l&&lin.indexOf(l)<0) lin.push(l); }));
+    cienteMud[k]=lin; desenharCiente(); }catch(e){} }
+const desenharCiente_B4=desenharCiente; desenharCiente=function(){ const r=desenharCiente_B4.apply(this,arguments); try{ const el=document.getElementById("avisoCiente"), cx=el&&el.querySelector(".ciente"); if(!cx) return r;
+    const k=iso(segunda(new Date())), upd=localStorage.getItem("escalaAP_upd_"+k)||""; carregarCienteMud(k,upd);
+    const b=cx.querySelector("b"); if(b) b.innerHTML="🔔 A escala desta semana mudou em "+new Date(upd).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+". Confira e toque em Ciente.";
+    const L=(cienteMud[k]||[]).map(semSiglas); if(L.length&&!cx.querySelector(".ci-mud")){ const eu=meuNomeEscala&&meuNomeEscala(); const meus=eu?L.filter(l=>l.indexOf(eu+",")===0):[], outros=L.filter(l=>meus.indexOf(l)<0);
+      const h=(meus.length?"<div class='ci-sub'>Seus dias:</div><ul>"+meus.slice(0,5).map(l=>"<li>"+esc(l)+"</li>").join("")+"</ul>":"")
+        +(outros.length?(meus.length?"<div class='ci-sub'>Outras pessoas:</div>":"<div class='ci-sub'>O que mudou:</div>")+"<ul>"+outros.slice(0,4).map(l=>"<li>"+esc(l)+"</li>").join("")+"</ul>"+(outros.length>4?"<div class='ci-sub'>e mais "+(outros.length-4)+"…</div>":""):"");
+      const bt=cx.querySelector("button"); bt.insertAdjacentHTML("beforebegin","<div class='ci-mud'>"+h+"</div>"); } }catch(e){} return r; };
+// Item 13: "Desfazer" visível logo depois da ação (barra embaixo, some em 12 s)
+function avisoDesfazer(txt,fn){ let el=document.getElementById("toastAcao"); if(el) el.remove(); document.body.insertAdjacentHTML("beforeend","<div id='toastAcao' role='status'><span></span><button class='lnk'>Desfazer</button><button class='x' aria-label='Fechar'>✕</button></div>");
+  el=document.getElementById("toastAcao"); el.querySelector("span").textContent=txt; el.querySelector(".lnk").onclick=()=>{ el.remove(); fn(); }; el.querySelector(".x").onclick=()=>el.remove(); clearTimeout(avisoDesfazer.tm); avisoDesfazer.tm=setTimeout(()=>{ const e=document.getElementById("toastAcao"); if(e) e.remove(); },12000); }
+function erroCampo(id,txt){ const c=document.getElementById(id); if(!c) return mostrarToast(txt); const lab=c.closest("label")||c; let e=lab.nextElementSibling; if(!e||!e.classList.contains("zm-erro")){ lab.insertAdjacentHTML("afterend","<div class='zm-erro' role='alert'></div>"); e=lab.nextElementSibling; } e.textContent=txt; if(!txt) e.remove(); c.setAttribute("aria-invalid",txt?"true":"false"); }
+// Item 14 (ausência): confirma dizendo quem recebe o comunicado e como desfazer; erro junto ao campo
+function quemRecebeAus(n,d){ return EQUIPE.filter(p=>p.nome!==n&&trabalha(celDiaAU(p.nome,dataDe(d)))).map(p=>p.nome); }
+const abrirRegistrarAusencia_B4=abrirRegistrarAusencia; abrirRegistrarAusencia=function(){ const r=abrirRegistrarAusencia_B4.apply(this,arguments); try{ const atual=()=>{ const n=document.getElementById("auNome").value, d=document.getElementById("auDia").value, c=celDiaAU(n,dataDe(d)), dc=document.querySelector("#zapModal .zm-dica");
+      erroCampo("auDia",trabalha(c)?"":n+" não tem turno nesse dia. Escolha outro dia ou outra pessoa."); document.getElementById("auOk").disabled=!trabalha(c);
+      const q=quemRecebeAus(n,d); if(dc) dc.innerHTML="A escala mostra <b>Ausente</b>, a pessoa sai da divisão de tarefas e "+(q.length?"<b>"+esc(q.join(", "))+"</b> "+(q.length>1?"recebem":"recebe")+" o comunicado (sem o motivo)":"ninguém mais trabalha nesse dia, então ninguém recebe comunicado")+". Para desfazer: quadro <b>Ausências e chegadas</b> → Desfazer."; };
+    ["auNome","auDia"].forEach(id=>document.getElementById(id).addEventListener("change",atual)); atual(); }catch(e){} return r; };
+const registrarAusencia_B4=registrarAusencia; registrarAusencia=async function(){ const n=document.getElementById("auNome").value, d=document.getElementById("auDia").value, t=document.getElementById("auTipo"), tt=t.options[t.selectedIndex].text;
+  if(!trabalha(celDiaAU(n,dataDe(d)))){ erroCampo("auDia",n+" não tem turno nesse dia. Escolha outro dia ou outra pessoa."); return; }
+  const q=quemRecebeAus(n,d); if(!confirm("Registrar "+n+" como Ausente em "+dmBR(d)+" ("+tt+")?"+NL+NL+(q.length?"Recebem o comunicado: "+q.join(", ")+". O motivo não aparece para eles.":"Ninguém mais trabalha nesse dia.")+NL+NL+"Dá para desfazer depois.")) return;
+  await registrarAusencia_B4.apply(this,arguments);
+  const a=(ausLista||[]).find(x=>x.nome===n&&x.dia===d&&(x.estado==="pendente"||x.estado==="confirmada"));
+  if(a&&!document.getElementById("zapModal")) avisoDesfazer(n+" registrada como Ausente em "+dmBR(d)+".",()=>desfazerAusencia(a.id)); };
+// Item 14 (troca de tarefa): só envia depois de escolher a pessoa; mostra prazo e por que alguém não pode
+const pedirTrocaTar_B4=pedirTrocaTar; pedirTrocaTar=function(k){ const r=pedirTrocaTar_B4.apply(this,arguments); try{ const q=k.split("|"), sel=document.getElementById("ttCom"), bt=document.getElementById("ttEnviar"), dc=document.querySelectorAll("#zapModal .zm-dica");
+    bt.disabled=true; sel.addEventListener("change",()=>{ bt.disabled=!sel.value; erroCampo("ttCom",""); });
+    const fora=[...sel.options].filter(o=>o.disabled).map(o=>o.textContent);
+    if(dc[1]) dc[1].innerHTML="Caminho: a colega aceita no app → a coordenação aprova → só então a tarefa muda.<br><b>Prazo:</b> precisa estar aprovada até "+esc(dataCurta(q[0]))+". Se não for aprovada, a tarefa continua com você."+(fora.length?"<br><b>Não podem receber:</b> "+esc(fora.join(", "))+".":"")+"<br>Depois de enviar, dá para desistir em <b>Trocas de tarefa</b>.";
+  }catch(e){} return r; };
+const enviarTrocaTar_B4=enviarTrocaTar; enviarTrocaTar=async function(k){ const sel=document.getElementById("ttCom"); if(!sel||!sel.value){ erroCampo("ttCom","Escolha para quem passar a tarefa. Só dá para escolher quem trabalha nesse dia."); return; }
+  const com=sel.value; await enviarTrocaTar_B4.apply(this,arguments);
+  if(!document.getElementById("zapModal")){ const q=k.split("|"), t=(trocasTar||[]).find(x=>x.dia===q[0]&&x.local===q[1]&&x.coluna===q[2]&&x.colega===com&&/colega|chefia/.test(String(x.estado)));
+    if(t) avisoDesfazer("Pedido enviado para "+com+".",()=>cancelarTrocaTar(t.id)); } };
+// ✓ marcado: Desfazer na hora
+const marcarFeito_B4=marcarFeito; marcarFeito=async function(k){ const antes=!!tarefasFeito[k]; const r=await marcarFeito_B4.apply(this,arguments);
+  if(!antes&&tarefasFeito[k]){ const q=k.split("|"); avisoDesfazer("✓ "+nomeLocal(q[1])+" – "+(NOME_COL[q[2]]||q[2])+" marcada como feita.",()=>marcarFeito(k)); } return r; };
+(function(){ const st=document.createElement("style"); st.textContent=
+ "#toastAcao{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f2a44;color:#fff;padding:6px 8px 6px 16px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:61;font-size:15px;display:flex;align-items:center;gap:6px;max-width:92vw}"
++"#toastAcao .lnk{color:#ffd76a;font-weight:800;text-decoration:none;padding:0 10px}#toastAcao .x{background:none;border:0;color:#cfd6e6;font-size:16px;min-width:44px;min-height:44px;cursor:pointer}"
++"@media(max-width:760px){#toastAcao{bottom:86px}}"
++".zm-erro{color:#a33;font-size:13.5px;font-weight:700;margin:-4px 0 8px}[aria-invalid=true]{border-color:#c0392b!important}"
++".sino-painel li.lido{opacity:.75}.sino-painel .sp-est{font-weight:700;color:#24418f}.sino-painel li.lido .sp-est{color:#6b7280;font-weight:600}.sp-todos{display:block;margin:0 12px}"
++".ci-mud{font-size:14px;margin:6px 0 8px}.ci-mud ul{margin:2px 0 4px 18px;padding:0}.ci-sub{font-weight:700;color:#24418f;margin-top:4px}";
+ document.head.appendChild(st); })();
+
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
