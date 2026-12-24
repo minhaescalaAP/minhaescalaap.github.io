@@ -3694,6 +3694,46 @@ const desenharPlanilha_CH=desenharPlanilha; desenharPlanilha=function(){ const r
   if(box&&papel!=="editor"&&quem&&mtDia===hojeIso()&&!chegouHoje(quem)&&Object.keys(tarefasSemana).some(k=>k.indexOf(mtDia+"|")===0&&(tarefasSemana[k]===quem||respDe(tarefasSemana[k])===quem))&&!box.querySelector(".mt-cheg"))
     box.insertAdjacentHTML("afterbegin","<div class='mt-dica mt-cheg'>Para marcar o ✓, toque primeiro em <b>Cheguei ao clube</b> na aba Hoje.</div>"); }catch(e){} return r; };
 (function(){ const st=document.createElement("style"); st.textContent=".assinaturas{gap:24px!important}.mt-apoio{display:block;font-size:13px;color:#555;margin:4px 0}"; document.head.appendChild(st); })();
+// ===== Auditoria Bloco 1 (24/12): segurança por papel =====
+// Item 1: "Limpar este dia" só para a coordenação, com escopo, Histórico e Desfazer (o banco já só deixa a coordenação gravar tarefas).
+limparDiaTarefas=async function(){ if(papel!=="editor") return; const dia=diaTarIso(); if(dia<iso(new Date())) return;
+  const ks=Object.keys(tarefasSemana).filter(k=>k.indexOf(dia+"|")===0&&tarefasSemana[k]); if(!ks.length) return; const p=dia.split("-"), dm=p[2]+"/"+p[1];
+  const quem=[...new Set(ks.map(k=>tarefasSemana[k]))].join(", ");
+  if(!confirm("Isto apaga "+(ks.length===1?"a 1 tarefa":"as "+ks.length+" tarefas")+" de "+dm+" ("+quem+")."+NL+NL+"Todo mundo deixa de ver essas tarefas. Fica registrado no Histórico, e dá para desfazer logo em seguida."+NL+NL+"Apagar?")) return;
+  const g=ks.map(k=>{ const q=k.split("|"); return {dia:q[0],l:q[1],c:q[2],antes:tarefasSemana[k]}; }); g.limpar=dm;
+  tarSemConfirmar=true; try{ for(const x of g) await salvarTarefa(x.dia,x.l,x.c,""); } finally{ tarSemConfirmar=false; }
+  desfazerTar.push(g); registrarLimpeza("Apagou "+(ks.length===1?"a 1 tarefa":"as "+ks.length+" tarefas")+" de "+dm,{tipo:"tarefas_apagadas",dia:dia,itens:g.map(x=>({local:x.l,coluna:x.c,pessoa:x.antes}))});
+  const st=document.getElementById("tarStatus"); if(st) st.textContent="Dia "+dm+" limpo ("+ks.length+" tarefas). Toque em Desfazer se foi sem querer."; desenharTarefas(); };
+function registrarLimpeza(desc,dados){ try{ const L=[{semana:iso(inicio),antes:dados,depois:null,descricao:desc,por:meuEmail}]; sb.from("historico").insert(L).then(r=>{ if(r&&r.error) porNaFila({t:"historico",linhas:L}); else carregarHistorico().then(()=>{ try{ desenharHistorico(); }catch(e){} }); }).catch(()=>porNaFila({t:"historico",linhas:L})); }catch(e){} }
+const desfazerTarefa_AB1=desfazerTarefa; desfazerTarefa=async function(){ const g=desfazerTar[desfazerTar.length-1]; const r=await desfazerTarefa_AB1.apply(this,arguments); if(g&&g.limpar) registrarLimpeza("Desfez a limpeza das tarefas de "+g.limpar,{tipo:"tarefas_restauradas",dia:g[0].dia}); return r; };
+const desenharTarefas_AB1=desenharTarefas; desenharTarefas=function(){ const r=desenharTarefas_AB1.apply(this,arguments); if(papel!=="editor") document.querySelectorAll("button[onclick^='limparDiaTarefas'],button[onclick^='desfazerTarefa']").forEach(b=>b.remove()); return r; };
+// Item 2: Fechamento — só o responsável do dia envia; quem não é vê só o status. A coordenação envia em nome de outro só com justificativa.
+function podeFech(k){ if(papel==="editor") return true; const eu=quemSouEu(), inf=infoDiaFech(k); return !!eu&&!!inf.resp&&inf.resp===eu; }
+function arrumarPapelFech(){ const form=document.querySelector("#vFechamento .fech-form"); if(!form) return; const hoje=hojeBelem(), alvo=fechAlvo||hoje, inf=infoDiaFech(alvo), eu=quemSouEu(), feito=fechLista.some(f=>f.data===alvo);
+  let st=document.getElementById("fechStatus"); if(!st){ st=document.createElement("div"); st.id="fechStatus"; st.className="fech-status"; form.before(st); }
+  const sel=form.querySelector("select"); if(sel&&papel!=="editor") [...sel.options].forEach(o=>{ if(o.value&&!podeFech(o.value)) o.remove(); });
+  const pend=sel?[...sel.options].some(o=>o.value):false;
+  if(papel==="editor"){ form.style.display=""; st.innerHTML=""; st.style.display="none";
+    let j=document.getElementById("fechJust"); if(!j){ const o=document.getElementById("fechObs"); o.insertAdjacentHTML("beforebegin","<label class='fech-just-l' for='fechJust'>Justificativa (obrigatória para a coordenação enviar em nome de quem é responsável)</label><textarea id='fechJust' placeholder='Ex.: Rayssa sem bateria no celular, mandou as fotos pelo WhatsApp'></textarea>"); }
+    return; }
+  if(podeFech(alvo)&&!(feito&&!fechAlvo)||pend){ form.style.display=""; st.style.display="none"; st.innerHTML=""; return; }
+  form.style.display="none"; st.style.display="";
+  let t;
+  if(inf.fechado) t="🏖️ Hoje o clube não tem serviço. Não há fechamento para fazer.";
+  else if(feito) t="✅ O fechamento de hoje já foi enviado. Você não precisa fazer nada.";
+  else if(inf.sem) t="A escala deste dia ainda não está no aparelho. Abra de novo com internet.";
+  else if(eu&&inf.folga&&inf.folga.has(eu)) t="Você está de folga hoje. Quem envia o fechamento é <b>"+esc(inf.resp||"—")+"</b>"+(inf.resp?" (sai às "+hm2(inf.sai)+")":"")+".";
+  else if(inf.resp) t="Hoje quem envia o fechamento é <b>"+esc(inf.resp)+"</b> (sai às "+hm2(inf.sai)+"). Você só acompanha por aqui.";
+  else t="Hoje não há responsável pelo fechamento na escala. Fale com a coordenação.";
+  st.innerHTML="<div class='fech-st-t'>Fechamento de hoje</div><div>"+t+"</div>"; }
+const enviarFechamento_AB1=enviarFechamento; enviarFechamento=async function(){ const m=document.getElementById("fechMsg"), alvo=fechAlvo||hojeBelem();
+  if(papel!=="editor"&&!podeFech(alvo)){ m.style.color="var(--vermelho)"; m.textContent="Só quem é responsável pelo fechamento deste dia pode enviar."; return; }
+  if(papel==="editor"){ const j=document.getElementById("fechJust"), jt=j?j.value.trim():""; if(!jt){ m.style.color="var(--vermelho)"; m.textContent="Escreva a justificativa: a coordenação só envia em nome de outra pessoa com motivo registrado."; if(j) j.focus(); return; }
+    const inf=infoDiaFech(alvo), o=document.getElementById("fechObs"), ob=o.value.trim(); o.value="Enviado pela coordenação"+(inf.resp?" em nome de "+inf.resp:"")+". Justificativa: "+jt+(ob?" · "+ob:""); }
+  const r=await enviarFechamento_AB1.apply(this,arguments); const j=document.getElementById("fechJust"); if(j&&!fechNovas.termometros.length) j.value=""; return r; };
+const desenharFechamento_AB1=desenharFechamento; desenharFechamento=async function(){ const r=await desenharFechamento_AB1.apply(this,arguments); try{ arrumarPapelFech(); }catch(e){ console.error(e); } return r; };
+const arrumarFormFech_AB1=arrumarFormFech; arrumarFormFech=function(){ const r=arrumarFormFech_AB1.apply(this,arguments); try{ arrumarPapelFech(); }catch(e){} return r; };
+(function(){ const st=document.createElement("style"); st.textContent=".fech-status{background:#fff;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:14px;margin:12px 0;font-size:15px;line-height:1.4}.fech-st-t{font-family:Raleway,sans-serif;font-weight:700;color:#24418f;margin-bottom:6px}.fech-just-l{display:block;font-size:13px;color:#444;margin:8px 0 4px}#fechJust{width:100%;min-height:64px;font-size:15px;border:1px solid #c9d1e3;border-radius:10px;padding:8px;box-sizing:border-box}"; document.head.appendChild(st); })();
 setInterval(()=>{ if(aba==="hoje"&&!editando) desenhar(); },60000);
 desenhar();
 </script>
